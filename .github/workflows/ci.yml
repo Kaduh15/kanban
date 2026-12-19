@@ -58,3 +58,46 @@ jobs:
 
       - name: E2E tests
         run: npm run test:e2e
+
+  database:
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: postgresql://kanban:kanban_local@127.0.0.1:5432/kanban
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+
+      - run: npm ci
+      - run: docker compose up -d --wait db
+      - run: npm run db:migrate && npm run db:migrate
+      - run: npm run test:integration
+
+      - name: Recover data after recreating the PostgreSQL container
+        run: |
+          docker compose exec -T db psql -X -v ON_ERROR_STOP=1 -U kanban -d kanban -c \
+            "INSERT INTO users (id, name, email, password_hash) VALUES ('00000000-0000-4000-8000-000000000004', 'Teste CI', 'ci@example.org', 'fixture')"
+          docker compose down
+          docker compose up -d --wait db
+          test "$(docker compose exec -T db psql -XAt -v ON_ERROR_STOP=1 -U kanban -d kanban -c "SELECT name FROM users WHERE email = 'ci@example.org'")" = 'Teste CI'
+
+      - name: Check API readiness and loss of database through the Vite proxy
+        run: |
+          node server/index.ts &
+          api_pid=$!
+          npm run dev &
+          vite_pid=$!
+          trap 'kill "$api_pid" "$vite_pid" 2>/dev/null || true' EXIT
+          health=http://localhost:5173/api/health
+          curl --fail --silent --show-error --retry 12 --retry-connrefused --retry-delay 1 "$health" | tee /tmp/kanban-health.json
+          test "$(cat /tmp/kanban-health.json)" = '{"status":"ok"}'
+          docker compose stop db
+          test "$(curl --silent --show-error --output /tmp/kanban-health.json --write-out '%{http_code}' "$health")" = 503
+          node -e 'const assert = require("node:assert/strict"); assert.equal(require("/tmp/kanban-health.json").error.code, "UNAVAILABLE")'
+
+      - name: Remove disposable database and volume
+        if: always()
+        run: docker compose down --volumes

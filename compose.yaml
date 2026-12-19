@@ -1,0 +1,19 @@
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: kanban
+      POSTGRES_PASSWORD: kanban_local
+      POSTGRES_DB: kanban
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - kanban-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "kanban", "-d", "kanban"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+volumes:
+  kanban-data:

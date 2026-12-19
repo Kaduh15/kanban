@@ -12,9 +12,14 @@
     "format:check": "biome format .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "db:migrate": "node --env-file-if-exists=.env server/migrate.ts",
+    "dev:api": "node --env-file-if-exists=.env server/index.ts",
+    "test:integration": "node --env-file-if-exists=.env --test server/database.integration.ts"
   },
   "dependencies": {
+    "fastify": "^5.12.10",
+    "pg": "^8.23.1",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
@@ -22,6 +27,7 @@
     "@biomejs/biome": "2.6.11",
     "@playwright/test": "1.66.1",
     "@types/node": "24.19.5",
+    "@types/pg": "^8.23.1",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "5.2.0",
