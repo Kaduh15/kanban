@@ -59,6 +59,9 @@ export function Board({ header, refreshToken = 0, onSessionExpired, onLogout }: 
   const mutationAbortRef = useRef<AbortController | null>(null);
   const savingRef = useRef(false);
   const pendingMutationRef = useRef<MutationIntent | null>(null);
+  const phaseRef = useRef<Phase>(phase);
+  phaseRef.current = phase;
+  const startedRef = useRef(false);
   const onSessionExpiredRef = useRef(onSessionExpired);
   onSessionExpiredRef.current = onSessionExpired;
 
@@ -76,7 +79,70 @@ export function Board({ header, refreshToken = 0, onSessionExpired, onLogout }: 
     onSessionExpiredRef.current?.();
   }, []);
 
-  const loadTasks = useCallback(async () => {
+  const expireSession = useCallback(() => {
+    loadSeqRef.current += 1;
+    loadAbortRef.current?.abort();
+    pendingMutationRef.current = null;
+    setTasks([]);
+    setTitle("");
+    setPhase("loading");
+    setMutationError(null);
+    setSuccess(null);
+    setOpenMenuTaskId(null);
+    setDraggingTaskId(null);
+    handleSessionExpired();
+  }, [handleSessionExpired]);
+
+  const loadTasks = useCallback(
+    async (mode: "initial" | "refresh") => {
+      if (savingRef.current) {
+        return;
+      }
+      const effectiveMode: "initial" | "refresh" =
+        mode === "refresh" && phaseRef.current === "ready" ? "refresh" : "initial";
+      const seq = ++loadSeqRef.current;
+      loadAbortRef.current?.abort();
+      const controller = new AbortController();
+      loadAbortRef.current = controller;
+      if (effectiveMode === "initial") {
+        startedRef.current = true;
+        setPhase("loading");
+        setTasks([]);
+      }
+
+      const result = await getTasks(controller.signal);
+      if (!mountedRef.current || seq !== loadSeqRef.current) {
+        return;
+      }
+      if (result.ok) {
+        if (savingRef.current) {
+          return;
+        }
+        setTasks(result.data.tasks);
+        setPhase("ready");
+        return;
+      }
+      if (result.aborted) {
+        return;
+      }
+      if (result.status === 401 || result.code === "SESSION_REQUIRED") {
+        expireSession();
+        return;
+      }
+      if (effectiveMode === "initial" || phaseRef.current !== "ready") {
+        setPhase("load-error");
+      }
+    },
+    [expireSession],
+  );
+
+  useEffect(() => {
+    if (Number.isFinite(refreshToken)) {
+      void loadTasks(startedRef.current ? "refresh" : "initial");
+    }
+  }, [loadTasks, refreshToken]);
+
+  const refreshAfterMutation = useCallback(async () => {
     if (savingRef.current) {
       return;
     }
@@ -84,16 +150,9 @@ export function Board({ header, refreshToken = 0, onSessionExpired, onLogout }: 
     loadAbortRef.current?.abort();
     const controller = new AbortController();
     loadAbortRef.current = controller;
-    pendingMutationRef.current = null;
-    setPhase("loading");
-    setTasks([]);
-    setMutationError(null);
-    setSuccess(null);
-    setOpenMenuTaskId(null);
-    setDraggingTaskId(null);
 
     const result = await getTasks(controller.signal);
-    if (!mountedRef.current || seq !== loadSeqRef.current) {
+    if (!mountedRef.current || seq !== loadSeqRef.current || savingRef.current) {
       return;
     }
     if (result.ok) {
@@ -105,40 +164,9 @@ export function Board({ header, refreshToken = 0, onSessionExpired, onLogout }: 
       return;
     }
     if (result.status === 401 || result.code === "SESSION_REQUIRED") {
-      handleSessionExpired();
-      return;
+      expireSession();
     }
-    setPhase("load-error");
-  }, [handleSessionExpired]);
-
-  useEffect(() => {
-    if (Number.isFinite(refreshToken)) {
-      void loadTasks();
-    }
-  }, [loadTasks, refreshToken]);
-
-  const refreshAfterMutation = useCallback(async () => {
-    const seq = ++loadSeqRef.current;
-    loadAbortRef.current?.abort();
-    const controller = new AbortController();
-    loadAbortRef.current = controller;
-
-    const result = await getTasks(controller.signal);
-    if (!mountedRef.current || seq !== loadSeqRef.current) {
-      return;
-    }
-    if (result.ok) {
-      setTasks(result.data.tasks);
-      setPhase("ready");
-      return;
-    }
-    if (result.aborted) {
-      return;
-    }
-    if (result.status === 401 || result.code === "SESSION_REQUIRED") {
-      handleSessionExpired();
-    }
-  }, [handleSessionExpired]);
+  }, [expireSession]);
 
   const applyServerTask = useCallback((intent: MutationIntent, serverTask: Task) => {
     setTasks((previous) => {
@@ -161,6 +189,9 @@ export function Board({ header, refreshToken = 0, onSessionExpired, onLogout }: 
         return;
       }
       savingRef.current = true;
+      loadSeqRef.current += 1;
+      loadAbortRef.current?.abort();
+      loadAbortRef.current = null;
       setSaving(true);
       setMutationError(null);
       setSuccess(null);
@@ -213,7 +244,7 @@ export function Board({ header, refreshToken = 0, onSessionExpired, onLogout }: 
         return;
       }
       if (result.status === 401 || result.code === "SESSION_REQUIRED") {
-        handleSessionExpired();
+        expireSession();
         return;
       }
 
@@ -226,7 +257,7 @@ export function Board({ header, refreshToken = 0, onSessionExpired, onLogout }: 
         }));
       }
     },
-    [applyServerTask, handleSessionExpired, refreshAfterMutation],
+    [applyServerTask, expireSession, refreshAfterMutation],
   );
 
   const handleOpenMenu = useCallback((id: string) => {
@@ -361,7 +392,11 @@ export function Board({ header, refreshToken = 0, onSessionExpired, onLogout }: 
           <div className="board-alert board-alert-error board-load-error" role="alert">
             <p>{LOAD_ERROR}</p>
             <div className="board-error-actions">
-              <button type="button" className="retry-button" onClick={() => void loadTasks()}>
+              <button
+                type="button"
+                className="retry-button"
+                onClick={() => void loadTasks("initial")}
+              >
                 Tentar novamente
               </button>
               {onLogout && (

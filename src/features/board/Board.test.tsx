@@ -69,6 +69,12 @@ async function renderBoard(props: Parameters<typeof Board>[0] = {}) {
   });
 }
 
+async function rerenderBoard(props: Parameters<typeof Board>[0] = {}) {
+  await act(async () => {
+    root?.render(<Board {...props} />);
+  });
+}
+
 function setInputValue(input: HTMLInputElement, value: string) {
   const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
   setter?.call(input, value);
@@ -455,5 +461,228 @@ describe("Board conectado à API", () => {
     expect(container?.querySelector(".board-alert")).toBeNull();
     expect(reads).toEqual([]);
     expect(writes).toEqual([]);
+  });
+
+  it("retorno à aba com erro de gravação preserva banner, rascunho e operationId", async () => {
+    let listCalls = 0;
+    let postCalls = 0;
+    let tasks: Task[] = [];
+    const fetchSpy = mockFetch((url, init) => {
+      if (url === "/api/tasks" && (init?.method ?? "GET") === "GET") {
+        listCalls += 1;
+        return jsonResponse({ tasks });
+      }
+      if (url === "/api/tasks" && init?.method === "POST") {
+        postCalls += 1;
+        if (postCalls === 1) {
+          return jsonResponse({ error: { code: "UNAVAILABLE", message: "Indisponível." } }, 503);
+        }
+        tasks = [task];
+        return jsonResponse({ task }, 201);
+      }
+      throw new Error(`URL inesperada: ${url}`);
+    });
+
+    await renderBoard();
+    await flush();
+    await act(async () => {
+      setInputValue(createInput(), "Revisar orçamento");
+    });
+    await act(async () => {
+      buttonByText(container as HTMLElement, "Criar tarefa")?.click();
+    });
+    await flush();
+
+    expect(container?.querySelector("[role='alert']")?.textContent).toContain(SAVE_ERROR);
+    expect(createInput().value).toBe("Revisar orçamento");
+
+    await rerenderBoard({ refreshToken: 1 });
+    await flush();
+
+    expect(listCalls).toBeGreaterThanOrEqual(2);
+    expect(container?.querySelector(".board-loading")).toBeNull();
+    expect(container?.querySelector(".board-alert")?.textContent).toContain(SAVE_ERROR);
+    expect(createInput().value).toBe("Revisar orçamento");
+    expect(container?.querySelector(".task-card")).toBeNull();
+
+    await act(async () => {
+      buttonByText(container as HTMLElement, "Tentar novamente")?.click();
+    });
+    await flush();
+
+    const bodies = fetchSpy.mock.calls
+      .filter(([, init]) => init?.method === "POST")
+      .map(([, init]) => JSON.parse(String(init?.body)) as Record<string, unknown>);
+    expect(bodies).toHaveLength(2);
+    expect(bodies[1]).toEqual(bodies[0]);
+    expect(container?.querySelector(".board-alert")).toBeNull();
+    expect(container?.querySelectorAll(".task-card")).toHaveLength(1);
+  });
+
+  it("retorno à aba atualiza em silêncio sem esqueleto, sem perder foco, rascunho ou menu aberto", async () => {
+    const remote: Task = { id: "t2", title: "Tarefa de outro aparelho", column: "today" };
+    const refreshGate = deferred<Response>();
+    let listCalls = 0;
+    mockFetch((url, init) => {
+      if (url === "/api/tasks" && (init?.method ?? "GET") === "GET") {
+        listCalls += 1;
+        return listCalls === 1
+          ? jsonResponse({ tasks: [task] })
+          : refreshGate.promise.then(() => jsonResponse({ tasks: [task, remote] }));
+      }
+      throw new Error(`URL inesperada: ${url}`);
+    });
+
+    await renderBoard();
+    await flush();
+    expect(container?.querySelector('[data-board-phase="ready"]')).not.toBeNull();
+
+    const card = container?.querySelector<HTMLElement>('[data-task-id="t1"]');
+    await act(async () => {
+      buttonByText(card as HTMLElement, "Mover para")?.click();
+    });
+    expect(card?.querySelector('[role="menu"]')).not.toBeNull();
+
+    await act(async () => {
+      setInputValue(createInput(), "Rascunho em andamento");
+      createInput().focus();
+    });
+    expect(document.activeElement).toBe(createInput());
+
+    await rerenderBoard({ refreshToken: 1 });
+    await flush(2);
+
+    expect(listCalls).toBe(2);
+    expect(container?.querySelector(".board-loading")).toBeNull();
+    expect(container?.querySelector('[data-board-phase="ready"]')).not.toBeNull();
+    expect(container?.querySelector('[data-task-id="t1"] .task-title')?.textContent).toBe(
+      "Revisar orçamento",
+    );
+    expect(createInput().value).toBe("Rascunho em andamento");
+    expect(document.activeElement).toBe(createInput());
+    expect(card?.querySelector('[role="menu"]')).not.toBeNull();
+
+    await act(async () => {
+      refreshGate.resolve(jsonResponse({ tasks: [task, remote] }));
+    });
+    await flush();
+
+    expect(container?.querySelector('[data-column="today"] .task-title')?.textContent).toBe(
+      "Tarefa de outro aparelho",
+    );
+    expect(container?.querySelector(".board-loading")).toBeNull();
+    expect(createInput().value).toBe("Rascunho em andamento");
+    expect(document.activeElement).toBe(createInput());
+    expect(card?.querySelector('[role="menu"]')).not.toBeNull();
+  });
+
+  it("retorno à aba com 503 mantém as tarefas visíveis e com 401 limpa e encerra a sessão", async () => {
+    const onSessionExpired = vi.fn();
+    let listCalls = 0;
+    mockFetch((url, init) => {
+      if (url === "/api/tasks" && (init?.method ?? "GET") === "GET") {
+        listCalls += 1;
+        if (listCalls === 1) {
+          return jsonResponse({ tasks: [task] });
+        }
+        if (listCalls === 2) {
+          return jsonResponse({ error: { code: "UNAVAILABLE", message: "Indisponível." } }, 503);
+        }
+        return jsonResponse({ error: { code: "SESSION_REQUIRED", message: "Entre." } }, 401);
+      }
+      throw new Error(`URL inesperada: ${url}`);
+    });
+
+    await renderBoard({ onSessionExpired });
+    await flush();
+    expect(container?.querySelector(".task-card")).not.toBeNull();
+
+    await rerenderBoard({ onSessionExpired, refreshToken: 1 });
+    await flush();
+
+    expect(listCalls).toBe(2);
+    expect(container?.querySelector(".board-loading")).toBeNull();
+    expect(container?.querySelector('[data-board-phase="ready"]')).not.toBeNull();
+    expect(container?.querySelector(".board-alert")).toBeNull();
+    expect(container?.querySelector('[data-task-id="t1"] .task-title')?.textContent).toBe(
+      "Revisar orçamento",
+    );
+    expect(onSessionExpired).not.toHaveBeenCalled();
+
+    await rerenderBoard({ onSessionExpired, refreshToken: 2 });
+    await flush();
+
+    expect(onSessionExpired).toHaveBeenCalledTimes(1);
+    expect(container?.querySelector(".task-card")).toBeNull();
+    expect(container?.textContent).not.toContain("Revisar orçamento");
+    expect(container?.querySelector(".board-alert")).toBeNull();
+  });
+
+  it("ignora a releitura atrasada da primeira mutação quando outra mutação já começou", async () => {
+    const first: Task = { id: "t1", title: "Primeira", column: "backlog" };
+    const second: Task = { id: "t2", title: "Segunda", column: "backlog" };
+    const staleRefresh = deferred<Response>();
+    const secondCreate = deferred<Response>();
+    let listCalls = 0;
+    let postCalls = 0;
+    mockFetch((url, init) => {
+      if (url === "/api/tasks" && (init?.method ?? "GET") === "GET") {
+        listCalls += 1;
+        if (listCalls === 1) {
+          return jsonResponse({ tasks: [] });
+        }
+        if (listCalls === 2) {
+          return staleRefresh.promise;
+        }
+        return jsonResponse({ tasks: [first, second] });
+      }
+      if (url === "/api/tasks" && init?.method === "POST") {
+        postCalls += 1;
+        if (postCalls === 1) {
+          return jsonResponse({ task: first }, 201);
+        }
+        return secondCreate.promise;
+      }
+      throw new Error(`URL inesperada: ${url}`);
+    });
+
+    await renderBoard();
+    await flush();
+
+    await act(async () => {
+      setInputValue(createInput(), "Primeira");
+    });
+    await act(async () => {
+      buttonByText(container as HTMLElement, "Criar tarefa")?.click();
+    });
+    await flush();
+    expect(container?.querySelector('[data-task-id="t1"]')).not.toBeNull();
+    expect(listCalls).toBe(2);
+
+    await act(async () => {
+      setInputValue(createInput(), "Segunda");
+    });
+    await act(async () => {
+      buttonByText(container as HTMLElement, "Criar tarefa")?.click();
+    });
+    await flush(2);
+    expect(postCalls).toBe(2);
+
+    await act(async () => {
+      staleRefresh.resolve(jsonResponse({ tasks: [] }));
+    });
+    await flush();
+
+    expect(container?.querySelector('[data-task-id="t1"]')).not.toBeNull();
+    expect(container?.querySelector(".board-loading")).toBeNull();
+
+    await act(async () => {
+      secondCreate.resolve(jsonResponse({ task: second }, 201));
+    });
+    await flush();
+
+    expect(container?.querySelectorAll(".task-card")).toHaveLength(2);
+    expect(container?.querySelector('[data-task-id="t1"]')).not.toBeNull();
+    expect(container?.querySelector('[data-task-id="t2"]')).not.toBeNull();
   });
 });
