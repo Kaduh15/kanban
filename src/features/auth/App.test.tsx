@@ -54,7 +54,14 @@ function mockFetch(route: Route) {
   return vi.spyOn(globalThis, "fetch").mockImplementation((input, init) => {
     const url =
       typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
-    return Promise.resolve(route(url, init));
+    try {
+      return Promise.resolve(route(url, init));
+    } catch (error) {
+      if (url === "/api/tasks" && (init?.method ?? "GET") === "GET") {
+        return Promise.resolve(jsonResponse({ tasks: [] }));
+      }
+      return Promise.reject(error);
+    }
   });
 }
 
@@ -81,8 +88,8 @@ function buttonByText(scope: ParentNode, text: string): HTMLButtonElement | unde
   );
 }
 
-function authenticatedState(scope: ParentNode): HTMLElement | null {
-  return scope.querySelector<HTMLElement>("[data-authenticated-state]");
+function boardReady(scope: ParentNode): HTMLElement | null {
+  return scope.querySelector<HTMLElement>('[data-board-phase="ready"]');
 }
 
 function setInputValue(input: HTMLInputElement, value: string) {
@@ -131,15 +138,13 @@ const LEGACY_SEED = JSON.stringify({
   tasks: [{ id: "old-1", title: "Tarefa antiga secreta", column: "backlog" }],
 });
 
-function expectNoLegacyBoard(scope: ParentNode) {
-  expect(scope.querySelector(".board-column, .board-columns")).toBeNull();
-  expect(scope.querySelector(".task-card, .task-form")).toBeNull();
+function expectNoLegacyTask(scope: ParentNode) {
+  expect(scope.querySelector(".task-card")).toBeNull();
   expect(scope.textContent).not.toContain("Tarefa antiga secreta");
-  expect(scope.textContent).not.toContain("Criar tarefa");
 }
 
 describe("App — sessão e telas de acesso", () => {
-  it("mostra só a verificação enquanto carrega e depois abre o estado autenticado neutro sem quadro legado", async () => {
+  it("mostra só a verificação enquanto carrega e depois monta o quadro da conta na API", async () => {
     const check = deferred<Response>();
     const fetchSpy = mockFetch((url) => {
       if (url === "/api/auth/session") {
@@ -166,17 +171,19 @@ describe("App — sessão e telas de acesso", () => {
     });
     await flush();
 
-    expect(container?.querySelectorAll(".board-column")).toHaveLength(0);
-    expect(authenticatedState(container as HTMLElement)?.textContent).toContain(
-      MESSAGES.authenticatedTitle,
+    expect(boardReady(container as HTMLElement)).not.toBeNull();
+    expect(container?.querySelectorAll(".board-column")).toHaveLength(4);
+    expect(container?.textContent).toContain(
+      "Seu quadro está vazio. Crie sua primeira tarefa acima para começar.",
     );
-    expect(container?.textContent).toContain(MESSAGES.authenticatedText);
     expect(container?.querySelector(".account-name")?.textContent).toBe("Ana Souza");
     expect(container?.querySelector(".account-email")?.textContent).toBe("ana@exemplo.com");
-    expect(container?.querySelector(".brand-subtitle")?.textContent).toBe("Seu quadro pessoal");
-    expect(container?.textContent).not.toContain("sincronizado");
+    expect(container?.querySelector(".brand-subtitle")?.textContent).toContain(
+      "sincronizado em qualquer aparelho",
+    );
     expect(buttonByText(container as HTMLElement, "Sair")).toBeDefined();
     expect(container?.querySelector("#auth-title")).toBeNull();
+    expect(fetchSpy.mock.calls.map(([input]) => String(input))).toContain("/api/tasks");
   });
 
   it("sem sessão abre Entrar e não mostra tarefas locais antigas nem colunas", async () => {
@@ -226,8 +233,8 @@ describe("App — sessão e telas de acesso", () => {
 
     expect(calls).toBe(2);
     expect(container?.querySelector(".account-name")?.textContent).toBe("Ana Souza");
-    expect(authenticatedState(container as HTMLElement)).not.toBeNull();
-    expect(container?.querySelectorAll(".board-column")).toHaveLength(0);
+    expect(boardReady(container as HTMLElement)).not.toBeNull();
+    expect(container?.querySelectorAll(".board-column")).toHaveLength(4);
   });
 
   it("Sair limpa o quadro na hora, marca a saída pendente antes do 204 e só então libera o login", async () => {
@@ -244,14 +251,14 @@ describe("App — sessão e telas de acesso", () => {
 
     await renderApp();
     await flush();
-    expect(authenticatedState(container as HTMLElement)).not.toBeNull();
+    expect(boardReady(container as HTMLElement)).not.toBeNull();
     expect(container?.querySelector(".account-name")?.textContent).toBe("Ana Souza");
 
     await act(async () => {
       buttonByText(container as HTMLElement, "Sair")?.click();
     });
 
-    expect(authenticatedState(container as HTMLElement)).toBeNull();
+    expect(boardReady(container as HTMLElement)).toBeNull();
     expect(container?.querySelector(".board-column")).toBeNull();
     expect(container?.querySelector(".account-name")).toBeNull();
     expect(window.localStorage.getItem(LOGOUT_PENDING_KEY)).not.toBeNull();
@@ -362,7 +369,7 @@ describe("App — sessão e telas de acesso", () => {
 
     await renderApp();
     await flush();
-    expect(authenticatedState(container as HTMLElement)).not.toBeNull();
+    expect(boardReady(container as HTMLElement)).not.toBeNull();
     expect(container?.querySelector(".account-name")?.textContent).toBe("Ana Souza");
 
     await act(async () => {
@@ -371,7 +378,7 @@ describe("App — sessão e telas de acesso", () => {
     await flush();
 
     expect(sessionCalls).toBe(2);
-    expect(authenticatedState(container as HTMLElement)).toBeNull();
+    expect(boardReady(container as HTMLElement)).toBeNull();
     expect(container?.querySelector(".board-column")).toBeNull();
     expect(container?.querySelector(".account-name")).toBeNull();
     expect(container?.querySelector("#auth-title")?.textContent).toBe("Entrar");
@@ -399,8 +406,8 @@ describe("App — sessão e telas de acesso", () => {
 
     expect(sessionCalls).toBe(2);
     expect(container?.querySelector(".account-name")?.textContent).toBe("Ana Souza");
-    expect(authenticatedState(container as HTMLElement)).not.toBeNull();
-    expect(container?.querySelectorAll(".board-column")).toHaveLength(0);
+    expect(boardReady(container as HTMLElement)).not.toBeNull();
+    expect(container?.querySelectorAll(".board-column")).toHaveLength(4);
   });
 
   it("ignora resposta tardia de revalidação depois de clicar em Sair", async () => {
@@ -425,12 +432,12 @@ describe("App — sessão e telas de acesso", () => {
     });
     expect(sessionCalls).toBe(2);
     expect(container?.querySelector(".account-name")?.textContent).toBe("Ana Souza");
-    expect(authenticatedState(container as HTMLElement)).not.toBeNull();
+    expect(boardReady(container as HTMLElement)).not.toBeNull();
 
     await act(async () => {
       buttonByText(container as HTMLElement, "Sair")?.click();
     });
-    expect(authenticatedState(container as HTMLElement)).toBeNull();
+    expect(boardReady(container as HTMLElement)).toBeNull();
     expect(container?.querySelector(".board-column")).toBeNull();
     expect(window.localStorage.getItem(LOGOUT_PENDING_KEY)).not.toBeNull();
 
@@ -439,7 +446,7 @@ describe("App — sessão e telas de acesso", () => {
     });
     await flush();
 
-    expect(authenticatedState(container as HTMLElement)).toBeNull();
+    expect(boardReady(container as HTMLElement)).toBeNull();
     expect(container?.querySelector(".board-column")).toBeNull();
     expect(container?.querySelector(".account-name")).toBeNull();
     expect(window.localStorage.getItem(LOGOUT_PENDING_KEY)).not.toBeNull();
@@ -462,7 +469,7 @@ describe("App — sessão e telas de acesso", () => {
 
     await renderApp();
     await flush();
-    expect(authenticatedState(container as HTMLElement)).not.toBeNull();
+    expect(boardReady(container as HTMLElement)).not.toBeNull();
     expect(container?.querySelector(".account-name")?.textContent).toBe("Ana Souza");
 
     await act(async () => {
@@ -470,7 +477,7 @@ describe("App — sessão e telas de acesso", () => {
       window.dispatchEvent(new StorageEvent("storage", { key: LOGOUT_PENDING_KEY, newValue: "1" }));
     });
 
-    expect(authenticatedState(container as HTMLElement)).toBeNull();
+    expect(boardReady(container as HTMLElement)).toBeNull();
     expect(container?.querySelector(".board-column")).toBeNull();
     expect(container?.querySelector("#auth-title")?.textContent).toBe("Entrar");
     expect(window.localStorage.getItem(LOGOUT_PENDING_KEY)).not.toBeNull();
@@ -487,7 +494,7 @@ describe("App — sessão e telas de acesso", () => {
     expect(container?.querySelector<HTMLInputElement>("#login-email")?.disabled).toBe(false);
   });
 
-  it("sessão autenticada não lê, não exibe nem altera tarefas locais antigas", async () => {
+  it("quadro autenticado não lê, não exibe nem altera tarefas locais antigas", async () => {
     window.localStorage.setItem(STORAGE_KEY, LEGACY_SEED);
     const storage = trackBoardStorage();
     mockFetch((url) => {
@@ -500,9 +507,9 @@ describe("App — sessão e telas de acesso", () => {
     await renderApp();
     await flush();
 
-    expect(authenticatedState(container as HTMLElement)).not.toBeNull();
+    expect(boardReady(container as HTMLElement)).not.toBeNull();
     expect(container?.querySelector(".account-name")?.textContent).toBe("Ana Souza");
-    expectNoLegacyBoard(container as HTMLElement);
+    expectNoLegacyTask(container as HTMLElement);
     expect(storage.reads).toEqual([]);
     expect(storage.writes).toEqual([]);
     expect(storage.raw()).toBe(LEGACY_SEED);
@@ -512,14 +519,14 @@ describe("App — sessão e telas de acesso", () => {
     });
     await flush();
 
-    expect(authenticatedState(container as HTMLElement)).not.toBeNull();
-    expectNoLegacyBoard(container as HTMLElement);
+    expect(boardReady(container as HTMLElement)).not.toBeNull();
+    expectNoLegacyTask(container as HTMLElement);
     expect(storage.reads).toEqual([]);
     expect(storage.writes).toEqual([]);
     expect(storage.raw()).toBe(LEGACY_SEED);
   });
 
-  it("troca A → sair → B não exibe dados da conta anterior nem altera o quadro local", async () => {
+  it("troca A → sair → B exibe o quadro da conta atual sem vazar dados nem alterar o quadro local", async () => {
     const bruno = {
       id: "u2",
       name: "Bruno Lima",
@@ -545,8 +552,8 @@ describe("App — sessão e telas de acesso", () => {
     await flush();
 
     expect(container?.querySelector(".account-name")?.textContent).toBe("Ana Souza");
-    expectNoLegacyBoard(container as HTMLElement);
-    expect(authenticatedState(container as HTMLElement)).not.toBeNull();
+    expectNoLegacyTask(container as HTMLElement);
+    expect(boardReady(container as HTMLElement)).not.toBeNull();
 
     await act(async () => {
       buttonByText(container as HTMLElement, "Sair")?.click();
@@ -556,7 +563,7 @@ describe("App — sessão e telas de acesso", () => {
     expect(container?.querySelector(".account-name")).toBeNull();
     expect(container?.querySelector("#auth-title")?.textContent).toBe("Entrar");
     expect(container?.textContent).toContain(MESSAGES.logoutSuccess);
-    expectNoLegacyBoard(container as HTMLElement);
+    expectNoLegacyTask(container as HTMLElement);
 
     const emailInput = container?.querySelector<HTMLInputElement>("#login-email");
     const passwordInput = container?.querySelector<HTMLInputElement>("#login-password");
@@ -583,8 +590,8 @@ describe("App — sessão e telas de acesso", () => {
     expect(container?.querySelector(".account-email")?.textContent).toBe("bruno@exemplo.com");
     expect(container?.textContent).not.toContain("Ana Souza");
     expect(container?.textContent).not.toContain("ana@exemplo.com");
-    expect(authenticatedState(container as HTMLElement)).not.toBeNull();
-    expectNoLegacyBoard(container as HTMLElement);
+    expect(boardReady(container as HTMLElement)).not.toBeNull();
+    expectNoLegacyTask(container as HTMLElement);
     expect(storage.reads).toEqual([]);
     expect(storage.writes).toEqual([]);
     expect(storage.raw()).toBe(LEGACY_SEED);
