@@ -397,3 +397,281 @@ button:focus-visible {
     grid-template-columns: 1fr;
   }
 }
+
+.primary-button:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.auth-page {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  min-height: 100vh;
+  padding: 40px 16px;
+}
+
+.auth-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  text-align: center;
+}
+
+.auth-brand h1 {
+  margin: 6px 0 0;
+  font-size: 1.8rem;
+  line-height: 1.2;
+}
+
+.auth-brand p {
+  margin: 0;
+  color: #52606d;
+  font-size: 0.95rem;
+}
+
+.auth-card {
+  width: 100%;
+  max-width: 440px;
+  padding: 32px;
+  border: 1px solid #d8d5cd;
+  border-radius: 10px;
+  background: #ffffff;
+}
+
+.auth-card h2 {
+  margin: 0;
+  font-size: 1.5rem;
+  line-height: 1.25;
+}
+
+.auth-subtitle {
+  margin: 6px 0 22px;
+  color: #52606d;
+  font-size: 0.95rem;
+}
+
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.auth-field label {
+  display: block;
+  margin-bottom: 6px;
+  font-weight: 700;
+}
+
+.auth-page .auth-field input {
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 14px;
+  border: 1px solid #98a2b3;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #1d2939;
+}
+
+.auth-page .auth-field input[aria-invalid="true"] {
+  border: 2px solid #b42318;
+  background: #fff6f5;
+}
+
+.auth-page .auth-field input:disabled {
+  background: #f4f3ef;
+  color: #667085;
+  cursor: not-allowed;
+}
+
+.auth-page .auth-field input::placeholder {
+  color: #667085;
+  opacity: 1;
+}
+
+.auth-field .field-error,
+.auth-field .field-help {
+  margin: 6px 0 0;
+}
+
+.auth-submit {
+  width: 100%;
+  min-width: 0;
+}
+
+.auth-alert {
+  margin: 0 0 16px;
+  padding: 12px 16px;
+  border: 1px solid #d92d20;
+  border-radius: 6px;
+  background: #fef3f2;
+  color: #912018;
+}
+
+.auth-alert p {
+  margin: 0 0 10px;
+}
+
+.auth-retry-button {
+  min-width: 0;
+  min-height: 44px;
+}
+
+.auth-banner,
+.auth-notice {
+  width: 100%;
+  max-width: 440px;
+  margin: 0;
+  padding: 12px 16px;
+  border: 1px solid #2e7d32;
+  border-radius: 6px;
+  background: #edf7ed;
+  color: #1b5e20;
+  font-weight: 600;
+}
+
+.auth-banner {
+  margin-bottom: 16px;
+}
+
+.auth-notice-neutral {
+  border-color: #98a2b3;
+  background: #f4f3ef;
+  color: #344054;
+}
+
+.auth-info {
+  margin: 0 0 16px;
+  padding: 10px 14px;
+  border: 1px solid #98a2b3;
+  border-radius: 6px;
+  background: #f4f3ef;
+  color: #344054;
+}
+
+.auth-switch {
+  margin: 18px 0 0;
+  color: #52606d;
+  text-align: center;
+}
+
+.auth-page .auth-link {
+  display: inline-block;
+  padding: 4px 2px;
+  border-radius: 4px;
+  color: #1f5eff;
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+.auth-page .auth-link[aria-disabled="true"] {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.auth-footer-note {
+  margin: 0;
+  color: #52606d;
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+.auth-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.auth-skeleton .skeleton-title {
+  width: 45%;
+}
+
+.auth-session-card .auth-subtitle {
+  margin-bottom: 8px;
+}
+
+.authenticated-header {
+  gap: 16px;
+}
+
+.account-area {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.session-dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #2e7d32;
+}
+
+.account-identity {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  line-height: 1.35;
+}
+
+.account-name {
+  font-weight: 700;
+}
+
+.account-email {
+  color: #52606d;
+  font-size: 0.88rem;
+  overflow-wrap: anywhere;
+}
+
+.authenticated-header .account-area .logout-button {
+  min-height: 48px;
+  padding: 8px 18px;
+  border: 1px solid #98a2b3;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #1d2939;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.authenticated-header .account-area .logout-button:hover {
+  background: #f4f3ef;
+}
+
+.auth-page .auth-field input:focus-visible,
+.auth-page .auth-link:focus-visible {
+  outline: 3px solid #1f5eff;
+  outline-offset: 2px;
+}
+
+.authenticated-header .account-area .logout-button:focus-visible {
+  outline: 3px solid #1f5eff;
+  outline-offset: 2px;
+}
+
+@media (max-width: 560px) {
+  .auth-card {
+    padding: 24px 20px;
+  }
+
+  .auth-page {
+    justify-content: flex-start;
+    padding-top: 28px;
+  }
+
+  .account-area {
+    width: 100%;
+  }
+
+  .account-identity {
+    flex: 1;
+  }
+}
