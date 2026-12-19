@@ -10,7 +10,7 @@ services:
     volumes:
       - kanban-data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD", "pg_isready", "-U", "kanban", "-d", "kanban"]
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "kanban", "-d", "kanban"]
       interval: 2s
       timeout: 3s
       retries: 15
