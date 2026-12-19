@@ -1,0 +1,154 @@
+{
+  "boardFlows": {
+    "pageErrors": [],
+    "loading": {
+      "accountName": "Ana Souza",
+      "loadingText": "Nenhuma tarefa aparece até a leitura terminar; a sessão não é perdida.",
+      "skeletonColumns": 4,
+      "taskForm": 0
+    },
+    "empty": {
+      "columns": 4,
+      "counts": [
+        "0",
+        "0",
+        "0",
+        "0"
+      ],
+      "banner": "Seu quadro está vazio. Crie sua primeira tarefa acima para começar.",
+      "help": "A nova tarefa entra em Backlog e é sincronizada com sua conta.",
+      "footer": "Sincronizado com sua conta · suas tarefas ficam disponíveis em qualquer aparelho conectado",
+      "subtitle": "Seu quadro pessoal · sincronizado em qualquer aparelho"
+    },
+    "created": {
+      "title": "Revisar orçamento mensal",
+      "success": "Tarefa criada e sincronizada com sua conta.",
+      "inputValue": ""
+    },
+    "menuMove": {
+      "todayTitle": "Revisar orçamento mensal",
+      "success": "Tarefa movida para Hoje e sincronizada com sua conta.",
+      "focusedTaskId": "76d3efc2-73f9-4c34-8ecb-1952ffc0841c"
+    },
+    "dragMove": {
+      "doneTitle": "Responder e-mails",
+      "success": "Tarefa movida para Concluído e sincronizada com sua conta.",
+      "counts": [
+        "0",
+        "1",
+        "0",
+        "1"
+      ]
+    },
+    "requests": {
+      "getTasks": 5,
+      "postBodies": [
+        {
+          "operationId": "1303df8b-b0b5-41bd-86dd-816314779b4e",
+          "title": "Revisar orçamento mensal"
+        },
+        {
+          "operationId": "ef12c8bb-fda4-4421-ba24-17e59c05c835",
+          "title": "Responder e-mails"
+        }
+      ],
+      "patchBodies": [
+        {
+          "operationId": "6a3d3fac-15a3-4e48-be09-d1c829f4dab8",
+          "column": "today"
+        },
+        {
+          "operationId": "8f30212d-3ee6-42c3-bbea-7270a2a7e321",
+          "column": "done"
+        }
+      ],
+      "operationIdsUnique": true
+    },
+    "storedTasks": [
+      {
+        "id": "76d3efc2-73f9-4c34-8ecb-1952ffc0841c",
+        "title": "Revisar orçamento mensal",
+        "column": "today"
+      },
+      {
+        "id": "aa96d99b-6423-429b-b7d2-0f6545443289",
+        "title": "Responder e-mails",
+        "column": "done"
+      }
+    ],
+    "storage": {
+      "rawPreserved": true,
+      "boardReads": 0,
+      "boardWrites": 0
+    }
+  },
+  "saveRetry": {
+    "errorState": {
+      "alert": "Não foi possível salvar sua alteração no servidor. O quadro voltou ao último estado salvo. Tente novamente. Tentar novamente",
+      "inputValue": "Tarefa resiliente",
+      "cards": 0,
+      "tasksOnServer": 1
+    },
+    "alert": 0,
+    "cards": 1,
+    "success": "Tarefa criada e sincronizada com sua conta.",
+    "postBodies": [
+      {
+        "operationId": "abe829c8-4fd0-4fab-afe9-da5f70019322",
+        "title": "Tarefa resiliente"
+      },
+      {
+        "operationId": "abe829c8-4fd0-4fab-afe9-da5f70019322",
+        "title": "Tarefa resiliente"
+      }
+    ],
+    "sameOperationId": true,
+    "tasksOnServer": 1
+  },
+  "loadRetry": {
+    "alertText": "Não foi possível carregar seu quadro. Verifique sua conexão e tente novamente. Tentar novamente Sair",
+    "buttons": [
+      "Tentar novamente",
+      "Sair"
+    ],
+    "columnsOnError": 0,
+    "columnsAfterRetry": 4
+  },
+  "accountSwap": {
+    "anaScreen": {
+      "name": "Ana Souza",
+      "tasks": [
+        "Tarefa da Ana"
+      ]
+    },
+    "afterLogout": {
+      "boards": 0,
+      "anaLegacy": false
+    },
+    "brunoScreen": {
+      "name": "Bruno Lima",
+      "email": "bruno@exemplo.com",
+      "tasks": [
+        "Tarefa do Bruno"
+      ]
+    },
+    "brunoHasAnaData": false,
+    "brunoHasAnaTask": false
+  },
+  "mobile": {
+    "boardOverflow": false,
+    "cards": 2,
+    "logoutHeight": 48,
+    "storage": {
+      "rawPreserved": true,
+      "boardReads": 0,
+      "boardWrites": 0
+    }
+  },
+  "sessionExpired": {
+    "title": "Entrar",
+    "notice": "Sua sessão terminou. Entre novamente.",
+    "boards": 0,
+    "bodyHasAccountTask": false
+  }
+}
