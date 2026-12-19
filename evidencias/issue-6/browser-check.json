@@ -1,0 +1,86 @@
+{
+  "menuMove": {
+    "errors": [],
+    "menuItems": [
+      "Backlog",
+      "Hoje",
+      "Concluído"
+    ],
+    "sourceHighlighted": true,
+    "success": "Tarefa movida para Hoje e salva neste navegador.",
+    "todayTitles": [
+      "Revisar orçamento mensal",
+      "Estudar 1 capítulo do curso"
+    ],
+    "idPreserved": true,
+    "focusedAfterMove": true,
+    "countsAfterMove": [
+      "1",
+      "2",
+      "0",
+      "1"
+    ],
+    "storedTask": {
+      "id": "a3",
+      "title": "Estudar 1 capítulo do curso",
+      "column": "today"
+    },
+    "todayTitlesAfterReload": [
+      "Revisar orçamento mensal",
+      "Estudar 1 capítulo do curso"
+    ],
+    "successAfterReload": 0
+  },
+  "dragAndFourth": {
+    "errors": [],
+    "dragSuccess": "Tarefa movida para Hoje e salva neste navegador.",
+    "dragTodayTitles": [
+      "Arrastar tarefa 1"
+    ],
+    "idPreserved": true,
+    "sameColumn": {
+      "successCount": 0,
+      "storedUnchanged": true
+    },
+    "todayCount": "4",
+    "todayTitlesFour": [
+      "Arrastar tarefa 1",
+      "Arrastar tarefa 2",
+      "Arrastar tarefa 3",
+      "Arrastar tarefa 4"
+    ],
+    "alertsFour": 0,
+    "todayCountReload": "4"
+  },
+  "writeFailure": {
+    "errors": [],
+    "alertText": "Não foi possível salvar as alterações neste navegador. As tarefas continuam nesta tela, mas podem não permanecer ao recarregar.\n\nTentar novamente",
+    "doingInMemory": [
+      "Mover sem cota"
+    ],
+    "successDuringError": 0,
+    "storedDuringError": "{\"version\":1,\"tasks\":[{\"id\":\"w1\",\"title\":\"Mover sem cota\",\"column\":\"backlog\"}]}",
+    "cardsAfterFailedRetry": 1,
+    "successAfterRetry": "Tarefa movida para Em andamento e salva neste navegador.",
+    "cardsAfterRetry": 1,
+    "storedAfterRetry": {
+      "version": 1,
+      "tasks": [
+        {
+          "id": "w1",
+          "title": "Mover sem cota",
+          "column": "doing"
+        }
+      ]
+    }
+  },
+  "mobile": {
+    "errors": [],
+    "menuItems": [
+      "Hoje",
+      "Em andamento",
+      "Concluído"
+    ],
+    "overflow": false
+  }
+}
