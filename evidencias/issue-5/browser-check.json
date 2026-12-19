@@ -1,0 +1,83 @@
+{
+  "empty": {
+    "errors": [],
+    "columns": [
+      "Backlog",
+      "Hoje",
+      "Em andamento",
+      "Concluído"
+    ],
+    "counts": [
+      "0",
+      "0",
+      "0",
+      "0"
+    ],
+    "emptyBanner": "Seu quadro está vazio. Escreva o título de uma tarefa acima e clique em Criar tarefa para começar.",
+    "stored": null
+  },
+  "create": {
+    "errors": [],
+    "successMessage": 0,
+    "beforeReload": [
+      "Revisar orçamento mensal",
+      "Planejar a semana"
+    ],
+    "afterReload": [
+      "Revisar orçamento mensal",
+      "Planejar a semana"
+    ],
+    "storedBeforeReload": "{\"version\":1,\"tasks\":[{\"id\":\"d482e21a-bd82-45d8-bbe0-b5e8979af39c\",\"title\":\"Revisar orçamento mensal\",\"column\":\"backlog\"},{\"id\":\"d75513e9-09cf-46ab-b05e-0c05742eb0a4\",\"title\":\"Planejar a semana\",\"column\":\"backlog\"}]}",
+    "feedbackAfterReload": 0
+  },
+  "titleError": {
+    "errors": [],
+    "message": "Informe um título para criar a tarefa.",
+    "focused": "task-title",
+    "ariaInvalid": "true",
+    "cards": 0,
+    "stored": null
+  },
+  "writeError": {
+    "errors": [],
+    "alertText": "Não foi possível salvar as alterações neste navegador. As tarefas continuam nesta tela, mas podem não permanecer ao recarregar.\n\nTentar novamente",
+    "inMemoryCards": 1,
+    "storedDuringError": null,
+    "cardsAfterFailedRetry": 1,
+    "cardsAfterSuccessRetry": 1,
+    "successAfterRetry": "Tarefa criada em Backlog e salva neste navegador.",
+    "storedAfterRetry": "{\"version\":1,\"tasks\":[{\"id\":\"35f17a57-2fd0-4552-8c16-af837847d3d1\",\"title\":\"Tarefa sem cota\",\"column\":\"backlog\"}]}"
+  },
+  "readError": {
+    "errors": [],
+    "alertText": "Não foi possível ler as tarefas salvas neste navegador. As tarefas atuais continuam nesta tela, mas nenhuma alteração será gravada até a leitura funcionar.\n\nTentar novamente",
+    "beforeRetry": {
+      "draft": "Rascunho preservado",
+      "cards": 0
+    },
+    "afterRetry": {
+      "alertCount": 0,
+      "draft": "Rascunho preservado",
+      "todayTasks": [
+        "Tarefa existente"
+      ]
+    }
+  },
+  "populated": {
+    "errors": [],
+    "counts": [
+      "1",
+      "2",
+      "1",
+      "1"
+    ],
+    "tasks": [
+      "Planejar a semana",
+      "Revisar orçamento mensal",
+      "Caminhar 30 minutos",
+      "Estudar 1 capítulo do curso",
+      "Pagar conta de luz"
+    ],
+    "overflow375": false
+  }
+}
