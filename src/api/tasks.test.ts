@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { createOperationId, createTask, getTasks, moveTask } from "./tasks";
+import { createOperationId, createTask, getTasks, importTasks, moveTask } from "./tasks";
 
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -88,6 +88,38 @@ describe("API de tarefas", () => {
     expect(invalidTask).toMatchObject({ ok: false, code: "INVALID_RESPONSE" });
     expect(missingTask).toMatchObject({ ok: false, code: "INVALID_RESPONSE" });
     expect(fetchSpy).toHaveBeenCalledTimes(3);
+  });
+
+  it("importa o lote legado com operationId e valida a resposta", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(jsonResponse({ imported: 1 }));
+
+    const result = await importTasks({ operationId: "op-3", tasks: [task] });
+
+    expect(result).toEqual({ ok: true, status: 200, data: { imported: 1 } });
+    const [url, init] = fetchSpy.mock.calls[0] ?? [];
+    expect(url).toBe("/api/tasks/import");
+    expect(init?.method).toBe("POST");
+    expect(JSON.parse(String(init?.body))).toEqual({ operationId: "op-3", tasks: [task] });
+  });
+
+  it("trata resposta inválida da importação como INVALID_RESPONSE", async () => {
+    vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(jsonResponse({ imported: -1 }))
+      .mockResolvedValueOnce(jsonResponse({ imported: "1" }))
+      .mockResolvedValueOnce(jsonResponse({}));
+
+    expect(await importTasks({ operationId: "op-3", tasks: [task] })).toMatchObject({
+      ok: false,
+      code: "INVALID_RESPONSE",
+    });
+    expect(await importTasks({ operationId: "op-3", tasks: [task] })).toMatchObject({
+      ok: false,
+      code: "INVALID_RESPONSE",
+    });
+    expect(await importTasks({ operationId: "op-3", tasks: [task] })).toMatchObject({
+      ok: false,
+      code: "INVALID_RESPONSE",
+    });
   });
 
   it("gera operationId no formato UUID", () => {

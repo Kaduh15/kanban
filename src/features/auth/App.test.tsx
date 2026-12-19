@@ -23,6 +23,7 @@ afterEach(() => {
   root = null;
   container = null;
   window.localStorage.clear();
+  window.sessionStorage.clear();
   vi.restoreAllMocks();
 });
 
@@ -105,22 +106,19 @@ function trackBoardStorage() {
   const originalRemove = storage.removeItem.bind(storage);
   const reads: string[] = [];
   const writes: string[] = [];
-  vi.spyOn(Storage.prototype, "getItem").mockImplementation(function getItem(key: string) {
+  vi.spyOn(storage, "getItem").mockImplementation((key: string) => {
     if (key === STORAGE_KEY) {
       reads.push(key);
     }
     return originalGet(key);
   });
-  vi.spyOn(Storage.prototype, "setItem").mockImplementation(function setItem(
-    key: string,
-    value: string,
-  ) {
+  vi.spyOn(storage, "setItem").mockImplementation((key: string, value: string) => {
     if (key === STORAGE_KEY) {
       writes.push(value);
     }
     return originalSet(key, value);
   });
-  vi.spyOn(Storage.prototype, "removeItem").mockImplementation(function removeItem(key: string) {
+  vi.spyOn(storage, "removeItem").mockImplementation((key: string) => {
     if (key === STORAGE_KEY) {
       writes.push("");
     }
@@ -494,7 +492,7 @@ describe("App — sessão e telas de acesso", () => {
     expect(container?.querySelector<HTMLInputElement>("#login-email")?.disabled).toBe(false);
   });
 
-  it("quadro autenticado não lê, não exibe nem altera tarefas locais antigas", async () => {
+  it("quadro autenticado oferece importação sem exibir nem alterar tarefas locais antes do consentimento", async () => {
     window.localStorage.setItem(STORAGE_KEY, LEGACY_SEED);
     const storage = trackBoardStorage();
     mockFetch((url) => {
@@ -509,19 +507,37 @@ describe("App — sessão e telas de acesso", () => {
 
     expect(boardReady(container as HTMLElement)).not.toBeNull();
     expect(container?.querySelector(".account-name")?.textContent).toBe("Ana Souza");
+    const dialog = container?.querySelector<HTMLElement>("dialog");
+    expect(dialog?.textContent).toContain("Encontramos tarefas antigas neste navegador");
+    expect(dialog?.textContent).toContain(
+      "Existe 1 tarefa salva localmente neste navegador, da versão anterior sem login.",
+    );
+    expect(dialog?.textContent).toContain(
+      "1 tarefa local · Backlog (1) · Hoje (0) · Em andamento (0) · Concluído (0)",
+    );
     expectNoLegacyTask(container as HTMLElement);
-    expect(storage.reads).toEqual([]);
+    expect(storage.reads.length).toBeGreaterThan(0);
     expect(storage.writes).toEqual([]);
     expect(storage.raw()).toBe(LEGACY_SEED);
 
+    await act(async () => {
+      buttonByText(dialog as HTMLElement, "Agora não")?.click();
+    });
+    await flush();
+    expect(container?.querySelector("dialog")).toBeNull();
+    expect(boardReady(container as HTMLElement)).not.toBeNull();
+    expectNoLegacyTask(container as HTMLElement);
+
+    const readsAfterDecline = storage.reads.length;
     await act(async () => {
       window.dispatchEvent(new Event("focus"));
     });
     await flush();
 
     expect(boardReady(container as HTMLElement)).not.toBeNull();
+    expect(container?.querySelector("dialog")).toBeNull();
     expectNoLegacyTask(container as HTMLElement);
-    expect(storage.reads).toEqual([]);
+    expect(storage.reads.length).toBe(readsAfterDecline);
     expect(storage.writes).toEqual([]);
     expect(storage.raw()).toBe(LEGACY_SEED);
   });
@@ -554,6 +570,13 @@ describe("App — sessão e telas de acesso", () => {
     expect(container?.querySelector(".account-name")?.textContent).toBe("Ana Souza");
     expectNoLegacyTask(container as HTMLElement);
     expect(boardReady(container as HTMLElement)).not.toBeNull();
+    const anaDialog = container?.querySelector<HTMLElement>("dialog");
+    expect(anaDialog?.textContent).toContain("Existe 1 tarefa salva localmente neste navegador");
+    await act(async () => {
+      buttonByText(anaDialog as HTMLElement, "Agora não")?.click();
+    });
+    await flush();
+    expect(container?.querySelector("dialog")).toBeNull();
 
     await act(async () => {
       buttonByText(container as HTMLElement, "Sair")?.click();
@@ -592,7 +615,14 @@ describe("App — sessão e telas de acesso", () => {
     expect(container?.textContent).not.toContain("ana@exemplo.com");
     expect(boardReady(container as HTMLElement)).not.toBeNull();
     expectNoLegacyTask(container as HTMLElement);
-    expect(storage.reads).toEqual([]);
+    const brunoDialog = container?.querySelector<HTMLElement>("dialog");
+    expect(brunoDialog?.textContent).toContain("Existe 1 tarefa salva localmente neste navegador");
+    await act(async () => {
+      buttonByText(brunoDialog as HTMLElement, "Agora não")?.click();
+    });
+    await flush();
+    expect(container?.querySelector("dialog")).toBeNull();
+    expect(storage.reads.length).toBeGreaterThan(0);
     expect(storage.writes).toEqual([]);
     expect(storage.raw()).toBe(LEGACY_SEED);
     expect(fetchSpy.mock.calls.some(([input]) => String(input) === "/api/board")).toBe(false);

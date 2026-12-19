@@ -659,7 +659,7 @@ test("resposta tardia de revalidação não restaura o quadro depois de clicar e
   expect(await page.evaluate((key) => localStorage.getItem(key), LOGOUT_PENDING_KEY)).toBeNull();
 });
 
-test("dados locais antigos não aparecem nem mudam ao entrar como A, sair e entrar como B", async ({
+test("dados locais antigos oferecem importação após login e Agora não suprime na sessão sem apagar", async ({
   page,
   context,
 }) => {
@@ -678,26 +678,17 @@ test("dados locais antigos não aparecem nem mudam ao entrar como A, sair e entr
   await page.addInitScript(
     ({ key, value }) => {
       const testWindow = window as Window & {
-        __boardReads?: number;
         __boardWrites?: string[];
         __rawBoard?: () => string | null;
       };
-      testWindow.__boardReads = 0;
       testWindow.__boardWrites = [];
       if (!sessionStorage.getItem("__legacyRegressionSeed")) {
         sessionStorage.setItem("__legacyRegressionSeed", "1");
         localStorage.setItem(key, value);
       }
-      const originalGet = Storage.prototype.getItem;
       const originalSet = Storage.prototype.setItem;
-      const rawGet = originalGet.bind(localStorage);
+      const rawGet = Storage.prototype.getItem.bind(localStorage);
       testWindow.__rawBoard = () => rawGet(key);
-      Storage.prototype.getItem = function getItem(storageKey: string) {
-        if (storageKey === key) {
-          testWindow.__boardReads = (testWindow.__boardReads ?? 0) + 1;
-        }
-        return originalGet.call(this, storageKey);
-      };
       Storage.prototype.setItem = function setItem(storageKey: string, storedValue: string) {
         if (storageKey === key) {
           testWindow.__boardWrites?.push(String(storedValue));
@@ -708,7 +699,7 @@ test("dados locais antigos não aparecem nem mudam ao entrar como A, sair e entr
     { key: "kanban.board.v1", value: legacySeed },
   );
 
-  const expectLegacyHidden = async (target: Page) => {
+  const expectLegacyHiddenAndIntact = async (target: Page) => {
     await expect(target.locator(".task-card")).toHaveCount(0);
     await expect(target.getByText("Tarefa antiga secreta")).toHaveCount(0);
     await expect(target.getByText("Outra tarefa legada")).toHaveCount(0);
@@ -722,13 +713,11 @@ test("dados locais antigos não aparecem nem mudam ao entrar como A, sair e entr
         () => (window as Window & { __boardWrites?: string[] }).__boardWrites?.length ?? 0,
       ),
     ).toBe(0);
-    expect(
-      await target.evaluate(() => (window as Window & { __boardReads?: number }).__boardReads ?? 0),
-    ).toBe(0);
   };
 
   await openLogin(page);
-  await expectLegacyHidden(page);
+  await expectLegacyHiddenAndIntact(page);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
 
   await page.getByLabel("E-mail").fill("ana@exemplo.com");
   await page.getByLabel("Senha").fill(PASSWORD);
@@ -736,19 +725,30 @@ test("dados locais antigos não aparecem nem mudam ao entrar como A, sair e entr
   await expect(page.locator(READY_STATE)).toBeVisible();
   await expect(page.locator(".board-column")).toHaveCount(4);
   await expect(page.locator(".account-name")).toHaveText("Ana Souza");
-  await expectLegacyHidden(page);
+  const anaOffer = page.getByRole("dialog");
+  await expect(anaOffer).toContainText("Encontramos tarefas antigas neste navegador");
+  await expect(anaOffer).toContainText(
+    "Existem 2 tarefas salvas localmente neste navegador, da versão anterior sem login.",
+  );
+  await expectLegacyHiddenAndIntact(page);
+
+  await anaOffer.getByRole("button", { name: "Agora não" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.locator(".empty-banner")).toBeVisible();
+  await expectLegacyHiddenAndIntact(page);
 
   await page.reload();
   await expect(page.locator(".account-name")).toHaveText("Ana Souza");
   await expect(page.locator(READY_STATE)).toBeVisible();
-  await expectLegacyHidden(page);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expectLegacyHiddenAndIntact(page);
 
   await page.getByRole("button", { name: "Sair" }).click();
   await expect(
     page.getByRole("status").filter({ hasText: "Você saiu com segurança." }),
   ).toBeVisible();
   await expect(page.getByRole("heading", { level: 2, name: "Entrar" })).toBeVisible();
-  await expectLegacyHidden(page);
+  await expectLegacyHiddenAndIntact(page);
 
   await page.getByLabel("E-mail").fill("bruno@exemplo.com");
   await page.getByLabel("Senha").fill(PASSWORD);
@@ -759,7 +759,12 @@ test("dados locais antigos não aparecem nem mudam ao entrar como A, sair e entr
   await expect(page.locator(".board-column")).toHaveCount(4);
   await expect(page.locator("body")).not.toContainText("Ana Souza");
   await expect(page.locator("body")).not.toContainText("ana@exemplo.com");
-  await expectLegacyHidden(page);
+  const brunoOffer = page.getByRole("dialog");
+  await expect(brunoOffer).toContainText("Existem 2 tarefas salvas localmente neste navegador");
+  await expectLegacyHiddenAndIntact(page);
+  await brunoOffer.getByRole("button", { name: "Agora não" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expectLegacyHiddenAndIntact(page);
 });
 
 test.describe("mobile 390px", () => {
