@@ -1,3 +1,32 @@
+# Kanban Foco Diário
+
+Aplicação local de quadro kanban pessoal (Fatia 0 — walking skeleton), com React 19, TypeScript 5.9 estrito, CSS simples, Vite 7, Biome 2, Vitest 4 e Playwright 1. Sem backend, login ou hospedagem: os dados ficam somente no navegador.
+
+## Executar localmente
+
+- **Requisitos:** Node.js 24 e npm.
+- **Origem local fixa:** `http://localhost:5173` (`npm run dev`). A persistência usa o `localStorage` deste navegador na chave `kanban.board.v1`.
+- **Instalação reproduzível:** `npm ci`
+- **Desenvolvimento:** `npm run dev`
+- **Build e pré-visualização:** `npm run build` e `npm run preview` (`http://localhost:4173`).
+
+## Scripts e validação
+
+| Comando | O que faz |
+| :--- | :--- |
+| `npm run dev` | Sobe o app local em `http://localhost:5173`. |
+| `npm run lint` | Lint com Biome. |
+| `npm run format` / `npm run format:check` | Formata ou confere a formatação com Biome. |
+| `npm run typecheck` | Checagem de tipos com TypeScript estrito. |
+| `npm run test` | Testes unitários de modelo e armazenamento com Vitest. |
+| `npm run build` | Typecheck e build de produção com Vite em `dist/`. |
+| `npm run test:e2e` | Build, pré-visualização local e abertura no Chromium com Playwright. |
+| `./scripts/check.sh` | Validação dos arquivos de bootstrap do time. |
+
+A CI em `.github/workflows/ci.yml` roda `npm ci`, lint, formatação, typecheck, testes, build e E2E (Chromium) a cada PR para `dev`, preservando a validação de bootstrap do repositório.
+
+---
+
 # Agent Team Template
 
 Template de processo e automação para um time de 6 agentes de IA operando via **GitHub Issues, Sub-issues, Labels, Pull Requests e GitHub Projects v2**, com design no **Penpot** e execução no **OpenBot**.
