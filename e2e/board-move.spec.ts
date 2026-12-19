@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { mockActiveSession } from "./helpers/auth";
 
 const STORAGE_KEY = "kanban.board.v1";
 const WRITE_ERROR_TEXT =
@@ -28,6 +29,10 @@ async function readBoard(page: Page): Promise<StoredBoard> {
   const stored = await page.evaluate((key) => localStorage.getItem(key), STORAGE_KEY);
   return JSON.parse(stored ?? "null") as StoredBoard;
 }
+
+test.beforeEach(async ({ page }) => {
+  await mockActiveSession(page);
+});
 
 async function seedBoard(page: Page, tasks: SeedTask[]) {
   await page.addInitScript(

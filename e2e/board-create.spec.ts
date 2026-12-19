@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { mockActiveSession } from "./helpers/auth";
 
 const STORAGE_KEY = "kanban.board.v1";
 const READ_ERROR_TEXT =
@@ -8,6 +9,10 @@ const WRITE_ERROR_TEXT =
 const EMPTY_BANNER_TEXT =
   "Seu quadro está vazio. Escreva o título de uma tarefa acima e clique em Criar tarefa para começar.";
 const CREATED_FEEDBACK = "Tarefa criada em Backlog e salva neste navegador.";
+
+test.beforeEach(async ({ page }) => {
+  await mockActiveSession(page);
+});
 
 test("quadro vazio mostra quatro colunas, contagens zeradas e orientação sem gravar estado inicial", async ({
   page,
