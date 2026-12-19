@@ -83,7 +83,7 @@ test("erro ao carregar oferece Tentar novamente e Sair; retry carrega o quadro e
   await expect(page.locator(".board-column")).toHaveCount(4);
 
   api.tasksFailuresRemaining = 1;
-  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await page.reload();
   alert = page.getByRole("alert");
   await expect(alert).toContainText(LOAD_ERROR);
 
@@ -93,6 +93,166 @@ test("erro ao carregar oferece Tentar novamente e Sair; retry carrega o quadro e
     page.getByRole("status").filter({ hasText: "Você saiu com segurança." }),
   ).toBeVisible();
   await expect(page.locator(".board-column, .task-card")).toHaveCount(0);
+});
+
+test("retorno à aba com erro de gravação preserva banner, rascunho e operationId no retry", async ({
+  page,
+  context,
+}) => {
+  const account = mockAccount("Ana Souza", "ana@exemplo.com");
+  const { api, state } = await openSeededBoard(page, context, account, [], (mock) => {
+    mock.mutationFailuresRemaining = 1;
+  });
+
+  const input = page.getByLabel("Título da tarefa");
+  await input.fill("Tarefa resiliente");
+  await page.getByRole("button", { name: "Criar tarefa" }).click();
+
+  const alert = page.getByRole("alert");
+  await expect(alert).toContainText(SAVE_ERROR);
+  await expect(input).toHaveValue("Tarefa resiliente");
+  await expect(page.locator(".task-card")).toHaveCount(0);
+  const firstPost = api.requests.find(
+    (request) => request.path === "/api/tasks" && request.method === "POST",
+  )?.body;
+
+  const tasksGetsBefore = api.requests.filter(
+    (request) => request.path === "/api/tasks" && request.method === "GET",
+  ).length;
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await expect
+    .poll(
+      () =>
+        api.requests.filter((request) => request.path === "/api/tasks" && request.method === "GET")
+          .length,
+    )
+    .toBeGreaterThan(tasksGetsBefore);
+
+  await expect(page.locator(".board-loading")).toHaveCount(0);
+  await expect(page.locator(READY_STATE)).toBeVisible();
+  await expect(page.getByRole("alert")).toContainText(SAVE_ERROR);
+  await expect(input).toHaveValue("Tarefa resiliente");
+  await expect(page.locator(".task-card")).toHaveCount(0);
+  await expect(page.locator(".board-success")).toHaveCount(0);
+
+  await alert.getByRole("button", { name: "Tentar novamente" }).click();
+  await expect(page.locator(`section[data-column="backlog"] .task-title`)).toHaveText(
+    "Tarefa resiliente",
+  );
+  await expect(page.locator(".task-card")).toHaveCount(1);
+  await expect(page.locator(".board-alert")).toHaveCount(0);
+  await expect(page.locator(".board-success")).toHaveText(
+    "Tarefa criada e sincronizada com sua conta.",
+  );
+
+  const postBodies = api.requests
+    .filter((request) => request.path === "/api/tasks" && request.method === "POST")
+    .map((request) => request.body);
+  expect(postBodies).toHaveLength(2);
+  expect(postBodies[1]).toEqual(firstPost);
+  expect(postBodies[1]).toEqual(postBodies[0]);
+  expect(accountTasks(state, account)).toHaveLength(1);
+
+  await page.reload();
+  await expect(page.locator(".task-card")).toHaveCount(1);
+  await expect(page.locator(`section[data-column="backlog"] .task-title`)).toHaveText(
+    "Tarefa resiliente",
+  );
+});
+
+test("retorno à aba atualiza em silêncio sem esqueleto e preserva foco e rascunho", async ({
+  page,
+  context,
+}) => {
+  const account = mockAccount("Ana Souza", "ana@exemplo.com");
+  const existing = mockTask("Tarefa local da conta", "backlog");
+  const remote = mockTask("Tarefa de outro aparelho", "today");
+  const { state, api } = await openSeededBoard(page, context, account, [existing]);
+
+  await expect(page.locator(`section[data-column="backlog"] .task-title`)).toHaveText(
+    "Tarefa local da conta",
+  );
+  const input = page.getByLabel("Título da tarefa");
+  await input.fill("Rascunho em andamento");
+  await input.focus();
+  await expect(input).toBeFocused();
+
+  const gate = createGate();
+  api.tasksGate = gate;
+  setAccountTasks(state, account, [existing, remote]);
+  const tasksGetsBefore = api.requests.filter(
+    (request) => request.path === "/api/tasks" && request.method === "GET",
+  ).length;
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await expect
+    .poll(
+      () =>
+        api.requests.filter((request) => request.path === "/api/tasks" && request.method === "GET")
+          .length,
+    )
+    .toBeGreaterThan(tasksGetsBefore);
+
+  await expect(page.locator(".board-loading")).toHaveCount(0);
+  await expect(page.getByText("Nenhuma tarefa aparece até a leitura terminar")).toHaveCount(0);
+  await expect(page.locator(READY_STATE)).toBeVisible();
+  await expect(page.locator(`section[data-column="backlog"] .task-title`)).toHaveText(
+    "Tarefa local da conta",
+  );
+  await expect(input).toBeFocused();
+  await expect(input).toHaveValue("Rascunho em andamento");
+
+  gate.open();
+  await expect(page.locator(`section[data-column="today"] .task-title`)).toHaveText(
+    "Tarefa de outro aparelho",
+  );
+  await expect(page.locator(".task-card")).toHaveCount(2);
+  await expect(page.locator(".board-loading")).toHaveCount(0);
+  await expect(input).toBeFocused();
+  await expect(input).toHaveValue("Rascunho em andamento");
+  api.tasksGate = null;
+});
+
+test("retorno à aba com 503 mantém as tarefas visíveis e 401 limpa e volta para Entrar", async ({
+  page,
+  context,
+}) => {
+  const account = mockAccount("Ana Souza", "ana@exemplo.com");
+  const { state, api } = await openSeededBoard(page, context, account, [
+    mockTask("Tarefa visível", "backlog"),
+  ]);
+  await expect(page.locator(".task-card")).toHaveCount(1);
+
+  api.tasksFailuresRemaining = 1;
+  const tasksGetsBefore = api.requests.filter(
+    (request) => request.path === "/api/tasks" && request.method === "GET",
+  ).length;
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await expect
+    .poll(
+      () =>
+        api.requests.filter((request) => request.path === "/api/tasks" && request.method === "GET")
+          .length,
+    )
+    .toBeGreaterThan(tasksGetsBefore);
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await expect(page.locator(".board-loading")).toHaveCount(0);
+  await expect(page.locator(READY_STATE)).toBeVisible();
+  await expect(page.locator(`section[data-column="backlog"] .task-title`)).toHaveText(
+    "Tarefa visível",
+  );
+  await expect(page.locator(".task-card")).toHaveCount(1);
+  await expect(page.getByText(LOAD_ERROR)).toHaveCount(0);
+
+  state.sessions.clear();
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await expect(page.getByRole("heading", { level: 2, name: "Entrar" })).toBeVisible();
+  await expect(
+    page.getByRole("status").filter({ hasText: "Sua sessão terminou. Entre novamente." }),
+  ).toBeVisible();
+  await expect(page.locator(".board-column, .task-card")).toHaveCount(0);
+  const body = await page.locator("body").innerText();
+  expect(body).not.toContain("Tarefa visível");
+  expect(body).not.toContain("Ana Souza");
 });
 
 test("voltar à aba relê o quadro da API e 401 na revalidação limpa os dados", async ({
