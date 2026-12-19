@@ -1,0 +1,115 @@
+name: "📋 [PO] Issue Pai — História de Produto (Fatia Vertical)"
+description: "Cria uma Issue Pai representando UMA fatia vertical no Backlog; o roadmap completo fica em docs/01-mvp-scope.md."
+title: "[FEAT] "
+labels: ["status:backlog", "role:po"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ### Instruções para o PO (`role:po`)
+        - Esta Issue Pai representa **uma única fatia vertical** (não o MVP inteiro). A visão do produto e as fatias futuras ficam em `docs/01-mvp-scope.md` (uma linha cada).
+        - Detalhe critérios de aceite **somente desta fatia**; não escreva backlog/critérios de fatias futuras.
+        - Use `ask_user` com **uma pergunta por vez**. Se a fatia pedir muitas telas/fluxos (referência: mais de ~3), refatie antes de avançar.
+        - Na Fatia 0, prefira um **walking skeleton**: setup mínimo do repo + 1 fluxo real ponta a ponta.
+        - Ao finalizar o refinamento, mova para `status:design` + `role:designer` e aplique `design:skeleton` (ou `não se aplica` se não houver UI; `design:polish` para fatia de refino visual).
+
+  - type: textarea
+    id: slice_scope
+    attributes:
+      label: "0. Fatia Vertical (recorte desta Issue Pai)"
+      description: "Menor entrega ponta a ponta desta Issue Pai. O restante fica no roadmap (docs/01-mvp-scope.md)."
+      placeholder: |
+        - Fatia: 0 — Walking skeleton (ou N)
+        - Fluxo incluído nesta fatia:
+        - Fora desta fatia (fica no roadmap):
+    validations:
+      required: true
+
+  - type: dropdown
+    id: design_mode
+    attributes:
+      label: "0.1 Modo de design da fatia"
+      options:
+        - "design:skeleton (UI funcional; polish depois)"
+        - "não se aplica (fatia sem UI)"
+        - "design:polish (refino visual/Design System/Tokens)"
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: "1. Problema / Contexto"
+      description: "Qual dor do usuário ou necessidade de negócio esta fatia resolve?"
+      placeholder: "Ex.: Usuários precisam acompanhar o status do pedido sem precisar entrar em contato com o suporte."
+    validations:
+      required: true
+
+  - type: textarea
+    id: target_user
+    attributes:
+      label: "2. Público-alvo"
+      description: "Quem é o usuário principal desta fatia?"
+      placeholder: "Ex.: Clientes autenticados que fizeram um pedido nos últimos 30 dias."
+    validations:
+      required: true
+
+  - type: textarea
+    id: scope_in
+    attributes:
+      label: "3. Escopo desta Fatia (O que ENTRA)"
+      description: "Liste de forma objetiva apenas o que faz parte desta fatia."
+      placeholder: |
+        - Permitir criação de pedido com itens básicos
+        - Exibir lista de pedidos com status atual
+    validations:
+      required: true
+
+  - type: textarea
+    id: scope_out
+    attributes:
+      label: "4. Fora desta Fatia (O que NÃO entra / fica no roadmap)"
+      description: "Evita scope creep e big-bang; itens futuros ficam em uma linha no roadmap."
+      placeholder: |
+        - Cancelamento automático (roadmap)
+        - Notificação via WhatsApp (roadmap)
+        - Polish visual/tokens finais (design:polish)
+    validations:
+      required: true
+
+  - type: textarea
+    id: acceptance_criteria
+    attributes:
+      label: "5. Critérios de Aceite da Fatia (Given / When / Then)"
+      description: "Critérios testáveis apenas desta fatia, que o QA usará para aprovar ou reprovar a entrega."
+      placeholder: |
+        - **Dado** que o usuário está autenticado
+        - **Quando** submeter o formulário com campos válidos
+        - **Então** o pedido deve ser salvo com status `PENDING` e exibido na listagem
+    validations:
+      required: true
+
+  - type: textarea
+    id: design_notes
+    attributes:
+      label: "6. Spec v0 / Penpot (preenchido pelo Designer)"
+      description: "O `role:designer` deve preencher o Spec v0 (`design:skeleton`) em `docs/02-ui-flows.md` com escopo, wireframe em blocos, campos/ações, 4 estados e navegação; tokens/DS completos ficam para `design:polish`."
+      placeholder: |
+        - Modo: design:skeleton | design:polish | não se aplica
+        - Link do Spec v0 em docs/02-ui-flows.md:
+        - Wireframe/imagem no Penpot:
+        - Página de Design System/Tokens (somente polish):
+    validations:
+      required: false
+
+  - type: textarea
+    id: approvals
+    attributes:
+      label: "7. Validação de Escopo e Visual (PO + Usuário)"
+      description: "Registre o OK final do usuário (Spec v0 no design:skeleton; fidelidade visual no design:polish) antes de avançar."
+      placeholder: |
+        - Escopo aprovado em:
+        - Visual/skeleton aprovado em:
+        - Observações:
+    validations:
+      required: false

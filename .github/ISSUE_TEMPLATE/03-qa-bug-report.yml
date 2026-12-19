@@ -1,0 +1,75 @@
+name: "🐞 [QA] Report de Bug Bloqueante"
+description: "Registra uma falha funcional/estrutural reproduzível. Sugestões estéticas no design:skeleton NÃO usam este template."
+title: "[BUG] "
+labels: ["status:changes-requested"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ### Instruções para o QA (`role:qa`)
+        - **Só use este template para falha bloqueante** (funcional, contrato de dados, estado obrigatório ausente, bloqueio crítico de uso/acessibilidade ou regressão visual em `design:polish`).
+        - **Sugestão visual/estética em `design:skeleton` é NÃO bloqueante:** registre como comentário na PR “Para design:polish”, consolide para o PO no roadmap e **não** abra este template nem aplique `qa-retry:*`.
+        - Aplique a label do retry atual (`qa-retry:1` ou `qa-retry:2`) e o papel do Dev responsável (`role:backend` ou `role:frontend`).
+        - Se esta for a **3ª falha bloqueante consecutiva**, NÃO devolva para o Dev: remova `status:changes-requested`/`qa-retry:2` e aplique `escalate:tech-lead` + `blocked`.
+
+  - type: input
+    id: related_refs
+    attributes:
+      label: "1. Referências (PR / Sub-issue / Issue Pai)"
+      placeholder: "PR #24 | Sub-issue #18 | Issue Pai #12"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: mode
+    attributes:
+      label: "2. Modo de Validação"
+      description: "Em design:skeleton, apenas falhas funcionais/estruturais/bloqueios críticos são reportadas aqui."
+      options:
+        - "design:skeleton — bug funcional/estrutural bloqueante"
+        - "design:polish — divergência visual/regressão bloqueante"
+        - "não se aplica — bug funcional sem UI"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: retry_count
+    attributes:
+      label: "3. Tentativa de Correção (Anti-Loop)"
+      options:
+        - "qa-retry:1 (1ª reprovação bloqueante — devolver ao Dev)"
+        - "qa-retry:2 (2ª reprovação bloqueante — devolver ao Dev)"
+        - "escalate:tech-lead (3ª reprovação bloqueante — STOP e escalar)"
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps_to_reproduce
+    attributes:
+      label: "4. Passos para Reproduzir"
+      description: "Sequência exata para o Dev reproduzir o erro."
+      placeholder: |
+        1. Enviar `POST /orders` com `qty: 0`
+        2. Observar resposta da API
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected_vs_actual
+    attributes:
+      label: "5. Resultado Esperado vs. Resultado Obtido"
+      description: "Inclua a comparação com o Penpot/tokens somente quando for divergência bloqueante em design:polish."
+      placeholder: |
+        - **Esperado:** Retornar `400 Bad Request` com mensagem de validação.
+        - **Obtido:** Retornou `500 Internal Server Error`.
+    validations:
+      required: true
+
+  - type: textarea
+    id: evidence
+    attributes:
+      label: "6. Logs / Evidências"
+      description: "Trecho de log, erro do terminal, output do Playwright, prints ou link do Penpot."
+      render: text
+    validations:
+      required: false

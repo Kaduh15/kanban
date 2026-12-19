@@ -1,0 +1,102 @@
+name: "⚙️ [Tech Lead] Sub-issue Técnica"
+description: "Tarefa técnica atômica da fatia atual, criada pelo Tech Lead e vinculada a uma Issue Pai."
+title: "[TECH] "
+labels: ["status:ready"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ### Instruções para o Tech Lead (`role:tech-lead`)
+        - Crie Sub-issues **somente da fatia atual** da Issue Pai; não abra tarefas de fatias futuras.
+        - Vincule esta Sub-issue à **Issue Pai** correspondente (sub-issue nativa) e adicione `role:backend` ou `role:frontend`.
+        - Marque o modo de design: `design:skeleton` (UI funcional da fatia), `design:polish` (aplicar tokens/DS sobre UI existente) ou `não se aplica` (sem UI).
+        - **Gate de decisões:** nenhuma decisão estrutural pode estar em aberto ou assumida. Stack/banco/auth/libs devem estar confirmados pelo usuário em ADR (`docs/adr/`) e `Perguntas Abertas` vazio em `docs/03-architecture.md`.
+        - A branch de trabalho sai de `dev` e o PR tem base em `dev` com `Closes #<número-desta-sub-issue>`.
+
+  - type: input
+    id: parent_issue
+    attributes:
+      label: "1. Issue Pai Relacionada"
+      description: "Informe o número da Issue Pai (ex.: #12)."
+      placeholder: "#12"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: target_role
+    attributes:
+      label: "2. Papel Responsável"
+      options:
+        - "role:backend"
+        - "role:frontend"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: design_mode
+    attributes:
+      label: "3. Modo de Design"
+      description: "Define o modo de implementação do Dev Front e de validação do QA."
+      options:
+        - "design:skeleton (UI funcional simples; sem esperar polish)"
+        - "design:polish (tokens/DS/responsividade sobre UI existente)"
+        - "não se aplica (sem UI)"
+    validations:
+      required: true
+
+  - type: input
+    id: decision_refs
+    attributes:
+      label: "4. Decisões Confirmadas / ADRs"
+      description: "Referencie os ADRs que embasam esta tarefa. Se não houver decisão estrutural nova, informe 'herdadas de docs/adr/README ou ADR-000x'."
+      placeholder: "ADR 0001 (stack), ADR 0002 (banco) — docs/adr/0001-stack.md"
+    validations:
+      required: true
+
+  - type: textarea
+    id: objective
+    attributes:
+      label: "5. Objetivo Técnico"
+      description: "O que deve ser implementado nesta fatia atômica (somente escopo da fatia atual)."
+      placeholder: "Ex.: Implementar endpoint POST /orders validando payload e persistindo no banco."
+    validations:
+      required: true
+
+  - type: textarea
+    id: contract
+    attributes:
+      label: "6. Contrato / Schema / Referência de UI"
+      description: "Cole o contrato exato (request/response/erros), tabela afetada ou link para docs/ e Penpot/Spec v0."
+      placeholder: |
+        Endpoint: `POST /orders`
+        Request: `{ "items": [{ "productId": "uuid", "qty": 1 }] }`
+        Response 201: `{ "id": "uuid", "status": "PENDING" }`
+        Erros: `400 VALIDATION_ERROR`, `401 UNAUTHORIZED`
+        Spec v0: `docs/02-ui-flows.md` (seção Spec v0)
+        Penpot: `https://...` (somente design:polish)
+    validations:
+      required: true
+
+  - type: textarea
+    id: target_files
+    attributes:
+      label: "7. Módulos / Arquivos Alvo"
+      description: "Onde a alteração deve acontecer (arquitetura feature-based)."
+      placeholder: |
+        - `src/features/orders/orders.controller.ts`
+        - `src/features/orders/orders.service.ts`
+        - `src/features/orders/orders.spec.ts`
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: dev_checklist
+    attributes:
+      label: "8. Definition of Done (DoD) para o Dev"
+      options:
+        - label: "Branch criada a partir de `dev` (`feature/issue-<ID>-<slug>` ou `fix/issue-<ID>-<slug>`)"
+        - label: "Commits seguindo Conventional Commits com título e corpo descritivo"
+        - label: "PR aberta com base em `dev` e vinculada com `Closes #<ID-desta-sub-issue>`"
+        - label: "Modo de design respeitado (`design:skeleton` funcional com 4 estados ou `design:polish` fiel a tokens/DS)"
+        - label: "Lint, typecheck, testes e build passando sem erros"
+        - label: "Sem código morto, logs temporários ou dependências não solicitadas"
