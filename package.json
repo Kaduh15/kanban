@@ -13,6 +13,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run && node --test server/tests/*.test.ts",
     "test:e2e": "playwright test",
+    "test:e2e:real": "playwright test --config playwright.real.config.ts",
     "db:migrate": "node --env-file-if-exists=.env server/migrate.ts",
     "dev:api": "node --env-file-if-exists=.env server/index.ts",
     "test:integration": "node --env-file-if-exists=.env --test --test-concurrency=1 server/database.integration.ts server/tests/*.integration.ts"

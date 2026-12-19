@@ -4,6 +4,7 @@ interface TaskFormProps {
   title: string;
   error: string | null;
   focusRequest: number;
+  busy?: boolean;
   onTitleChange: (title: string) => void;
   onSubmit: () => void;
 }
@@ -11,7 +12,14 @@ interface TaskFormProps {
 const ERROR_ID = "task-title-error";
 const HELP_ID = "task-title-help";
 
-export function TaskForm({ title, error, focusRequest, onTitleChange, onSubmit }: TaskFormProps) {
+export function TaskForm({
+  title,
+  error,
+  focusRequest,
+  busy = false,
+  onTitleChange,
+  onSubmit,
+}: TaskFormProps) {
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -24,6 +32,7 @@ export function TaskForm({ title, error, focusRequest, onTitleChange, onSubmit }
     <form
       className="task-form"
       noValidate
+      aria-busy={busy || undefined}
       onSubmit={(event) => {
         event.preventDefault();
         onSubmit();
@@ -40,11 +49,12 @@ export function TaskForm({ title, error, focusRequest, onTitleChange, onSubmit }
           placeholder="Ex.: Revisar orçamento mensal"
           required
           autoComplete="off"
+          disabled={busy}
           aria-invalid={error !== null}
           aria-describedby={error !== null ? `${ERROR_ID} ${HELP_ID}` : HELP_ID}
           onChange={(event) => onTitleChange(event.target.value)}
         />
-        <button type="submit" className="primary-button">
+        <button type="submit" className="primary-button" disabled={busy}>
           Criar tarefa
         </button>
       </div>
@@ -54,7 +64,7 @@ export function TaskForm({ title, error, focusRequest, onTitleChange, onSubmit }
         </p>
       )}
       <p id={HELP_ID} className="field-help">
-        O título é obrigatório. A nova tarefa entra em Backlog e você pode movê-la depois.
+        A nova tarefa entra em Backlog e é sincronizada com sua conta.
       </p>
     </form>
   );

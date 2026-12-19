@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getSession, logout } from "../../api/auth";
 import type { User } from "../../api/types";
+import { Board } from "../board/Board";
 import { AuthLayout } from "./AuthLayout";
 import { AuthScreen } from "./AuthScreen";
 import { MESSAGES } from "./messages";
@@ -43,6 +44,7 @@ function loggedOutState(
 
 export function App() {
   const [state, setState] = useState<AuthState>({ kind: "checking" });
+  const [refreshToken, setRefreshToken] = useState(0);
   const stateRef = useRef(state);
   stateRef.current = state;
   const generationRef = useRef(0);
@@ -73,6 +75,7 @@ export function App() {
     }
     if (result.ok) {
       setState({ kind: "authenticated", user: result.data.user });
+      setRefreshToken((value) => value + 1);
       return;
     }
     if (result.aborted) {
@@ -145,6 +148,7 @@ export function App() {
       }
       generationRef.current += 1;
       setState({ kind: "authenticated", user });
+      setRefreshToken((value) => value + 1);
       broadcast({ type: "session-changed" });
     },
     [broadcast],
@@ -209,6 +213,7 @@ export function App() {
       return;
     }
     if (result.ok) {
+      setRefreshToken((value) => value + 1);
       const next = result.data.user;
       if (
         next.id !== latest.user.id ||
@@ -224,6 +229,13 @@ export function App() {
       generationRef.current += 1;
       setState(loggedOutState({ notice: MESSAGES.sessionExpired, noticeTone: "neutral" }));
     }
+  }, []);
+
+  const handleSessionExpired = useCallback(() => {
+    generationRef.current += 1;
+    checkAbortRef.current?.abort();
+    logoutAbortRef.current?.abort();
+    setState(loggedOutState({ notice: MESSAGES.sessionExpired, noticeTone: "neutral" }));
   }, []);
 
   useEffect(() => {
@@ -309,30 +321,14 @@ export function App() {
       />
     );
   }
-  return <AuthenticatedShell key={state.user.id} user={state.user} onLogout={handleLogout} />;
-}
-
-function AuthenticatedShell({
-  user,
-  onLogout,
-}: {
-  readonly user: User;
-  readonly onLogout: () => void;
-}) {
   return (
-    <div className="app-shell">
-      <AuthenticatedHeader user={user} onLogout={onLogout} />
-      <main className="app-main authenticated-main">
-        <section
-          className="auth-card authenticated-state"
-          aria-labelledby="authenticated-state-title"
-          data-authenticated-state
-        >
-          <h2 id="authenticated-state-title">{MESSAGES.authenticatedTitle}</h2>
-          <p className="auth-subtitle">{MESSAGES.authenticatedText}</p>
-        </section>
-      </main>
-    </div>
+    <Board
+      key={state.user.id}
+      refreshToken={refreshToken}
+      header={<AuthenticatedHeader user={state.user} onLogout={handleLogout} />}
+      onSessionExpired={handleSessionExpired}
+      onLogout={handleLogout}
+    />
   );
 }
 
@@ -389,7 +385,7 @@ function AuthenticatedHeader({
         </span>
         <div>
           <h1>Kanban Foco Diário</h1>
-          <p className="brand-subtitle">Seu quadro pessoal</p>
+          <p className="brand-subtitle">Seu quadro pessoal · sincronizado em qualquer aparelho</p>
         </div>
       </div>
       <div className="account-area">

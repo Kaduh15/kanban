@@ -8,6 +8,7 @@ interface CardProps {
   task: Task;
   menuOpen: boolean;
   dragging: boolean;
+  busy?: boolean;
   focusRequest: number;
   onOpenMenu: (id: string) => void;
   onCloseMenu: () => void;
@@ -20,6 +21,7 @@ export function Card({
   task,
   menuOpen,
   dragging,
+  busy = false,
   focusRequest,
   onOpenMenu,
   onCloseMenu,
@@ -45,11 +47,16 @@ export function Card({
       <div className="task-card-main">
         <span
           className="drag-handle"
-          draggable
+          draggable={!busy}
+          aria-disabled={busy || undefined}
           role="img"
           aria-label={`Arrastar tarefa: ${task.title}`}
           title="Arraste para mover"
           onDragStart={(event) => {
+            if (busy) {
+              event.preventDefault();
+              return;
+            }
             event.dataTransfer.setData(TASK_DRAG_TYPE, task.id);
             event.dataTransfer.setData("text/plain", task.id);
             event.dataTransfer.effectAllowed = "move";
@@ -64,6 +71,7 @@ export function Card({
       <MoveMenu
         currentColumn={task.column}
         open={menuOpen}
+        disabled={busy}
         onOpen={() => onOpenMenu(task.id)}
         onClose={onCloseMenu}
         onMove={(column) => onMove(task.id, column)}

@@ -1,6 +1,14 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import type { BrowserContext, Route } from "@playwright/test";
 
+export type MockColumn = "backlog" | "today" | "doing" | "done";
+
+export interface MockTask {
+  readonly id: string;
+  readonly title: string;
+  readonly column: MockColumn;
+}
+
 export interface MockAccount {
   readonly id: string;
   readonly name: string;
@@ -25,12 +33,16 @@ export function createGate(): Gate {
 export interface MockAuthState {
   readonly accounts: Map<string, MockAccount>;
   readonly sessions: Map<string, string>;
+  readonly boards: Map<string, MockTask[]>;
+  readonly operations: Map<string, { readonly requestHash: string; readonly result: unknown }>;
 }
 
 export function createMockAuthState(accounts: readonly MockAccount[] = []): MockAuthState {
   return {
     accounts: new Map(accounts.map((account) => [account.email, account])),
     sessions: new Map(),
+    boards: new Map(),
+    operations: new Map(),
   };
 }
 
@@ -40,6 +52,29 @@ export function mockAccount(
   password = "uma senha bem longa",
 ): MockAccount {
   return { id: randomUUID(), name, email, password, theme: null };
+}
+
+export function mockTask(
+  title: string,
+  column: MockColumn = "backlog",
+  id = randomUUID(),
+): MockTask {
+  return { id, title, column };
+}
+
+export function setAccountTasks(
+  state: MockAuthState,
+  account: MockAccount,
+  tasks: readonly MockTask[],
+) {
+  state.boards.set(
+    account.id,
+    tasks.map((task) => ({ ...task })),
+  );
+}
+
+export function accountTasks(state: MockAuthState, account: MockAccount): MockTask[] {
+  return (state.boards.get(account.id) ?? []).map((task) => ({ ...task }));
 }
 
 export async function seedSessionCookie(
@@ -73,9 +108,16 @@ export interface MockAuthApi {
   loginGate: Gate | null;
   registerGate: Gate | null;
   logoutGate: Gate | null;
+  tasksGate: Gate | null;
+  mutationGate: Gate | null;
   sessionFailuresRemaining: number;
   logoutFailuresRemaining: number;
   logoutNetworkFailuresRemaining: number;
+  tasksFailuresRemaining: number;
+  tasksNetworkFailuresRemaining: number;
+  mutationFailuresRemaining: number;
+  mutationNetworkFailuresRemaining: number;
+  mutationAfterCommitFailuresRemaining: number;
   readonly loginOverrides: QueuedResponse[];
   readonly registerOverrides: QueuedResponse[];
   readonly logoutOverrides: QueuedResponse[];
@@ -83,6 +125,8 @@ export interface MockAuthApi {
 
 const COOKIE_NAME = "kanban_session";
 const EMAIL_FORMAT = /^[^\s@]+@[^\s@]+\.[^\s@]+$/u;
+const UUID_FORMAT = /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/iu;
+const COLUMNS: readonly MockColumn[] = ["backlog", "today", "doing", "done"];
 
 function publicUser(account: MockAccount) {
   return { id: account.id, name: account.name, email: account.email, theme: account.theme };
@@ -119,6 +163,23 @@ function validPassword(value: unknown): value is string {
   return length >= 15 && length <= 128 && value.isWellFormed();
 }
 
+function isColumn(value: unknown): value is MockColumn {
+  return typeof value === "string" && (COLUMNS as readonly string[]).includes(value);
+}
+
+function isUuid(value: unknown): value is string {
+  return typeof value === "string" && UUID_FORMAT.test(value);
+}
+
+function isTitle(value: unknown): value is string {
+  return (
+    typeof value === "string" &&
+    value.trim().length > 0 &&
+    value.isWellFormed() &&
+    !value.includes("\0")
+  );
+}
+
 async function json(route: Route, status: number, body: unknown, cookie?: string) {
   await route.fulfill({
     status,
@@ -146,15 +207,54 @@ export async function installMockAuthApi(
     loginGate: null,
     registerGate: null,
     logoutGate: null,
+    tasksGate: null,
+    mutationGate: null,
     sessionFailuresRemaining: 0,
     logoutFailuresRemaining: 0,
     logoutNetworkFailuresRemaining: 0,
+    tasksFailuresRemaining: 0,
+    tasksNetworkFailuresRemaining: 0,
+    mutationFailuresRemaining: 0,
+    mutationNetworkFailuresRemaining: 0,
+    mutationAfterCommitFailuresRemaining: 0,
     loginOverrides: [],
     registerOverrides: [],
     logoutOverrides: [],
   };
 
-  await context.route("**/api/auth/**", async (route) => {
+  async function authorizedAccount(route: Route, cookieToken: string | undefined) {
+    const userId = cookieToken ? state.sessions.get(cookieToken) : undefined;
+    const account = [...state.accounts.values()].find((item) => item.id === userId);
+    if (!cookieToken || !account) {
+      await json(route, 401, errorBody("SESSION_REQUIRED", "Entre para continuar."));
+      return null;
+    }
+    return account;
+  }
+
+  async function applyMutationFailure(route: Route, afterCommit: boolean): Promise<boolean> {
+    if (!afterCommit) {
+      if (api.mutationNetworkFailuresRemaining > 0) {
+        api.mutationNetworkFailuresRemaining -= 1;
+        await route.abort("failed");
+        return true;
+      }
+      if (api.mutationFailuresRemaining > 0) {
+        api.mutationFailuresRemaining -= 1;
+        await json(route, 503, errorBody("UNAVAILABLE", "Serviço indisponível."));
+        return true;
+      }
+      return false;
+    }
+    if (api.mutationAfterCommitFailuresRemaining > 0) {
+      api.mutationAfterCommitFailuresRemaining -= 1;
+      await route.abort("failed");
+      return true;
+    }
+    return false;
+  }
+
+  await context.route("**/api/**", async (route) => {
     const request = route.request();
     const path = new URL(request.url()).pathname;
     const method = request.method();
@@ -282,6 +382,143 @@ export async function installMockAuthApi(
         state.sessions.delete(cookieToken);
       }
       await noContent(route, expiredCookie());
+      return;
+    }
+
+    if (path === "/api/tasks" && method === "GET") {
+      const tasksGate = api.tasksGate;
+      if (tasksGate) {
+        await tasksGate.promise;
+      }
+      if (api.tasksNetworkFailuresRemaining > 0) {
+        api.tasksNetworkFailuresRemaining -= 1;
+        await route.abort("failed");
+        return;
+      }
+      if (api.tasksFailuresRemaining > 0) {
+        api.tasksFailuresRemaining -= 1;
+        await json(route, 503, errorBody("UNAVAILABLE", "Serviço indisponível."));
+        return;
+      }
+      const account = await authorizedAccount(route, cookieToken);
+      if (!account) {
+        return;
+      }
+      const tasks = [...(state.boards.get(account.id) ?? [])].sort(
+        (left, right) => COLUMNS.indexOf(left.column) - COLUMNS.indexOf(right.column),
+      );
+      await json(route, 200, {
+        tasks: tasks.map(({ id, title, column }) => ({ id, title, column })),
+      });
+      return;
+    }
+
+    if (path === "/api/tasks" && method === "POST") {
+      const mutationGate = api.mutationGate;
+      if (mutationGate) {
+        await mutationGate.promise;
+      }
+      const account = await authorizedAccount(route, cookieToken);
+      if (!account) {
+        return;
+      }
+      const { operationId, title } = fields;
+      if (!isUuid(operationId) || !isTitle(title) || Object.keys(fields).length !== 2) {
+        await json(route, 400, errorBody("VALIDATION", "Dados inválidos."));
+        return;
+      }
+      const requestHash = JSON.stringify({ kind: "create", title });
+      const operationKey = `${account.id}:${operationId}`;
+      const previous = state.operations.get(operationKey);
+      if (previous) {
+        if (previous.requestHash !== requestHash) {
+          await json(
+            route,
+            409,
+            errorBody("OPERATION_CONFLICT", "Esta operação já foi usada com outros dados."),
+          );
+          return;
+        }
+        if (await applyMutationFailure(route, true)) {
+          return;
+        }
+        await json(route, 201, previous.result);
+        return;
+      }
+      if (await applyMutationFailure(route, false)) {
+        return;
+      }
+      const task: MockTask = { id: randomUUID(), title: title.trim(), column: "backlog" };
+      state.boards.set(account.id, [...(state.boards.get(account.id) ?? []), task]);
+      const result = { task: { ...task } };
+      state.operations.set(operationKey, { requestHash, result });
+      if (await applyMutationFailure(route, true)) {
+        return;
+      }
+      await json(route, 201, result);
+      return;
+    }
+
+    const taskMatch = /^\/api\/tasks\/([^/]+)$/u.exec(path);
+    if (taskMatch && method === "PATCH") {
+      const mutationGate = api.mutationGate;
+      if (mutationGate) {
+        await mutationGate.promise;
+      }
+      const account = await authorizedAccount(route, cookieToken);
+      if (!account) {
+        return;
+      }
+      const id = decodeURIComponent(taskMatch[1] ?? "").toLowerCase();
+      const { operationId, column } = fields;
+      if (!isUuid(operationId) || !isColumn(column) || Object.keys(fields).length !== 2) {
+        await json(route, 400, errorBody("VALIDATION", "Dados inválidos."));
+        return;
+      }
+      if (!isUuid(id)) {
+        await json(route, 404, errorBody("TASK_NOT_FOUND", "Tarefa não encontrada."));
+        return;
+      }
+      const requestHash = JSON.stringify({ kind: "move", id, column });
+      const operationKey = `${account.id}:${operationId}`;
+      const previous = state.operations.get(operationKey);
+      if (previous) {
+        if (previous.requestHash !== requestHash) {
+          await json(
+            route,
+            409,
+            errorBody("OPERATION_CONFLICT", "Esta operação já foi usada com outros dados."),
+          );
+          return;
+        }
+        if (await applyMutationFailure(route, true)) {
+          return;
+        }
+        await json(route, 200, previous.result);
+        return;
+      }
+      const board = state.boards.get(account.id) ?? [];
+      const current = board.find((task) => task.id.toLowerCase() === id);
+      if (!current) {
+        await json(route, 404, errorBody("TASK_NOT_FOUND", "Tarefa não encontrada."));
+        return;
+      }
+      if (await applyMutationFailure(route, false)) {
+        return;
+      }
+      const moved: MockTask = { ...current, column };
+      state.boards.set(
+        account.id,
+        current.column === column
+          ? board
+          : [...board.filter((task) => task.id !== current.id), moved],
+      );
+      const result = { task: { ...moved } };
+      state.operations.set(operationKey, { requestHash, result });
+      if (await applyMutationFailure(route, true)) {
+        return;
+      }
+      await json(route, 200, result);
       return;
     }
 
