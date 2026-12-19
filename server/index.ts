@@ -1,4 +1,5 @@
 import Fastify from "fastify";
+import { registerAuth } from "./auth/routes.ts";
 import { createDatabase } from "./database.ts";
 
 const app = Fastify();
@@ -27,6 +28,7 @@ app.get("/api/health", async (_request, reply) => {
 });
 
 try {
+  await registerAuth(app, database, process.env.AUTH_ORIGIN ?? "http://localhost:5173");
   await app.listen({ host: "127.0.0.1", port: 3001 });
   for (const signal of ["SIGINT", "SIGTERM"] as const) {
     process.once(signal, () => {
