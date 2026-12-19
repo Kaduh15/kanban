@@ -1,15 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import { Board } from "./features/board/Board";
 import "./styles.css";
-
-function App() {
-  return (
-    <main>
-      <h1>Kanban Foco Diário</h1>
-      <p>Salvo automaticamente neste navegador · sem login</p>
-    </main>
-  );
-}
 
 const container = document.getElementById("root");
 if (!container) {
@@ -18,6 +10,6 @@ if (!container) {
 
 createRoot(container).render(
   <StrictMode>
-    <App />
+    <Board />
   </StrictMode>,
 );

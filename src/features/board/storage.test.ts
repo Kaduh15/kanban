@@ -47,6 +47,9 @@ describe("load", () => {
     expect(result.ok).toBe(false);
     if (!result.ok) {
       expect(result.code).toBe("READ_ERROR");
+      expect(result.message).toBe(
+        "Não foi possível ler as tarefas salvas neste navegador. As tarefas atuais continuam nesta tela, mas nenhuma alteração será gravada até a leitura funcionar.",
+      );
     }
   });
 
