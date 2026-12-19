@@ -43,7 +43,7 @@ const MESSAGES = {
   SAME_COLUMN: "A tarefa já está nesta coluna.",
   INVALID_COLUMN: "Coluna de destino inválida.",
   READ_ERROR:
-    "Não foi possível salvar as alterações neste navegador. As tarefas continuam nesta tela, mas podem não permanecer ao recarregar.",
+    "Não foi possível ler as tarefas salvas neste navegador. As tarefas atuais continuam nesta tela, mas nenhuma alteração será gravada até a leitura funcionar.",
   WRITE_ERROR:
     "Não foi possível salvar as alterações neste navegador. As tarefas continuam nesta tela, mas podem não permanecer ao recarregar.",
 } as const satisfies Record<BoardErrorCode, string>;
