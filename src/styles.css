@@ -388,6 +388,94 @@ button:focus-visible {
   text-align: center;
 }
 
+.import-dialog {
+  width: min(560px, calc(100vw - 32px));
+  padding: 0;
+  border: 1px solid #d8d5cd;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #1d2939;
+}
+
+.import-dialog::backdrop {
+  background: rgba(16, 24, 40, 0.55);
+}
+
+.import-content {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 24px;
+}
+
+.import-content p {
+  margin: 0;
+}
+
+.import-badge {
+  color: #52606d;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.import-dialog h2 {
+  margin: 0;
+  font-size: 1.35rem;
+  line-height: 1.25;
+}
+
+.import-summary {
+  padding: 10px 12px;
+  border-radius: 6px;
+  background: #f4f3ef;
+  font-weight: 600;
+}
+
+.import-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.secondary-button {
+  min-height: 48px;
+  padding: 10px 20px;
+  border: 1px solid #98a2b3;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #1d2939;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.secondary-button:hover {
+  background: #f4f3ef;
+}
+
+.import-progress {
+  width: 100%;
+  height: 12px;
+}
+
+.import-alert {
+  padding: 12px 14px;
+  border: 1px solid #d92d20;
+  border-radius: 6px;
+  background: #fef3f2;
+  color: #912018;
+  font-weight: 600;
+}
+
+.import-success {
+  padding: 12px 14px;
+  border: 1px solid #2e7d32;
+  border-radius: 6px;
+  background: #edf7ed;
+  color: #1b5e20;
+  font-weight: 600;
+}
+
 @media (max-width: 900px) {
   .app-header,
   .app-main {
