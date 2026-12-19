@@ -4,12 +4,20 @@ import { COLUMNS, COLUMN_LABELS, type Column } from "./model";
 interface MoveMenuProps {
   currentColumn: Column;
   open: boolean;
+  disabled?: boolean;
   onOpen: () => void;
   onClose: () => void;
   onMove: (column: Column) => void;
 }
 
-export function MoveMenu({ currentColumn, open, onOpen, onClose, onMove }: MoveMenuProps) {
+export function MoveMenu({
+  currentColumn,
+  open,
+  disabled = false,
+  onOpen,
+  onClose,
+  onMove,
+}: MoveMenuProps) {
   const menuId = useId();
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -82,6 +90,7 @@ export function MoveMenu({ currentColumn, open, onOpen, onClose, onMove }: MoveM
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
+        disabled={disabled}
         onClick={() => (open ? onClose() : onOpen())}
       >
         Mover para
@@ -104,6 +113,7 @@ export function MoveMenu({ currentColumn, open, onOpen, onClose, onMove }: MoveM
               type="button"
               className="move-menu-item"
               role="menuitem"
+              disabled={disabled}
               onClick={() => {
                 onMove(column);
                 onClose();

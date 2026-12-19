@@ -1,7 +1,7 @@
 import { type DragEvent, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import { createOperationId, createTask, getTasks, moveTask } from "../../api/tasks";
 import { Card, TASK_DRAG_TYPE } from "./Card";
-import { boardError, COLUMNS, COLUMN_LABELS, create, move, type Column, type Task } from "./model";
-import { load, save } from "./storage";
+import { boardError, COLUMNS, COLUMN_LABELS, move, type Column, type Task } from "./model";
 import { TaskForm } from "./TaskForm";
 
 const EMPTY_COLUMN_MESSAGES: Readonly<Record<Column, string>> = {
@@ -11,56 +11,223 @@ const EMPTY_COLUMN_MESSAGES: Readonly<Record<Column, string>> = {
   done: "Nenhuma tarefa concluída",
 };
 
-const CREATED_FEEDBACK = "Tarefa criada em Backlog e salva neste navegador.";
+const CREATED_FEEDBACK = "Tarefa criada e sincronizada com sua conta.";
+const LOAD_ERROR = "Não foi possível carregar seu quadro. Verifique sua conexão e tente novamente.";
+const SAVE_ERROR =
+  "Não foi possível salvar sua alteração no servidor. O quadro voltou ao último estado salvo. Tente novamente.";
+const EMPTY_MESSAGE = "Seu quadro está vazio. Crie sua primeira tarefa acima para começar.";
 
-type Phase = "loading" | "ready" | "read-error";
+type Phase = "loading" | "ready" | "load-error";
+
+type MutationIntent =
+  | { readonly kind: "create"; readonly operationId: string; readonly title: string }
+  | {
+      readonly kind: "move";
+      readonly operationId: string;
+      readonly id: string;
+      readonly column: Column;
+    };
 
 interface CardFocusRequest {
   readonly id: string;
   readonly nonce: number;
 }
 
-let fallbackIdCounter = 0;
-
-function generateTaskId(tasks: readonly Task[]): string {
-  let id = "";
-  do {
-    if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
-      id = crypto.randomUUID();
-    } else {
-      fallbackIdCounter += 1;
-      id = `task-${Date.now()}-${fallbackIdCounter}`;
-    }
-  } while (tasks.some((task) => task.id === id));
-  return id;
-}
-
 interface BoardProps {
   header?: ReactNode;
+  refreshToken?: number;
+  onSessionExpired?: () => void;
+  onLogout?: () => void;
 }
 
-export function Board({ header }: BoardProps = {}) {
+export function Board({ header, refreshToken = 0, onSessionExpired, onLogout }: BoardProps = {}) {
   const [phase, setPhase] = useState<Phase>("loading");
   const [tasks, setTasks] = useState<readonly Task[]>([]);
   const [title, setTitle] = useState("");
   const [fieldError, setFieldError] = useState<string | null>(null);
   const [focusRequest, setFocusRequest] = useState(0);
-  const [writeError, setWriteError] = useState<string | null>(null);
+  const [mutationError, setMutationError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
   const [openMenuTaskId, setOpenMenuTaskId] = useState<string | null>(null);
   const [draggingTaskId, setDraggingTaskId] = useState<string | null>(null);
   const [cardFocusRequest, setCardFocusRequest] = useState<CardFocusRequest | null>(null);
-  const pendingFeedback = useRef<string | null>(null);
+
+  const mountedRef = useRef(true);
+  const loadSeqRef = useRef(0);
+  const loadAbortRef = useRef<AbortController | null>(null);
+  const mutationAbortRef = useRef<AbortController | null>(null);
+  const savingRef = useRef(false);
+  const pendingMutationRef = useRef<MutationIntent | null>(null);
+  const onSessionExpiredRef = useRef(onSessionExpired);
+  onSessionExpiredRef.current = onSessionExpired;
 
   useEffect(() => {
-    const result = load();
-    if (result.ok) {
-      setTasks(result.value);
-      setPhase("ready");
-    } else {
-      setPhase("read-error");
-    }
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      loadSeqRef.current += 1;
+      loadAbortRef.current?.abort();
+      mutationAbortRef.current?.abort();
+    };
   }, []);
+
+  const handleSessionExpired = useCallback(() => {
+    onSessionExpiredRef.current?.();
+  }, []);
+
+  const loadTasks = useCallback(async () => {
+    if (savingRef.current) {
+      return;
+    }
+    const seq = ++loadSeqRef.current;
+    loadAbortRef.current?.abort();
+    const controller = new AbortController();
+    loadAbortRef.current = controller;
+    pendingMutationRef.current = null;
+    setPhase("loading");
+    setTasks([]);
+    setMutationError(null);
+    setSuccess(null);
+    setOpenMenuTaskId(null);
+    setDraggingTaskId(null);
+
+    const result = await getTasks(controller.signal);
+    if (!mountedRef.current || seq !== loadSeqRef.current) {
+      return;
+    }
+    if (result.ok) {
+      setTasks(result.data.tasks);
+      setPhase("ready");
+      return;
+    }
+    if (result.aborted) {
+      return;
+    }
+    if (result.status === 401 || result.code === "SESSION_REQUIRED") {
+      handleSessionExpired();
+      return;
+    }
+    setPhase("load-error");
+  }, [handleSessionExpired]);
+
+  useEffect(() => {
+    if (Number.isFinite(refreshToken)) {
+      void loadTasks();
+    }
+  }, [loadTasks, refreshToken]);
+
+  const refreshAfterMutation = useCallback(async () => {
+    const seq = ++loadSeqRef.current;
+    loadAbortRef.current?.abort();
+    const controller = new AbortController();
+    loadAbortRef.current = controller;
+
+    const result = await getTasks(controller.signal);
+    if (!mountedRef.current || seq !== loadSeqRef.current) {
+      return;
+    }
+    if (result.ok) {
+      setTasks(result.data.tasks);
+      setPhase("ready");
+      return;
+    }
+    if (result.aborted) {
+      return;
+    }
+    if (result.status === 401 || result.code === "SESSION_REQUIRED") {
+      handleSessionExpired();
+    }
+  }, [handleSessionExpired]);
+
+  const applyServerTask = useCallback((intent: MutationIntent, serverTask: Task) => {
+    setTasks((previous) => {
+      if (intent.kind === "create") {
+        if (previous.some((task) => task.id === serverTask.id)) {
+          return previous;
+        }
+        return [...previous, serverTask];
+      }
+      if (!previous.some((task) => task.id === serverTask.id)) {
+        return previous;
+      }
+      return [...previous.filter((task) => task.id !== serverTask.id), serverTask];
+    });
+  }, []);
+
+  const runMutation = useCallback(
+    async (intent: MutationIntent) => {
+      if (savingRef.current) {
+        return;
+      }
+      savingRef.current = true;
+      setSaving(true);
+      setMutationError(null);
+      setSuccess(null);
+      pendingMutationRef.current = intent;
+      mutationAbortRef.current?.abort();
+      const controller = new AbortController();
+      mutationAbortRef.current = controller;
+
+      const result =
+        intent.kind === "create"
+          ? await createTask(
+              { operationId: intent.operationId, title: intent.title },
+              controller.signal,
+            )
+          : await moveTask(
+              intent.id,
+              { operationId: intent.operationId, column: intent.column },
+              controller.signal,
+            );
+
+      if (!mountedRef.current || controller.signal.aborted) {
+        savingRef.current = false;
+        return;
+      }
+      savingRef.current = false;
+      setSaving(false);
+      if (result.ok) {
+        pendingMutationRef.current = null;
+        setMutationError(null);
+        setOpenMenuTaskId(null);
+        setDraggingTaskId(null);
+        applyServerTask(intent, result.data.task);
+        if (intent.kind === "create") {
+          setTitle("");
+          setFieldError(null);
+          setSuccess(CREATED_FEEDBACK);
+        } else {
+          setCardFocusRequest((previous) => ({
+            id: intent.id,
+            nonce: (previous?.nonce ?? 0) + 1,
+          }));
+          setSuccess(
+            `Tarefa movida para ${COLUMN_LABELS[intent.column]} e sincronizada com sua conta.`,
+          );
+        }
+        void refreshAfterMutation();
+        return;
+      }
+      if (result.aborted) {
+        return;
+      }
+      if (result.status === 401 || result.code === "SESSION_REQUIRED") {
+        handleSessionExpired();
+        return;
+      }
+
+      setSuccess(null);
+      setMutationError(SAVE_ERROR);
+      if (intent.kind === "move") {
+        setCardFocusRequest((previous) => ({
+          id: intent.id,
+          nonce: (previous?.nonce ?? 0) + 1,
+        }));
+      }
+    },
+    [applyServerTask, handleSessionExpired, refreshAfterMutation],
+  );
 
   const handleOpenMenu = useCallback((id: string) => {
     setOpenMenuTaskId(id);
@@ -84,73 +251,65 @@ export function Board({ header }: BoardProps = {}) {
     if (fieldError !== null) {
       setFieldError(null);
     }
-  };
-
-  const handleRetryRead = () => {
-    const result = load();
-    if (result.ok) {
-      setTasks(result.value);
-      setPhase("ready");
-      setWriteError(null);
-      setSuccess(null);
-      pendingFeedback.current = null;
-      setOpenMenuTaskId(null);
-      setDraggingTaskId(null);
-    } else {
-      setPhase("read-error");
-    }
-  };
-
-  const commitTasks = (nextTasks: readonly Task[], feedback: string) => {
-    setTasks(nextTasks);
-    const saved = save(nextTasks);
-    if (saved.ok) {
-      pendingFeedback.current = null;
-      setWriteError(null);
-      setSuccess(feedback);
-    } else {
-      pendingFeedback.current = feedback;
-      setSuccess(null);
-      setWriteError(saved.message);
+    if (mutationError !== null) {
+      setMutationError(null);
     }
   };
 
   const handleSubmit = () => {
-    const validation = create(tasks, generateTaskId(tasks), title);
-    if (!validation.ok) {
+    if (savingRef.current || phase !== "ready") {
+      return;
+    }
+    const trimmedTitle = title.trim();
+    if (trimmedTitle.length === 0) {
       setSuccess(null);
-      setFieldError(validation.message);
+      setFieldError(boardError("TITLE_REQUIRED").message);
       setFocusRequest((value) => value + 1);
       return;
     }
 
-    if (phase !== "ready") {
+    setFieldError(null);
+    const pending = pendingMutationRef.current;
+    if (pending?.kind === "create" && pending.title === trimmedTitle) {
+      void runMutation(pending);
       return;
     }
-
-    setTitle("");
-    setFieldError(null);
-    setOpenMenuTaskId(null);
-    commitTasks(validation.value, CREATED_FEEDBACK);
+    void runMutation({
+      kind: "create",
+      operationId: createOperationId(),
+      title: trimmedTitle,
+    });
   };
 
   const handleMove = (id: string, column: Column) => {
     setOpenMenuTaskId(null);
     setDraggingTaskId(null);
-    if (phase !== "ready") {
+    if (savingRef.current || phase !== "ready") {
       return;
     }
-
     const result = move(tasks, id, column);
     if (!result.ok) {
       return;
     }
 
-    commitTasks(
-      result.tasks,
-      `Tarefa movida para ${COLUMN_LABELS[column]} e salva neste navegador.`,
-    );
-    setCardFocusRequest((previous) => ({ id, nonce: (previous?.nonce ?? 0) + 1 }));
+    const pending = pendingMutationRef.current;
+    if (pending?.kind === "move" && pending.id === id && pending.column === column) {
+      void runMutation(pending);
+      return;
+    }
+    void runMutation({
+      kind: "move",
+      operationId: createOperationId(),
+      id,
+      column,
+    });
+  };
+
+  const handleRetryMutation = () => {
+    const pending = pendingMutationRef.current;
+    if (pending !== null) {
+      void runMutation(pending);
+    }
   };
 
   const handleColumnDragOver = (event: DragEvent<HTMLElement>) => {
@@ -173,18 +332,6 @@ export function Board({ header }: BoardProps = {}) {
     }
   };
 
-  const handleRetryWrite = () => {
-    const saved = save(tasks);
-    if (saved.ok) {
-      const feedback = pendingFeedback.current;
-      pendingFeedback.current = null;
-      setWriteError(null);
-      setSuccess(feedback);
-    } else {
-      setWriteError(saved.message);
-    }
-  };
-
   const openMenuTask =
     openMenuTaskId === null ? undefined : tasks.find((task) => task.id === openMenuTaskId);
   const openMenuColumn = openMenuTask?.column ?? null;
@@ -199,76 +346,88 @@ export function Board({ header }: BoardProps = {}) {
             </span>
             <div>
               <h1>Kanban Foco Diário</h1>
-              <p className="brand-subtitle">Salvo automaticamente neste navegador · sem login</p>
+              <p className="brand-subtitle">
+                Seu quadro pessoal · sincronizado em qualquer aparelho
+              </p>
             </div>
           </div>
-          <span className="local-badge">Dados locais · sem conta</span>
         </header>
       )}
 
-      <main className="app-main">
-        <TaskForm
-          title={title}
-          error={fieldError}
-          focusRequest={focusRequest}
-          onTitleChange={handleTitleChange}
-          onSubmit={handleSubmit}
-        />
+      <main className="app-main" data-board-phase={phase}>
+        {phase === "loading" && <LoadingBoard />}
 
-        {writeError !== null && (
-          <div className="board-alert board-alert-error" role="alert">
-            <p>{writeError}</p>
-            <button type="button" className="retry-button" onClick={handleRetryWrite}>
-              Tentar novamente
-            </button>
+        {phase === "load-error" && (
+          <div className="board-alert board-alert-error board-load-error" role="alert">
+            <p>{LOAD_ERROR}</p>
+            <div className="board-error-actions">
+              <button type="button" className="retry-button" onClick={() => void loadTasks()}>
+                Tentar novamente
+              </button>
+              {onLogout && (
+                <button type="button" className="retry-button" onClick={onLogout}>
+                  Sair
+                </button>
+              )}
+            </div>
           </div>
         )}
 
-        {phase === "read-error" && (
-          <div className="board-alert board-alert-error" role="alert">
-            <p>{boardError("READ_ERROR").message}</p>
-            <button type="button" className="retry-button" onClick={handleRetryRead}>
-              Tentar novamente
-            </button>
-          </div>
-        )}
+        {phase === "ready" && (
+          <>
+            <TaskForm
+              title={title}
+              error={fieldError}
+              focusRequest={focusRequest}
+              busy={saving}
+              onTitleChange={handleTitleChange}
+              onSubmit={handleSubmit}
+            />
 
-        {success !== null && (
-          <p className="board-success" role="status">
-            {success}
-          </p>
-        )}
+            {mutationError !== null && (
+              <div className="board-alert board-alert-error" role="alert">
+                <p>{mutationError}</p>
+                <button
+                  type="button"
+                  className="retry-button"
+                  disabled={saving}
+                  onClick={handleRetryMutation}
+                >
+                  Tentar novamente
+                </button>
+              </div>
+            )}
 
-        {phase === "ready" && tasks.length === 0 && (
-          <p className="empty-banner">
-            Seu quadro está vazio. Escreva o título de uma tarefa acima e clique em Criar tarefa
-            para começar.
-          </p>
-        )}
+            {success !== null && (
+              <p className="board-success" role="status">
+                {success}
+              </p>
+            )}
 
-        {phase === "loading" ? (
-          <LoadingBoard />
-        ) : (
-          <BoardColumns
-            tasks={tasks}
-            openMenuTaskId={openMenuTaskId}
-            openMenuColumn={openMenuColumn}
-            draggingTaskId={draggingTaskId}
-            cardFocusRequest={cardFocusRequest}
-            onOpenMenu={handleOpenMenu}
-            onCloseMenu={handleCloseMenu}
-            onMove={handleMove}
-            onDragStart={handleDragStart}
-            onDragEnd={handleDragEnd}
-            onDragOverColumn={handleColumnDragOver}
-            onDropColumn={handleColumnDrop}
-          />
-        )}
+            {tasks.length === 0 && <p className="empty-banner">{EMPTY_MESSAGE}</p>}
 
-        <p className="board-footer">
-          Arraste um card pelo marcador à esquerda ou use Mover para. Cada criação e mudança é salva
-          automaticamente neste navegador.
-        </p>
+            <BoardColumns
+              tasks={tasks}
+              openMenuTaskId={openMenuTaskId}
+              openMenuColumn={openMenuColumn}
+              draggingTaskId={draggingTaskId}
+              cardFocusRequest={cardFocusRequest}
+              busy={saving}
+              onOpenMenu={handleOpenMenu}
+              onCloseMenu={handleCloseMenu}
+              onMove={handleMove}
+              onDragStart={handleDragStart}
+              onDragEnd={handleDragEnd}
+              onDragOverColumn={handleColumnDragOver}
+              onDropColumn={handleColumnDrop}
+            />
+
+            <p className="board-footer">
+              Sincronizado com sua conta · suas tarefas ficam disponíveis em qualquer aparelho
+              conectado
+            </p>
+          </>
+        )}
       </main>
     </div>
   );
@@ -278,7 +437,7 @@ function LoadingBoard() {
   return (
     <div className="board-loading" role="status" aria-live="polite" aria-busy="true">
       <p className="loading-text">
-        Ao abrir o app, os dados locais são lidos antes de mostrar o quadro.
+        Nenhuma tarefa aparece até a leitura terminar; a sessão não é perdida.
       </p>
       <div className="board-columns" aria-hidden="true">
         {COLUMNS.map((column) => (
@@ -299,6 +458,7 @@ interface BoardColumnsProps {
   openMenuColumn: Column | null;
   draggingTaskId: string | null;
   cardFocusRequest: CardFocusRequest | null;
+  busy: boolean;
   onOpenMenu: (id: string) => void;
   onCloseMenu: () => void;
   onMove: (id: string, column: Column) => void;
@@ -314,6 +474,7 @@ function BoardColumns({
   openMenuColumn,
   draggingTaskId,
   cardFocusRequest,
+  busy,
   onOpenMenu,
   onCloseMenu,
   onMove,
@@ -337,6 +498,7 @@ function BoardColumns({
             data-menu-open={isMenuSource ? "true" : undefined}
             key={column}
             aria-labelledby={headingId}
+            aria-busy={busy || undefined}
             onDragOver={onDragOverColumn}
             onDrop={(event) => onDropColumn(event, column)}
           >
@@ -354,6 +516,7 @@ function BoardColumns({
                     task={task}
                     menuOpen={openMenuTaskId === task.id}
                     dragging={draggingTaskId === task.id}
+                    busy={busy}
                     focusRequest={cardFocusRequest?.id === task.id ? cardFocusRequest.nonce : 0}
                     onOpenMenu={onOpenMenu}
                     onCloseMenu={onCloseMenu}

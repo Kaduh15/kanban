@@ -18,9 +18,6 @@ export const MESSAGES = {
   sessionLoadingNote: "Nenhum dado da conta aparece antes da confirmação.",
   sessionCheckError: "Não foi possível verificar sua sessão.",
   loggingOut: "Encerrando sua sessão...",
-  authenticatedTitle: "Seu quadro pessoal",
-  authenticatedText:
-    "O quadro da sua conta ainda não está disponível nesta versão. Nenhuma tarefa salva neste navegador foi carregada ou alterada.",
   loginFooter: "Sessão mantida neste navegador até você clicar em Sair · sem modo visitante",
   registerFooter: "Sua conta é isolada: apenas você vê o próprio quadro · dados salvos no servidor",
 } as const;

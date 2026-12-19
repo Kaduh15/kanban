@@ -126,6 +126,11 @@ button:focus-visible {
   background: #194ed6;
 }
 
+.primary-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
 .field-error {
   margin: 8px 0 0;
   color: #b42318;
@@ -149,6 +154,17 @@ button:focus-visible {
 
 .board-alert p {
   margin: 0 0 10px;
+}
+
+.board-load-error {
+  max-width: 560px;
+  margin: 48px auto 0;
+}
+
+.board-error-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
 }
 
 .retry-button {
@@ -592,20 +608,6 @@ button:focus-visible {
 
 .auth-session-card .auth-subtitle {
   margin-bottom: 8px;
-}
-
-.authenticated-main {
-  display: flex;
-  justify-content: center;
-  padding-top: 48px;
-}
-
-.authenticated-state {
-  max-width: 560px;
-}
-
-.authenticated-state .auth-subtitle {
-  margin-bottom: 0;
 }
 
 .authenticated-header {
