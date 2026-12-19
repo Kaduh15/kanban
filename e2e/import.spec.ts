@@ -354,3 +354,66 @@ test("falha ao limpar a cópia local avisa, não reenvia o lote confirmado e mos
   ).toHaveLength(1);
   expect(accountTasks(state, account)).toHaveLength(1);
 });
+
+test("oferta antiga em segunda aba não reenvia lote confirmado nem sobrescreve o recibo", async ({
+  page,
+  context,
+}) => {
+  const legacy = [mockTask("Importada em duas abas", "backlog")];
+  const raw = rawOf(legacy);
+  const { api, state, account } = await loginWithLegacy(page, context, raw);
+  const firstOffer = dialog(page);
+  await expect(firstOffer).toBeVisible();
+
+  const secondTab = await context.newPage();
+  try {
+    await secondTab.goto("/");
+    await expect(secondTab.locator(READY_STATE)).toBeVisible();
+    const staleOffer = dialog(secondTab);
+    await expect(staleOffer).toBeVisible();
+    await expect(
+      staleOffer.getByRole("button", { name: "Importar para minha conta" }),
+    ).toBeVisible();
+
+    await page.evaluate(() => {
+      const original = Storage.prototype.removeItem;
+      Storage.prototype.removeItem = function removeItem(key: string) {
+        if (key === "kanban.board.v1") {
+          throw new DOMException("Bloqueado", "SecurityError");
+        }
+        return original.call(this, key);
+      };
+    });
+
+    await firstOffer.getByRole("button", { name: "Importar para minha conta" }).click();
+    await expect(firstOffer.getByRole("status")).toHaveText(
+      "1 tarefa importada e sincronizada com sua conta.",
+    );
+    await expect(firstOffer.getByRole("alert")).toContainText(CLEANUP_REMOVE_ERROR);
+    const receipt = await page.evaluate((key) => localStorage.getItem(key), IMPORT_STATE_KEY);
+    expect(receipt).toContain('"confirmed":{"imported":1}');
+
+    await staleOffer.getByRole("button", { name: "Importar para minha conta" }).click();
+    await expect(staleOffer).toContainText("Importação já confirmada");
+    await expect(staleOffer.getByRole("alert")).toContainText(CLEANUP_REMOVE_ERROR);
+    await expect(staleOffer.getByRole("button", { name: "Importar para minha conta" })).toHaveCount(
+      0,
+    );
+    await expect(staleOffer.getByRole("button", { name: "Ver meu quadro" })).toBeVisible();
+    expect(await secondTab.evaluate((key) => localStorage.getItem(key), IMPORT_STATE_KEY)).toBe(
+      receipt,
+    );
+    expect(await secondTab.evaluate((key) => localStorage.getItem(key), STORAGE_KEY)).toBe(raw);
+  } finally {
+    await secondTab.close();
+  }
+
+  expect(
+    api.requests.filter(
+      (request) => request.path === "/api/tasks/import" && request.method === "POST",
+    ),
+  ).toHaveLength(1);
+  expect(accountTasks(state, account).map((task) => task.title)).toEqual([
+    "Importada em duas abas",
+  ]);
+});

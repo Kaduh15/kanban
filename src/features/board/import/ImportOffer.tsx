@@ -167,6 +167,22 @@ export function ImportOffer({ userId, onImported, onSessionExpired }: ImportOffe
       }
 
       const existing = getImportOperation(userId);
+      if (
+        existing !== null &&
+        existing.batchHash === current.hash &&
+        existing.confirmed !== undefined
+      ) {
+        busyRef.current = false;
+        if (mountedRef.current) {
+          setView({
+            kind: "cleanup-error",
+            batch: current,
+            imported: existing.confirmed.imported,
+          });
+          onImportedRef.current?.();
+        }
+        return;
+      }
       let record: ImportOperationRecord;
       if (
         existing !== null &&

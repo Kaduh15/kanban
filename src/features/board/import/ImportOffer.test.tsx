@@ -346,6 +346,69 @@ describe("ImportOffer", () => {
     expect(importRequests(fetchSpy)).toHaveLength(1);
   });
 
+  it("em duas abas da mesma conta, a oferta antiga não reenvia o lote confirmado nem sobrescreve o recibo", async () => {
+    window.localStorage.setItem(STORAGE_KEY, RAW);
+    const originalRemove = window.localStorage.removeItem.bind(window.localStorage);
+    vi.spyOn(window.localStorage, "removeItem").mockImplementation((key: string) => {
+      if (key === STORAGE_KEY) {
+        throw new DOMException("Bloqueado", "SecurityError");
+      }
+      originalRemove(key);
+    });
+    const fetchSpy = mockFetch((url, init) => {
+      if (url === "/api/tasks/import" && init?.method === "POST") {
+        return jsonResponse({ imported: 3 });
+      }
+      throw new Error(`URL inesperada: ${url}`);
+    });
+
+    const containerA = document.createElement("div");
+    const containerB = document.createElement("div");
+    document.body.append(containerA, containerB);
+    const rootA = createRoot(containerA);
+    const rootB = createRoot(containerB);
+    try {
+      await act(async () => {
+        rootA.render(<ImportOffer userId="u1" />);
+        rootB.render(<ImportOffer userId="u1" />);
+      });
+      await flush(2);
+      const dialogA = containerA.querySelector<HTMLElement>("dialog");
+      const dialogB = containerB.querySelector<HTMLElement>("dialog");
+      expect(dialogA?.textContent).toContain("Importar para minha conta");
+      expect(dialogB?.textContent).toContain("Importar para minha conta");
+
+      await act(async () => {
+        buttonByText(dialogA as HTMLElement, "Importar para minha conta")?.click();
+      });
+      await flush();
+      expect(importRequests(fetchSpy)).toHaveLength(1);
+      const firstBody = importRequests(fetchSpy)[0];
+      const receiptAfterConfirm = window.localStorage.getItem(IMPORT_STATE_KEY);
+      expect(receiptAfterConfirm).toContain('"confirmed":{"imported":3}');
+
+      await act(async () => {
+        buttonByText(dialogB as HTMLElement, "Importar para minha conta")?.click();
+      });
+      await flush();
+
+      expect(dialogB?.textContent).toContain("Importação já confirmada");
+      expect(dialogB?.querySelector("[role='alert']")?.textContent).toContain(CLEANUP_REMOVE_ERROR);
+      expect(dialogB?.textContent).not.toContain("Importar para minha conta");
+      expect(importRequests(fetchSpy)).toHaveLength(1);
+      expect(importRequests(fetchSpy)[0]).toEqual(firstBody);
+      expect(window.localStorage.getItem(IMPORT_STATE_KEY)).toBe(receiptAfterConfirm);
+      expect(window.localStorage.getItem(STORAGE_KEY)).toBe(RAW);
+    } finally {
+      await act(async () => {
+        rootA.unmount();
+        rootB.unmount();
+      });
+      containerA.remove();
+      containerB.remove();
+    }
+  });
+
   it("não remove a cópia local quando o conteúdo muda durante o envio e avisa a pessoa", async () => {
     window.localStorage.setItem(STORAGE_KEY, RAW);
     const changed = JSON.stringify({
