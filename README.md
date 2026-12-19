@@ -1,6 +1,6 @@
 # Kanban Foco Diário
 
-Aplicação local de quadro kanban pessoal (Fatia 0 — walking skeleton), com React 19, TypeScript 5.9 estrito, CSS simples, Vite 7, Biome 2, Vitest 4 e Playwright 1. O quadro atual grava dados no navegador. A base da Fatia 1 adiciona uma API local e PostgreSQL, com cadastro e sessão locais. A interface atual continua usando os dados do navegador.
+Aplicação local de quadro kanban pessoal (Fatia 0 — walking skeleton), com React 19, TypeScript 5.9 estrito, CSS simples, Vite 7, Biome 2, Vitest 4 e Playwright 1. A base da Fatia 1 adiciona uma API local e PostgreSQL, com cadastro e sessão locais. A interface já oferece as telas de Entrar e Criar conta e o controle de sessão pelo cookie do servidor. Enquanto a integração do quadro com a API (Issue #17) não chega, a sessão autenticada mostra um estado neutro com o cabeçalho da conta, sem montar o quadro local; as tarefas antigas de `kanban.board.v1` permanecem intactas no navegador e não são exibidas nem alteradas.
 
 ## Executar localmente
 
@@ -44,9 +44,9 @@ migrado. O CI cria e remove seu próprio banco e volume.
 | `npm run lint` | Lint com Biome. |
 | `npm run format` / `npm run format:check` | Formata ou confere a formatação com Biome. |
 | `npm run typecheck` | Checagem de tipos com TypeScript estrito. |
-| `npm run test` | Testes unitários de modelo e armazenamento com Vitest. |
+| `npm run test` | Testes unitários de modelo, armazenamento, API e sessão com Vitest. |
 | `npm run build` | Typecheck e build de produção com Vite em `dist/`. |
-| `npm run test:e2e` | Build, pré-visualização local e abertura no Chromium com Playwright. |
+| `npm run test:e2e` | Build, pré-visualização local e abertura no Chromium com Playwright; os testes do quadro da Fatia 0 usam a página de teste `e2e/harness/board.html` em um servidor de desenvolvimento separado, fora do app principal. |
 | `./scripts/check.sh` | Validação dos arquivos de bootstrap do time. |
 
 A CI em `.github/workflows/ci.yml` roda `npm ci`, lint, formatação, typecheck, testes, build e E2E (Chromium) a cada PR para `dev`, preservando a validação de bootstrap do repositório.

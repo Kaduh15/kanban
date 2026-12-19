@@ -15,7 +15,7 @@ test("quadro vazio mostra quatro colunas, contagens zeradas e orientação sem g
   const pageErrors: string[] = [];
   page.on("pageerror", (error) => pageErrors.push(error.message));
 
-  await page.goto("/");
+  await page.goto("http://127.0.0.1:4785/e2e/harness/board.html");
 
   await expect(page.getByRole("heading", { level: 1, name: "Kanban Foco Diário" })).toBeVisible();
   for (const label of ["Backlog", "Hoje", "Em andamento", "Concluído"]) {
@@ -44,7 +44,7 @@ test("quadro vazio mostra quatro colunas, contagens zeradas e orientação sem g
 test("cria tarefa em Backlog somente após salvar, limpa o campo e mantém tudo ao recarregar", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("http://127.0.0.1:4785/e2e/harness/board.html");
 
   const input = page.getByLabel("Título da tarefa");
   await input.fill("  Revisar orçamento mensal  ");
@@ -88,7 +88,7 @@ test("cria tarefa em Backlog somente após salvar, limpa o campo e mantém tudo 
 test("acrescenta tarefas no fim de Backlog e renderiza o título como texto literal", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("http://127.0.0.1:4785/e2e/harness/board.html");
   const input = page.getByLabel("Título da tarefa");
   const createButton = page.getByRole("button", { name: "Criar tarefa" });
 
@@ -120,7 +120,7 @@ test("acrescenta tarefas no fim de Backlog e renderiza o título como texto lite
 test("título vazio mostra erro inline, foco no campo e não cria nem grava tarefa", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("http://127.0.0.1:4785/e2e/harness/board.html");
   const input = page.getByLabel("Título da tarefa");
   const createButton = page.getByRole("button", { name: "Criar tarefa" });
 
@@ -193,7 +193,7 @@ test("falha de leitura bloqueia escrita, preserva rascunho e recupera ao tentar 
     { key: STORAGE_KEY, seedValue: seed },
   );
 
-  await page.goto("/");
+  await page.goto("http://127.0.0.1:4785/e2e/harness/board.html");
 
   const alert = page.getByRole("alert");
   await expect(alert).toContainText(READ_ERROR_TEXT);
@@ -266,7 +266,7 @@ test("dados corrompidos mostram erro de leitura e não sobrescrevem o storage", 
     { key: STORAGE_KEY, value: corrupted },
   );
 
-  await page.goto("/");
+  await page.goto("http://127.0.0.1:4785/e2e/harness/board.html");
 
   const alert = page.getByRole("alert");
   await expect(alert).toContainText(READ_ERROR_TEXT);
@@ -297,7 +297,7 @@ test("falha de escrita mantém tarefa em memória, alerta e retry salva sem dupl
     };
   }, STORAGE_KEY);
 
-  await page.goto("/");
+  await page.goto("http://127.0.0.1:4785/e2e/harness/board.html");
 
   const input = page.getByLabel("Título da tarefa");
   await input.fill("Tarefa sem cota");
@@ -358,7 +358,7 @@ test("retry de escrita grava a lista mais recente com duas tarefas sem duplicar"
     };
   }, STORAGE_KEY);
 
-  await page.goto("/");
+  await page.goto("http://127.0.0.1:4785/e2e/harness/board.html");
   const input = page.getByLabel("Título da tarefa");
   const createButton = page.getByRole("button", { name: "Criar tarefa" });
 

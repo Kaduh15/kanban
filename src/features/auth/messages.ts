@@ -1,0 +1,26 @@
+export const MESSAGES = {
+  nameRequired: "Informe seu nome.",
+  emailRequired: "Informe seu e-mail.",
+  emailInvalid: "Digite um e-mail válido, como nome@exemplo.com.",
+  passwordRequired: "Informe sua senha.",
+  passwordLength: "Use uma senha de 15 a 128 caracteres.",
+  invalidCredentials: "E-mail ou senha incorretos. Confira os dados e tente novamente.",
+  emailInUse: "Este e-mail já tem uma conta. Entre com ele ou use outro e-mail.",
+  serverError: "Não foi possível conectar ao servidor. Tente novamente em instantes.",
+  rateLimited: "Muitas tentativas. Aguarde alguns instantes e tente novamente.",
+  success: "Tudo certo! Abrindo seu quadro...",
+  logoutSuccess: "Você saiu com segurança.",
+  logoutError:
+    "Não foi possível encerrar sua sessão no servidor. Verifique sua conexão e tente novamente.",
+  sessionExpired: "Sua sessão terminou. Entre novamente.",
+  sessionLoading: "Verificando sua sessão",
+  sessionLoadingText: "Enquanto verifica, o app não mostra login nem quadro.",
+  sessionLoadingNote: "Nenhum dado da conta aparece antes da confirmação.",
+  sessionCheckError: "Não foi possível verificar sua sessão.",
+  loggingOut: "Encerrando sua sessão...",
+  authenticatedTitle: "Seu quadro pessoal",
+  authenticatedText:
+    "O quadro da sua conta ainda não está disponível nesta versão. Nenhuma tarefa salva neste navegador foi carregada ou alterada.",
+  loginFooter: "Sessão mantida neste navegador até você clicar em Sair · sem modo visitante",
+  registerFooter: "Sua conta é isolada: apenas você vê o próprio quadro · dados salvos no servidor",
+} as const;

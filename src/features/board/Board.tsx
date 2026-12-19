@@ -1,4 +1,4 @@
-import { type DragEvent, useCallback, useEffect, useRef, useState } from "react";
+import { type DragEvent, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { Card, TASK_DRAG_TYPE } from "./Card";
 import { boardError, COLUMNS, COLUMN_LABELS, create, move, type Column, type Task } from "./model";
 import { load, save } from "./storage";
@@ -35,7 +35,11 @@ function generateTaskId(tasks: readonly Task[]): string {
   return id;
 }
 
-export function Board() {
+interface BoardProps {
+  header?: ReactNode;
+}
+
+export function Board({ header }: BoardProps = {}) {
   const [phase, setPhase] = useState<Phase>("loading");
   const [tasks, setTasks] = useState<readonly Task[]>([]);
   const [title, setTitle] = useState("");
@@ -187,18 +191,20 @@ export function Board() {
 
   return (
     <div className="app-shell">
-      <header className="app-header">
-        <div className="brand">
-          <span className="brand-mark" aria-hidden="true">
-            K
-          </span>
-          <div>
-            <h1>Kanban Foco Diário</h1>
-            <p className="brand-subtitle">Salvo automaticamente neste navegador · sem login</p>
+      {header ?? (
+        <header className="app-header">
+          <div className="brand">
+            <span className="brand-mark" aria-hidden="true">
+              K
+            </span>
+            <div>
+              <h1>Kanban Foco Diário</h1>
+              <p className="brand-subtitle">Salvo automaticamente neste navegador · sem login</p>
+            </div>
           </div>
-        </div>
-        <span className="local-badge">Dados locais · sem conta</span>
-      </header>
+          <span className="local-badge">Dados locais · sem conta</span>
+        </header>
+      )}
 
       <main className="app-main">
         <TaskForm
