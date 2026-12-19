@@ -2,7 +2,7 @@
 
 Branch da entrega: `feature/issue-18-importacao-opcional` (PR #24 para `dev`, `Closes #18`).
 Modo: `design:skeleton` (sem polish, sem temas finais).
-Último commit validado: `1fbe23f`.
+Último commit validado: `d526758` (correção do bloqueio do Tech Lead).
 
 ## O que foi validado
 
@@ -16,6 +16,7 @@ Modo: `design:skeleton` (sem polish, sem temas finais).
 - **Falha ao limpar:** se `removeItem` falhar, o sucesso avisa `As tarefas foram importadas, mas não foi possível remover a cópia local deste navegador. Ela não será importada novamente.`; a chave local permanece e a operação fica marcada como confirmada. Em nova sessão aparece `Importação já confirmada` sem botão de importar e sem novo `POST /api/tasks/import`.
 - **401 e isolamento:** em `401` a sessão é encerrada pelo callback do quadro e a cópia local permanece; o estado de operação é associado por conta e o fluxo real em dois contextos confirma que A e B não veem tarefas um do outro.
 - **Mobile 390×844:** modal cabe na largura sem overflow horizontal; botões `Importar para minha conta` e `Agora não` com 48 px de altura.
+- **Duas abas da mesma conta (correção do bloqueio):** a aba A confirma a importação com falha simulada em `removeItem` da chave legada; a oferta antiga ainda aberta na aba B, ao clicar em `Importar para minha conta`, trata o lote como já importado: mostra `Importação já confirmada` com aviso de limpeza, mantém o recibo confirmado com o mesmo `operationId`/`imported`, não abre nova operação, não faz novo `POST /api/tasks/import` e não duplica tarefas. Coberto por teste unitário com dois componentes montados e E2E simulado com duas abas reais do mesmo contexto.
 
 ## Validação real com API + PostgreSQL 17
 
@@ -26,6 +27,8 @@ Modo: `design:skeleton` (sem polish, sem temas finais).
   3. isolamento A/B com contas reais: sair, cadastrar B e voltar para A sem vazamento;
   4. **importação real:** oferta após login, `Agora não` suprimindo na recarga da mesma sessão, nova aba importando com consentimento, limpeza só após sucesso, persistência na recarga e segundo contexto de navegador com outra conta importando seu próprio lote, mantendo isolamento nas recargas dos dois contextos.
 - **Evidência do job:** `ci-database-job.txt` (log do job `database` com os 4 testes reais verdes, health check e teste de perda do banco). CI do commit: `validate`, `app` e `database` verdes.
+
+- **Correção do bloqueio (`d526758`):** run [50552747199](https://github.com/Kaduh15/kanban/actions/runs/50552747199), job [database](https://github.com/Kaduh15/kanban/actions/runs/50552747199/job/155985282395) verde novamente com **4/4** cenários reais; log em `fix-ci-database.txt`.
 - **Ambiente local de Dev/QA:** continua sem permissão no socket Docker e sem binários PostgreSQL locais (veja `docker.txt`). A validação real obrigatória é executada no CI a cada PR, conforme decisão do Tech Lead.
 
 ## Artefatos
@@ -37,6 +40,8 @@ Modo: `design:skeleton` (sem polish, sem temas finais).
 | `browser-check.json` | Resultados objetivos no Chromium: textos e resumo da oferta, títulos não exibidos, zero chamadas antes do consentimento, `Agora não` após recarga, loading, success, limpeza da chave, soma nas colunas, perda de resposta com mesmo `operationId`, lote inválido, cópia alterada, falha de limpeza sem reenvio e mobile. |
 | `docker.txt` | Tentativa de acesso ao Docker/PostgreSQL local e erro de permissão do socket. |
 | `ci-database-job.txt` | Log do job `CI/database` no commit `1fbe23f` com a suíte E2E real contra PostgreSQL 17, API e Vite reais (4/4) e o teste de indisponibilidade do banco. |
+| `fix-checks.txt` | Validação local no commit `d526758`: lint, format:check (58 arquivos), typecheck, Vitest 118/118 + servidor, build, Playwright E2E simulado 41/41 e `scripts/check.sh`, todos com exit 0. |
+| `fix-ci-database.txt` | Log do job `CI/database` no commit `d526758` (run 50552747199): 4/4 cenários Playwright reais verdes contra PostgreSQL 17, API e Vite reais. |
 | `01-oferta-importacao.png` | Oferta de importação sobre o quadro com quantidade e resumo. |
 | `02-agora-nao-board.png` | Após `Agora não`, quadro vazio com a cópia local preservada. |
 | `03-importando.png` | Estado de loading da importação com barra de progresso e botão ocupado. |
