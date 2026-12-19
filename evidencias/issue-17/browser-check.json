@@ -28,7 +28,7 @@
     "menuMove": {
       "todayTitle": "Revisar orçamento mensal",
       "success": "Tarefa movida para Hoje e sincronizada com sua conta.",
-      "focusedTaskId": "76d3efc2-73f9-4c34-8ecb-1952ffc0841c"
+      "focusedTaskId": "3eddbf0f-f930-4671-a672-374d60a464d2"
     },
     "dragMove": {
       "doneTitle": "Responder e-mails",
@@ -44,21 +44,21 @@
       "getTasks": 5,
       "postBodies": [
         {
-          "operationId": "1303df8b-b0b5-41bd-86dd-816314779b4e",
+          "operationId": "3a0bf124-3c02-4d0d-b169-a230be6607a6",
           "title": "Revisar orçamento mensal"
         },
         {
-          "operationId": "ef12c8bb-fda4-4421-ba24-17e59c05c835",
+          "operationId": "441cc120-21d0-4f56-93d0-fe09544d1312",
           "title": "Responder e-mails"
         }
       ],
       "patchBodies": [
         {
-          "operationId": "6a3d3fac-15a3-4e48-be09-d1c829f4dab8",
+          "operationId": "77787d50-ba86-42cb-b8de-9dd08a06fa7c",
           "column": "today"
         },
         {
-          "operationId": "8f30212d-3ee6-42c3-bbea-7270a2a7e321",
+          "operationId": "46d822a6-d71b-4bf9-b8f7-f70828a39dd8",
           "column": "done"
         }
       ],
@@ -66,12 +66,12 @@
     },
     "storedTasks": [
       {
-        "id": "76d3efc2-73f9-4c34-8ecb-1952ffc0841c",
+        "id": "3eddbf0f-f930-4671-a672-374d60a464d2",
         "title": "Revisar orçamento mensal",
         "column": "today"
       },
       {
-        "id": "aa96d99b-6423-429b-b7d2-0f6545443289",
+        "id": "a704fa46-8066-44ca-9ef1-8124f14f7e61",
         "title": "Responder e-mails",
         "column": "done"
       }
@@ -94,11 +94,11 @@
     "success": "Tarefa criada e sincronizada com sua conta.",
     "postBodies": [
       {
-        "operationId": "abe829c8-4fd0-4fab-afe9-da5f70019322",
+        "operationId": "a8d191ed-0497-46ca-a477-a3e83d4cb6e7",
         "title": "Tarefa resiliente"
       },
       {
-        "operationId": "abe829c8-4fd0-4fab-afe9-da5f70019322",
+        "operationId": "a8d191ed-0497-46ca-a477-a3e83d4cb6e7",
         "title": "Tarefa resiliente"
       }
     ],
@@ -150,5 +150,30 @@
     "notice": "Sua sessão terminou. Entre novamente.",
     "boards": 0,
     "bodyHasAccountTask": false
+  },
+  "tabReturnSaveError": {
+    "afterReturn": {
+      "alert": "Não foi possível salvar sua alteração no servidor. O quadro voltou ao último estado salvo. Tente novamente. Tentar novamente",
+      "inputValue": "Tarefa resiliente",
+      "loadingCount": 0,
+      "ready": true,
+      "cards": 0,
+      "tasksGets": 2
+    },
+    "alertCount": 0,
+    "cards": 1,
+    "postBodies": [
+      {
+        "operationId": "321e84a8-20fd-44aa-a3af-001de6cb8a2d",
+        "title": "Tarefa resiliente"
+      },
+      {
+        "operationId": "321e84a8-20fd-44aa-a3af-001de6cb8a2d",
+        "title": "Tarefa resiliente"
+      }
+    ],
+    "sameOperationId": true,
+    "firstPostPreserved": true,
+    "tasksOnServer": 1
   }
 }

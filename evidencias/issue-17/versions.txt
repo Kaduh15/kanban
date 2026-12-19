@@ -1,0 +1,9 @@
+$ node -v
+v26.15.0
+$ npm -v
+11.21.3
+$ npx biome --version
+Version: 2.6.11
+
+$ npx playwright --version
+Version 1.66.1
