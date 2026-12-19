@@ -10,6 +10,11 @@ out/
 coverage/
 *.tsbuildinfo
 
+# Test reports
+playwright-report/
+test-results/
+blob-report/
+
 # Environment
 .env
 .env.*
