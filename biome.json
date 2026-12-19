@@ -4,9 +4,11 @@
     "includes": [
       "src/**",
       "e2e/**",
+      "e2e-real/**",
       "server/**",
       "vite.config.ts",
       "playwright.config.ts",
+      "playwright.real.config.ts",
       "tsconfig.json",
       "biome.json",
       "package.json"

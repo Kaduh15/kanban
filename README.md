@@ -47,9 +47,10 @@ migrado. O CI cria e remove seu próprio banco e volume.
 | `npm run test` | Testes unitários de modelo, leitor legado, API de autenticação e tarefas, quadro e sessão com Vitest, além dos testes do servidor. |
 | `npm run build` | Typecheck e build de produção com Vite em `dist/`. |
 | `npm run test:e2e` | Build, pré-visualização local e abertura no Chromium com Playwright, com API de autenticação e tarefas simulada por rota nos testes. |
+| `npm run test:e2e:real` | E2E Playwright sem interceptação contra PostgreSQL, API e Vite reais em `http://localhost:5173`; exige banco migrado, `npm run dev:api` e `npm run dev` rodando. |
 | `./scripts/check.sh` | Validação dos arquivos de bootstrap do time. |
 
-A CI em `.github/workflows/ci.yml` roda `npm ci`, lint, formatação, typecheck, testes, build e E2E (Chromium) a cada PR para `dev`, preservando a validação de bootstrap do repositório.
+A CI em `.github/workflows/ci.yml` roda `npm ci`, lint, formatação, typecheck, testes, build e E2E (Chromium) a cada PR para `dev`, preservando a validação de bootstrap do repositório. O job `database` roda a suíte E2E real (`e2e-real/`) no Chromium contra PostgreSQL 17 migrado, API e Vite reais, sem interceptação de API, antes de parar o banco para o teste de indisponibilidade.
 
 ---
 

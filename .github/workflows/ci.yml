@@ -84,13 +84,30 @@ jobs:
           docker compose up -d --wait db
           test "$(docker compose exec -T db psql -XAt -v ON_ERROR_STOP=1 -U kanban -d kanban -c "SELECT name FROM users WHERE email = 'ci@example.org'")" = 'Teste CI'
 
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run real E2E tests against PostgreSQL, API and Vite
+        env:
+          AUTH_ORIGIN: http://localhost:5173
+        run: |
+          node server/index.ts &
+          api_pid=$!
+          ./node_modules/.bin/vite &
+          vite_pid=$!
+          trap 'kill "$api_pid" "$vite_pid" 2>/dev/null || true; wait "$api_pid" "$vite_pid" 2>/dev/null || true' EXIT
+          health=http://localhost:5173/api/health
+          curl --fail --silent --show-error --retry 12 --retry-connrefused --retry-delay 1 "$health" | tee /tmp/kanban-health.json
+          test "$(cat /tmp/kanban-health.json)" = '{"status":"ok"}'
+          npm run test:e2e:real
+
       - name: Check API readiness and loss of database through the Vite proxy
         run: |
           node server/index.ts &
           api_pid=$!
-          npm run dev &
+          ./node_modules/.bin/vite &
           vite_pid=$!
-          trap 'kill "$api_pid" "$vite_pid" 2>/dev/null || true' EXIT
+          trap 'kill "$api_pid" "$vite_pid" 2>/dev/null || true; wait "$api_pid" "$vite_pid" 2>/dev/null || true' EXIT
           health=http://localhost:5173/api/health
           curl --fail --silent --show-error --retry 12 --retry-connrefused --retry-delay 1 "$health" | tee /tmp/kanban-health.json
           test "$(cat /tmp/kanban-health.json)" = '{"status":"ok"}'
