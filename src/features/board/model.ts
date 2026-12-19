@@ -2,6 +2,13 @@ export const COLUMNS = ["backlog", "today", "doing", "done"] as const;
 
 export type Column = (typeof COLUMNS)[number];
 
+export const COLUMN_LABELS: Readonly<Record<Column, string>> = {
+  backlog: "Backlog",
+  today: "Hoje",
+  doing: "Em andamento",
+  done: "Concluído",
+};
+
 export interface Task {
   readonly id: string;
   readonly title: string;

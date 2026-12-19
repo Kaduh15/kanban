@@ -1,14 +1,8 @@
-import { useEffect, useRef, useState } from "react";
-import { boardError, COLUMNS, create, type Column, type Task } from "./model";
+import { type DragEvent, useCallback, useEffect, useRef, useState } from "react";
+import { Card, TASK_DRAG_TYPE } from "./Card";
+import { boardError, COLUMNS, COLUMN_LABELS, create, move, type Column, type Task } from "./model";
 import { load, save } from "./storage";
 import { TaskForm } from "./TaskForm";
-
-const COLUMN_LABELS: Readonly<Record<Column, string>> = {
-  backlog: "Backlog",
-  today: "Hoje",
-  doing: "Em andamento",
-  done: "Concluído",
-};
 
 const EMPTY_COLUMN_MESSAGES: Readonly<Record<Column, string>> = {
   backlog: "Nenhuma tarefa em Backlog",
@@ -20,6 +14,11 @@ const EMPTY_COLUMN_MESSAGES: Readonly<Record<Column, string>> = {
 const CREATED_FEEDBACK = "Tarefa criada em Backlog e salva neste navegador.";
 
 type Phase = "loading" | "ready" | "read-error";
+
+interface CardFocusRequest {
+  readonly id: string;
+  readonly nonce: number;
+}
 
 let fallbackIdCounter = 0;
 
@@ -44,6 +43,9 @@ export function Board() {
   const [focusRequest, setFocusRequest] = useState(0);
   const [writeError, setWriteError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+  const [openMenuTaskId, setOpenMenuTaskId] = useState<string | null>(null);
+  const [draggingTaskId, setDraggingTaskId] = useState<string | null>(null);
+  const [cardFocusRequest, setCardFocusRequest] = useState<CardFocusRequest | null>(null);
   const pendingFeedback = useRef<string | null>(null);
 
   useEffect(() => {
@@ -54,6 +56,23 @@ export function Board() {
     } else {
       setPhase("read-error");
     }
+  }, []);
+
+  const handleOpenMenu = useCallback((id: string) => {
+    setOpenMenuTaskId(id);
+  }, []);
+
+  const handleCloseMenu = useCallback(() => {
+    setOpenMenuTaskId(null);
+  }, []);
+
+  const handleDragStart = useCallback((id: string) => {
+    setOpenMenuTaskId(null);
+    setDraggingTaskId(id);
+  }, []);
+
+  const handleDragEnd = useCallback(() => {
+    setDraggingTaskId(null);
   }, []);
 
   const handleTitleChange = (value: string) => {
@@ -71,8 +90,24 @@ export function Board() {
       setWriteError(null);
       setSuccess(null);
       pendingFeedback.current = null;
+      setOpenMenuTaskId(null);
+      setDraggingTaskId(null);
     } else {
       setPhase("read-error");
+    }
+  };
+
+  const commitTasks = (nextTasks: readonly Task[], feedback: string) => {
+    setTasks(nextTasks);
+    const saved = save(nextTasks);
+    if (saved.ok) {
+      pendingFeedback.current = null;
+      setWriteError(null);
+      setSuccess(feedback);
+    } else {
+      pendingFeedback.current = feedback;
+      setSuccess(null);
+      setWriteError(saved.message);
     }
   };
 
@@ -89,20 +124,48 @@ export function Board() {
       return;
     }
 
-    const nextTasks = validation.value;
-    setTasks(nextTasks);
     setTitle("");
     setFieldError(null);
+    setOpenMenuTaskId(null);
+    commitTasks(validation.value, CREATED_FEEDBACK);
+  };
 
-    const saved = save(nextTasks);
-    if (saved.ok) {
-      pendingFeedback.current = null;
-      setWriteError(null);
-      setSuccess(CREATED_FEEDBACK);
-    } else {
-      pendingFeedback.current = CREATED_FEEDBACK;
-      setSuccess(null);
-      setWriteError(saved.message);
+  const handleMove = (id: string, column: Column) => {
+    setOpenMenuTaskId(null);
+    setDraggingTaskId(null);
+    if (phase !== "ready") {
+      return;
+    }
+
+    const result = move(tasks, id, column);
+    if (!result.ok) {
+      return;
+    }
+
+    commitTasks(
+      result.tasks,
+      `Tarefa movida para ${COLUMN_LABELS[column]} e salva neste navegador.`,
+    );
+    setCardFocusRequest((previous) => ({ id, nonce: (previous?.nonce ?? 0) + 1 }));
+  };
+
+  const handleColumnDragOver = (event: DragEvent<HTMLElement>) => {
+    if (draggingTaskId === null && !event.dataTransfer.types.includes(TASK_DRAG_TYPE)) {
+      return;
+    }
+    event.preventDefault();
+    event.dataTransfer.dropEffect = "move";
+  };
+
+  const handleColumnDrop = (event: DragEvent<HTMLElement>, column: Column) => {
+    event.preventDefault();
+    const id =
+      event.dataTransfer.getData(TASK_DRAG_TYPE) ||
+      event.dataTransfer.getData("text/plain") ||
+      draggingTaskId;
+    setDraggingTaskId(null);
+    if (id) {
+      handleMove(id, column);
     }
   };
 
@@ -117,6 +180,10 @@ export function Board() {
       setWriteError(saved.message);
     }
   };
+
+  const openMenuTask =
+    openMenuTaskId === null ? undefined : tasks.find((task) => task.id === openMenuTaskId);
+  const openMenuColumn = openMenuTask?.column ?? null;
 
   return (
     <div className="app-shell">
@@ -173,7 +240,29 @@ export function Board() {
           </p>
         )}
 
-        {phase === "loading" ? <LoadingBoard /> : <BoardColumns tasks={tasks} />}
+        {phase === "loading" ? (
+          <LoadingBoard />
+        ) : (
+          <BoardColumns
+            tasks={tasks}
+            openMenuTaskId={openMenuTaskId}
+            openMenuColumn={openMenuColumn}
+            draggingTaskId={draggingTaskId}
+            cardFocusRequest={cardFocusRequest}
+            onOpenMenu={handleOpenMenu}
+            onCloseMenu={handleCloseMenu}
+            onMove={handleMove}
+            onDragStart={handleDragStart}
+            onDragEnd={handleDragEnd}
+            onDragOverColumn={handleColumnDragOver}
+            onDropColumn={handleColumnDrop}
+          />
+        )}
+
+        <p className="board-footer">
+          Arraste um card pelo marcador à esquerda ou use Mover para. Cada criação e mudança é salva
+          automaticamente neste navegador.
+        </p>
       </main>
     </div>
   );
@@ -198,20 +287,52 @@ function LoadingBoard() {
   );
 }
 
-function BoardColumns({ tasks }: { tasks: readonly Task[] }) {
+interface BoardColumnsProps {
+  tasks: readonly Task[];
+  openMenuTaskId: string | null;
+  openMenuColumn: Column | null;
+  draggingTaskId: string | null;
+  cardFocusRequest: CardFocusRequest | null;
+  onOpenMenu: (id: string) => void;
+  onCloseMenu: () => void;
+  onMove: (id: string, column: Column) => void;
+  onDragStart: (id: string) => void;
+  onDragEnd: () => void;
+  onDragOverColumn: (event: DragEvent<HTMLElement>) => void;
+  onDropColumn: (event: DragEvent<HTMLElement>, column: Column) => void;
+}
+
+function BoardColumns({
+  tasks,
+  openMenuTaskId,
+  openMenuColumn,
+  draggingTaskId,
+  cardFocusRequest,
+  onOpenMenu,
+  onCloseMenu,
+  onMove,
+  onDragStart,
+  onDragEnd,
+  onDragOverColumn,
+  onDropColumn,
+}: BoardColumnsProps) {
   return (
     <div className="board-columns">
       {COLUMNS.map((column) => {
         const label = COLUMN_LABELS[column];
         const headingId = `column-${column}-heading`;
         const columnTasks = tasks.filter((task) => task.column === column);
+        const isMenuSource = openMenuColumn === column;
 
         return (
           <section
-            className="board-column"
+            className={`board-column${isMenuSource ? " column-source" : ""}`}
             data-column={column}
+            data-menu-open={isMenuSource ? "true" : undefined}
             key={column}
             aria-labelledby={headingId}
+            onDragOver={onDragOverColumn}
+            onDrop={(event) => onDropColumn(event, column)}
           >
             <header className="column-header">
               <h2 id={headingId}>{label}</h2>
@@ -222,9 +343,18 @@ function BoardColumns({ tasks }: { tasks: readonly Task[] }) {
             ) : (
               <ul className="task-list" aria-label={`Tarefas em ${label}`}>
                 {columnTasks.map((task) => (
-                  <li className="task-card" key={task.id}>
-                    <p className="task-title">{task.title}</p>
-                  </li>
+                  <Card
+                    key={task.id}
+                    task={task}
+                    menuOpen={openMenuTaskId === task.id}
+                    dragging={draggingTaskId === task.id}
+                    focusRequest={cardFocusRequest?.id === task.id ? cardFocusRequest.nonce : 0}
+                    onOpenMenu={onOpenMenu}
+                    onCloseMenu={onCloseMenu}
+                    onMove={onMove}
+                    onDragStart={onDragStart}
+                    onDragEnd={onDragEnd}
+                  />
                 ))}
               </ul>
             )}
