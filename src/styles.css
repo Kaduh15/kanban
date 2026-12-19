@@ -594,6 +594,20 @@ button:focus-visible {
   margin-bottom: 8px;
 }
 
+.authenticated-main {
+  display: flex;
+  justify-content: center;
+  padding-top: 48px;
+}
+
+.authenticated-state {
+  max-width: 560px;
+}
+
+.authenticated-state .auth-subtitle {
+  margin-bottom: 0;
+}
+
 .authenticated-header {
   gap: 16px;
 }

@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getSession, logout } from "../../api/auth";
 import type { User } from "../../api/types";
-import { Board } from "../board/Board";
 import { AuthLayout } from "./AuthLayout";
 import { AuthScreen } from "./AuthScreen";
 import { MESSAGES } from "./messages";
@@ -310,11 +309,30 @@ export function App() {
       />
     );
   }
+  return <AuthenticatedShell key={state.user.id} user={state.user} onLogout={handleLogout} />;
+}
+
+function AuthenticatedShell({
+  user,
+  onLogout,
+}: {
+  readonly user: User;
+  readonly onLogout: () => void;
+}) {
   return (
-    <Board
-      key={state.user.id}
-      header={<AuthenticatedHeader user={state.user} onLogout={handleLogout} />}
-    />
+    <div className="app-shell">
+      <AuthenticatedHeader user={user} onLogout={onLogout} />
+      <main className="app-main authenticated-main">
+        <section
+          className="auth-card authenticated-state"
+          aria-labelledby="authenticated-state-title"
+          data-authenticated-state
+        >
+          <h2 id="authenticated-state-title">{MESSAGES.authenticatedTitle}</h2>
+          <p className="auth-subtitle">{MESSAGES.authenticatedText}</p>
+        </section>
+      </main>
+    </div>
   );
 }
 
@@ -371,7 +389,7 @@ function AuthenticatedHeader({
         </span>
         <div>
           <h1>Kanban Foco Diário</h1>
-          <p className="brand-subtitle">Seu quadro pessoal · sincronizado em qualquer aparelho</p>
+          <p className="brand-subtitle">Seu quadro pessoal</p>
         </div>
       </div>
       <div className="account-area">

@@ -1,5 +1,4 @@
 import { expect, type Page, test } from "@playwright/test";
-import { mockActiveSession } from "./helpers/auth";
 
 const STORAGE_KEY = "kanban.board.v1";
 const WRITE_ERROR_TEXT =
@@ -30,10 +29,6 @@ async function readBoard(page: Page): Promise<StoredBoard> {
   return JSON.parse(stored ?? "null") as StoredBoard;
 }
 
-test.beforeEach(async ({ page }) => {
-  await mockActiveSession(page);
-});
-
 async function seedBoard(page: Page, tasks: SeedTask[]) {
   await page.addInitScript(
     ({ key, value }) => {
@@ -50,7 +45,7 @@ async function seedBoard(page: Page, tasks: SeedTask[]) {
 test("menu Mover para mostra só os três outros destinos, destaca a origem e move preservando identidade", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("http://127.0.0.1:4785/e2e/harness/board.html");
   await createTask(page, "Revisar orçamento mensal");
 
   const card = cardByTitle(page, "Revisar orçamento mensal");
@@ -111,7 +106,7 @@ test("menu opera por teclado, fecha com Esc restaurando o foco e clique externo 
 }) => {
   const seed: SeedTask[] = [{ id: "seed-1", title: "Tarefa teclado", column: "today" }];
   await seedBoard(page, seed);
-  await page.goto("/");
+  await page.goto("http://127.0.0.1:4785/e2e/harness/board.html");
 
   const card = cardByTitle(page, "Tarefa teclado");
   const trigger = card.getByRole("button", { name: "Mover para" });
@@ -176,7 +171,7 @@ test.describe("toque", () => {
 
   test("menu abre e move por toque", async ({ page }) => {
     await seedBoard(page, [{ id: "touch-1", title: "Tarefa toque", column: "backlog" }]);
-    await page.goto("/");
+    await page.goto("http://127.0.0.1:4785/e2e/harness/board.html");
 
     const card = cardByTitle(page, "Tarefa toque");
     const trigger = card.getByRole("button", { name: "Mover para" });
@@ -207,7 +202,7 @@ test.describe("toque", () => {
 test("arraste nativo pelo marcador move, soltar na mesma coluna não altera e recarga persiste", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("http://127.0.0.1:4785/e2e/harness/board.html");
   await createTask(page, "Primeira tarefa");
   const firstId = await cardByTitle(page, "Primeira tarefa").getAttribute("data-task-id");
 
@@ -287,7 +282,7 @@ test("arraste nativo pelo marcador move, soltar na mesma coluna não altera e re
 test("quarta tarefa em Hoje não é bloqueada, identidade e ordem são preservadas", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("http://127.0.0.1:4785/e2e/harness/board.html");
   const titles = ["Tarefa 1", "Tarefa 2", "Tarefa 3", "Tarefa 4"];
 
   for (const title of titles) {
@@ -375,7 +370,7 @@ test("falha de escrita ao mover mantém em memória, alerta e retry salva sem du
     { key: STORAGE_KEY, value: JSON.stringify({ version: 1, tasks: seed }) },
   );
 
-  await page.goto("/");
+  await page.goto("http://127.0.0.1:4785/e2e/harness/board.html");
   const card = cardByTitle(page, "Mover sem cota");
   await card.getByRole("button", { name: "Mover para" }).click();
   await card.getByRole("menuitem", { name: "Hoje" }).click();
@@ -443,7 +438,7 @@ test("retry após duas movimentações falhas grava a lista mais recente sem dup
     { key: STORAGE_KEY, value: JSON.stringify({ version: 1, tasks: seed }) },
   );
 
-  await page.goto("/");
+  await page.goto("http://127.0.0.1:4785/e2e/harness/board.html");
 
   for (const [title, destination] of [
     ["Mover A", "Hoje"],

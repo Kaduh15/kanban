@@ -81,8 +81,65 @@ function buttonByText(scope: ParentNode, text: string): HTMLButtonElement | unde
   );
 }
 
+function authenticatedState(scope: ParentNode): HTMLElement | null {
+  return scope.querySelector<HTMLElement>("[data-authenticated-state]");
+}
+
+function setInputValue(input: HTMLInputElement, value: string) {
+  const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
+  setter?.call(input, value);
+  input.dispatchEvent(new Event("input", { bubbles: true }));
+}
+
+function trackBoardStorage() {
+  const storage = window.localStorage;
+  const originalGet = storage.getItem.bind(storage);
+  const originalSet = storage.setItem.bind(storage);
+  const originalRemove = storage.removeItem.bind(storage);
+  const reads: string[] = [];
+  const writes: string[] = [];
+  vi.spyOn(Storage.prototype, "getItem").mockImplementation(function getItem(key: string) {
+    if (key === STORAGE_KEY) {
+      reads.push(key);
+    }
+    return originalGet(key);
+  });
+  vi.spyOn(Storage.prototype, "setItem").mockImplementation(function setItem(
+    key: string,
+    value: string,
+  ) {
+    if (key === STORAGE_KEY) {
+      writes.push(value);
+    }
+    return originalSet(key, value);
+  });
+  vi.spyOn(Storage.prototype, "removeItem").mockImplementation(function removeItem(key: string) {
+    if (key === STORAGE_KEY) {
+      writes.push("");
+    }
+    return originalRemove(key);
+  });
+  return {
+    reads,
+    writes,
+    raw: () => originalGet(STORAGE_KEY),
+  };
+}
+
+const LEGACY_SEED = JSON.stringify({
+  version: 1,
+  tasks: [{ id: "old-1", title: "Tarefa antiga secreta", column: "backlog" }],
+});
+
+function expectNoLegacyBoard(scope: ParentNode) {
+  expect(scope.querySelector(".board-column, .board-columns")).toBeNull();
+  expect(scope.querySelector(".task-card, .task-form")).toBeNull();
+  expect(scope.textContent).not.toContain("Tarefa antiga secreta");
+  expect(scope.textContent).not.toContain("Criar tarefa");
+}
+
 describe("App — sessão e telas de acesso", () => {
-  it("mostra só a verificação enquanto carrega e depois monta o quadro autenticado", async () => {
+  it("mostra só a verificação enquanto carrega e depois abre o estado autenticado neutro sem quadro legado", async () => {
     const check = deferred<Response>();
     const fetchSpy = mockFetch((url) => {
       if (url === "/api/auth/session") {
@@ -109,24 +166,21 @@ describe("App — sessão e telas de acesso", () => {
     });
     await flush();
 
-    expect(container?.querySelectorAll(".board-column")).toHaveLength(4);
+    expect(container?.querySelectorAll(".board-column")).toHaveLength(0);
+    expect(authenticatedState(container as HTMLElement)?.textContent).toContain(
+      MESSAGES.authenticatedTitle,
+    );
+    expect(container?.textContent).toContain(MESSAGES.authenticatedText);
     expect(container?.querySelector(".account-name")?.textContent).toBe("Ana Souza");
     expect(container?.querySelector(".account-email")?.textContent).toBe("ana@exemplo.com");
-    expect(container?.querySelector(".brand-subtitle")?.textContent).toContain(
-      "sincronizado em qualquer aparelho",
-    );
+    expect(container?.querySelector(".brand-subtitle")?.textContent).toBe("Seu quadro pessoal");
+    expect(container?.textContent).not.toContain("sincronizado");
     expect(buttonByText(container as HTMLElement, "Sair")).toBeDefined();
     expect(container?.querySelector("#auth-title")).toBeNull();
   });
 
   it("sem sessão abre Entrar e não mostra tarefas locais antigas nem colunas", async () => {
-    window.localStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify({
-        version: 1,
-        tasks: [{ id: "old-1", title: "Tarefa antiga secreta", column: "backlog" }],
-      }),
-    );
+    window.localStorage.setItem(STORAGE_KEY, LEGACY_SEED);
     mockFetch((url) => {
       if (url === "/api/auth/session") {
         return sessionRequired();
@@ -172,7 +226,8 @@ describe("App — sessão e telas de acesso", () => {
 
     expect(calls).toBe(2);
     expect(container?.querySelector(".account-name")?.textContent).toBe("Ana Souza");
-    expect(container?.querySelectorAll(".board-column")).toHaveLength(4);
+    expect(authenticatedState(container as HTMLElement)).not.toBeNull();
+    expect(container?.querySelectorAll(".board-column")).toHaveLength(0);
   });
 
   it("Sair limpa o quadro na hora, marca a saída pendente antes do 204 e só então libera o login", async () => {
@@ -189,12 +244,14 @@ describe("App — sessão e telas de acesso", () => {
 
     await renderApp();
     await flush();
-    expect(container?.querySelector(".board-column")).not.toBeNull();
+    expect(authenticatedState(container as HTMLElement)).not.toBeNull();
+    expect(container?.querySelector(".account-name")?.textContent).toBe("Ana Souza");
 
     await act(async () => {
       buttonByText(container as HTMLElement, "Sair")?.click();
     });
 
+    expect(authenticatedState(container as HTMLElement)).toBeNull();
     expect(container?.querySelector(".board-column")).toBeNull();
     expect(container?.querySelector(".account-name")).toBeNull();
     expect(window.localStorage.getItem(LOGOUT_PENDING_KEY)).not.toBeNull();
@@ -305,7 +362,8 @@ describe("App — sessão e telas de acesso", () => {
 
     await renderApp();
     await flush();
-    expect(container?.querySelector(".board-column")).not.toBeNull();
+    expect(authenticatedState(container as HTMLElement)).not.toBeNull();
+    expect(container?.querySelector(".account-name")?.textContent).toBe("Ana Souza");
 
     await act(async () => {
       window.dispatchEvent(new Event("focus"));
@@ -313,6 +371,7 @@ describe("App — sessão e telas de acesso", () => {
     await flush();
 
     expect(sessionCalls).toBe(2);
+    expect(authenticatedState(container as HTMLElement)).toBeNull();
     expect(container?.querySelector(".board-column")).toBeNull();
     expect(container?.querySelector(".account-name")).toBeNull();
     expect(container?.querySelector("#auth-title")?.textContent).toBe("Entrar");
@@ -340,7 +399,8 @@ describe("App — sessão e telas de acesso", () => {
 
     expect(sessionCalls).toBe(2);
     expect(container?.querySelector(".account-name")?.textContent).toBe("Ana Souza");
-    expect(container?.querySelectorAll(".board-column")).toHaveLength(4);
+    expect(authenticatedState(container as HTMLElement)).not.toBeNull();
+    expect(container?.querySelectorAll(".board-column")).toHaveLength(0);
   });
 
   it("ignora resposta tardia de revalidação depois de clicar em Sair", async () => {
@@ -365,10 +425,12 @@ describe("App — sessão e telas de acesso", () => {
     });
     expect(sessionCalls).toBe(2);
     expect(container?.querySelector(".account-name")?.textContent).toBe("Ana Souza");
+    expect(authenticatedState(container as HTMLElement)).not.toBeNull();
 
     await act(async () => {
       buttonByText(container as HTMLElement, "Sair")?.click();
     });
+    expect(authenticatedState(container as HTMLElement)).toBeNull();
     expect(container?.querySelector(".board-column")).toBeNull();
     expect(window.localStorage.getItem(LOGOUT_PENDING_KEY)).not.toBeNull();
 
@@ -377,6 +439,7 @@ describe("App — sessão e telas de acesso", () => {
     });
     await flush();
 
+    expect(authenticatedState(container as HTMLElement)).toBeNull();
     expect(container?.querySelector(".board-column")).toBeNull();
     expect(container?.querySelector(".account-name")).toBeNull();
     expect(window.localStorage.getItem(LOGOUT_PENDING_KEY)).not.toBeNull();
@@ -399,13 +462,15 @@ describe("App — sessão e telas de acesso", () => {
 
     await renderApp();
     await flush();
-    expect(container?.querySelector(".board-column")).not.toBeNull();
+    expect(authenticatedState(container as HTMLElement)).not.toBeNull();
+    expect(container?.querySelector(".account-name")?.textContent).toBe("Ana Souza");
 
     await act(async () => {
       window.localStorage.setItem(LOGOUT_PENDING_KEY, "1");
       window.dispatchEvent(new StorageEvent("storage", { key: LOGOUT_PENDING_KEY, newValue: "1" }));
     });
 
+    expect(authenticatedState(container as HTMLElement)).toBeNull();
     expect(container?.querySelector(".board-column")).toBeNull();
     expect(container?.querySelector("#auth-title")?.textContent).toBe("Entrar");
     expect(window.localStorage.getItem(LOGOUT_PENDING_KEY)).not.toBeNull();
@@ -420,5 +485,109 @@ describe("App — sessão e telas de acesso", () => {
 
     expect(container?.textContent).toContain(MESSAGES.logoutSuccess);
     expect(container?.querySelector<HTMLInputElement>("#login-email")?.disabled).toBe(false);
+  });
+
+  it("sessão autenticada não lê, não exibe nem altera tarefas locais antigas", async () => {
+    window.localStorage.setItem(STORAGE_KEY, LEGACY_SEED);
+    const storage = trackBoardStorage();
+    mockFetch((url) => {
+      if (url === "/api/auth/session") {
+        return jsonResponse({ user });
+      }
+      throw new Error(`URL inesperada: ${url}`);
+    });
+
+    await renderApp();
+    await flush();
+
+    expect(authenticatedState(container as HTMLElement)).not.toBeNull();
+    expect(container?.querySelector(".account-name")?.textContent).toBe("Ana Souza");
+    expectNoLegacyBoard(container as HTMLElement);
+    expect(storage.reads).toEqual([]);
+    expect(storage.writes).toEqual([]);
+    expect(storage.raw()).toBe(LEGACY_SEED);
+
+    await act(async () => {
+      window.dispatchEvent(new Event("focus"));
+    });
+    await flush();
+
+    expect(authenticatedState(container as HTMLElement)).not.toBeNull();
+    expectNoLegacyBoard(container as HTMLElement);
+    expect(storage.reads).toEqual([]);
+    expect(storage.writes).toEqual([]);
+    expect(storage.raw()).toBe(LEGACY_SEED);
+  });
+
+  it("troca A → sair → B não exibe dados da conta anterior nem altera o quadro local", async () => {
+    const bruno = {
+      id: "u2",
+      name: "Bruno Lima",
+      email: "bruno@exemplo.com",
+      theme: null,
+    } as const;
+    window.localStorage.setItem(STORAGE_KEY, LEGACY_SEED);
+    const storage = trackBoardStorage();
+    const fetchSpy = mockFetch((url, init) => {
+      if (url === "/api/auth/session") {
+        return jsonResponse({ user });
+      }
+      if (url === "/api/auth/logout" && init?.method === "POST") {
+        return new Response(null, { status: 204 });
+      }
+      if (url === "/api/auth/login" && init?.method === "POST") {
+        return jsonResponse({ user: bruno });
+      }
+      throw new Error(`URL inesperada: ${url}`);
+    });
+
+    await renderApp();
+    await flush();
+
+    expect(container?.querySelector(".account-name")?.textContent).toBe("Ana Souza");
+    expectNoLegacyBoard(container as HTMLElement);
+    expect(authenticatedState(container as HTMLElement)).not.toBeNull();
+
+    await act(async () => {
+      buttonByText(container as HTMLElement, "Sair")?.click();
+    });
+    await flush();
+
+    expect(container?.querySelector(".account-name")).toBeNull();
+    expect(container?.querySelector("#auth-title")?.textContent).toBe("Entrar");
+    expect(container?.textContent).toContain(MESSAGES.logoutSuccess);
+    expectNoLegacyBoard(container as HTMLElement);
+
+    const emailInput = container?.querySelector<HTMLInputElement>("#login-email");
+    const passwordInput = container?.querySelector<HTMLInputElement>("#login-password");
+    expect(emailInput).not.toBeNull();
+    expect(passwordInput).not.toBeNull();
+    await act(async () => {
+      if (emailInput) {
+        setInputValue(emailInput, "bruno@exemplo.com");
+      }
+      if (passwordInput) {
+        setInputValue(passwordInput, "uma senha bem longa");
+      }
+    });
+    await act(async () => {
+      buttonByText(container as HTMLElement, "Entrar")?.click();
+    });
+    await flush();
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 650));
+    });
+    await flush();
+
+    expect(container?.querySelector(".account-name")?.textContent).toBe("Bruno Lima");
+    expect(container?.querySelector(".account-email")?.textContent).toBe("bruno@exemplo.com");
+    expect(container?.textContent).not.toContain("Ana Souza");
+    expect(container?.textContent).not.toContain("ana@exemplo.com");
+    expect(authenticatedState(container as HTMLElement)).not.toBeNull();
+    expectNoLegacyBoard(container as HTMLElement);
+    expect(storage.reads).toEqual([]);
+    expect(storage.writes).toEqual([]);
+    expect(storage.raw()).toBe(LEGACY_SEED);
+    expect(fetchSpy.mock.calls.some(([input]) => String(input) === "/api/board")).toBe(false);
   });
 });

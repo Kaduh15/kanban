@@ -9,7 +9,7 @@ import {
 
 const PASSWORD = "uma senha bem longa";
 const LOGOUT_PENDING_KEY = "kanban.auth.logout-pending";
-const READY_BOARD = 'section[data-column="backlog"]';
+const READY_STATE = "[data-authenticated-state]";
 const SUCCESS_TEXT = "Tudo certo! Abrindo seu quadro...";
 const SERVER_ERROR_TEXT = "Não foi possível conectar ao servidor. Tente novamente em instantes.";
 const LOGOUT_ERROR_TEXT =
@@ -24,7 +24,7 @@ async function loginThroughUi(page: Page, email: string, password: string) {
   await page.getByLabel("E-mail").fill(email);
   await page.getByLabel("Senha").fill(password);
   await page.getByRole("button", { name: "Entrar" }).click();
-  await expect(page.locator(READY_BOARD)).toBeVisible();
+  await expect(page.locator(READY_STATE)).toBeVisible();
 }
 
 test("abertura mostra só a verificação de sessão e, sem sessão, Entrar sem quadro nem tarefas locais", async ({
@@ -61,6 +61,7 @@ test("abertura mostra só a verificação de sessão e, sem sessão, Entrar sem 
   ).toBeVisible();
   await expect(page.getByText("Nenhum dado da conta aparece antes da confirmação.")).toBeVisible();
   await expect(page.locator("#auth-title")).toHaveCount(0);
+  await expect(page.locator(READY_STATE)).toHaveCount(0);
   await expect(page.locator(".board-column, .board-columns")).toHaveCount(0);
   await expect(page.getByText("Tarefa antiga secreta")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Entrar" })).toHaveCount(0);
@@ -104,7 +105,10 @@ test("falha ao verificar a sessão mostra erro com Tentar novamente e recupera a
 
   await expect(page.locator(".account-name")).toHaveText("Ana Souza");
   await expect(page.locator(".account-email")).toHaveText("ana@exemplo.com");
-  await expect(page.locator(READY_BOARD)).toBeVisible();
+  await expect(page.locator(READY_STATE)).toBeVisible();
+  await expect(page.locator(".board-column, .board-columns, .task-form, .task-card")).toHaveCount(
+    0,
+  );
   expect(api.requests.filter((request) => request.path === "/api/auth/session")).toHaveLength(2);
 });
 
@@ -144,7 +148,7 @@ test("login valida campos e foco, mostra erro único de credenciais e alterna co
   await expect(page.getByLabel("Senha")).toHaveValue("");
   await expect(page.getByLabel("Senha")).toBeFocused();
   await expect(page.locator("#auth-title")).toHaveText("Entrar");
-  await expect(page.locator(READY_BOARD)).toHaveCount(0);
+  await expect(page.locator(READY_STATE)).toHaveCount(0);
   const loginRequests = api.requests.filter((request) => request.path === "/api/auth/login");
   expect(loginRequests).toHaveLength(1);
   expect(loginRequests[0]?.body).toEqual({ email: "ana@exemplo.com", password: "senha errada" });
@@ -166,7 +170,7 @@ test("login valida campos e foco, mostra erro único de credenciais e alterna co
   await expect(page.getByLabel("E-mail")).toHaveValue("ana@exemplo.com");
 });
 
-test("login bloqueia envio duplicado, anuncia sucesso, separa nome e e-mail e mantém a sessão ao recarregar e reiniciar", async ({
+test("login bloqueia envio duplicado, anuncia sucesso, separa nome e e-mail e mantém a sessão sem montar o quadro legado", async ({
   page,
   context,
   browser,
@@ -195,14 +199,16 @@ test("login bloqueia envio duplicado, anuncia sucesso, separa nome e e-mail e ma
   gate.open();
 
   await expect(page.getByRole("status").filter({ hasText: SUCCESS_TEXT })).toBeVisible();
-  await expect(page.locator(READY_BOARD)).toBeVisible();
+  await expect(page.locator(READY_STATE)).toBeVisible();
+  await expect(page.locator(".board-column, .board-columns, .task-form, .task-card")).toHaveCount(
+    0,
+  );
   await expect(page.getByRole("heading", { level: 2, name: "Entrar" })).toHaveCount(0);
   await expect(page.locator(".account-name")).toHaveText("Ana Souza");
   await expect(page.locator(".account-email")).toHaveText("ana@exemplo.com");
   await expect(page.getByRole("button", { name: "Sair" })).toBeVisible();
-  await expect(
-    page.getByText("Seu quadro pessoal · sincronizado em qualquer aparelho"),
-  ).toBeVisible();
+  await expect(page.locator(".brand-subtitle")).toHaveText("Seu quadro pessoal");
+  await expect(page.locator("body")).not.toContainText("sincronizado");
 
   const nameBox = await page.locator(".account-name").boundingBox();
   const emailBox = await page.locator(".account-email").boundingBox();
@@ -221,7 +227,10 @@ test("login bloqueia envio duplicado, anuncia sucesso, separa nome e e-mail e ma
 
   await page.reload();
   await expect(page.locator(".account-name")).toHaveText("Ana Souza");
-  await expect(page.locator(READY_BOARD)).toBeVisible();
+  await expect(page.locator(READY_STATE)).toBeVisible();
+  await expect(page.locator(".board-column, .board-columns, .task-form, .task-card")).toHaveCount(
+    0,
+  );
   await expect(page.locator("#auth-title")).toHaveCount(0);
   expect(api.requests.filter((request) => request.path === "/api/auth/session").length).toBe(2);
 
@@ -233,7 +242,8 @@ test("login bloqueia envio duplicado, anuncia sucesso, separa nome e e-mail e ma
     const restartedPage = await restartedContext.newPage();
     await restartedPage.goto("/");
     await expect(restartedPage.locator(".account-name")).toHaveText("Ana Souza");
-    await expect(restartedPage.locator(READY_BOARD)).toBeVisible();
+    await expect(restartedPage.locator(READY_STATE)).toBeVisible();
+    await expect(restartedPage.locator(".board-column, .board-columns")).toHaveCount(0);
     await expect(restartedPage.locator("#auth-title")).toHaveCount(0);
     expect(
       restartedApi.requests.filter((request) => request.path === "/api/auth/session"),
@@ -264,18 +274,18 @@ test("erro de servidor no login preserva os campos, foca Tentar novamente e conc
   await expect(alert.getByRole("button", { name: "Tentar novamente" })).toBeFocused();
   await expect(page.getByLabel("E-mail")).toHaveValue("ana@exemplo.com");
   await expect(page.getByLabel("Senha")).toHaveValue(PASSWORD);
-  await expect(page.locator(READY_BOARD)).toHaveCount(0);
+  await expect(page.locator(READY_STATE)).toHaveCount(0);
 
   await alert.getByRole("button", { name: "Tentar novamente" }).click();
 
   await expect(page.locator(".account-name")).toHaveText("Ana Souza");
-  await expect(page.locator(READY_BOARD)).toBeVisible();
+  await expect(page.locator(READY_STATE)).toBeVisible();
   const loginRequests = api.requests.filter((request) => request.path === "/api/auth/login");
   expect(loginRequests).toHaveLength(2);
   expect(loginRequests[1]?.body).toEqual({ email: "ana@exemplo.com", password: PASSWORD });
 });
 
-test("cadastro valida nome, e-mail e senha, cria a conta e abre o quadro vazio autenticado", async ({
+test("cadastro valida nome, e-mail e senha, cria a conta e abre o estado autenticado sem quadro local", async ({
   page,
   context,
 }) => {
@@ -309,9 +319,10 @@ test("cadastro valida nome, e-mail e senha, cria a conta e abre o quadro vazio a
   await page.getByRole("button", { name: "Criar conta" }).click();
 
   await expect(page.getByRole("status").filter({ hasText: SUCCESS_TEXT })).toBeVisible();
-  await expect(page.locator(READY_BOARD)).toBeVisible();
-  await expect(page.locator(".board-column")).toHaveCount(4);
-  await expect(page.locator(".column-count")).toHaveText(["0", "0", "0", "0"]);
+  await expect(page.locator(READY_STATE)).toBeVisible();
+  await expect(page.locator(".board-column, .board-columns, .task-form, .task-card")).toHaveCount(
+    0,
+  );
   await expect(page.locator(".account-name")).toHaveText("Bia Lima");
   await expect(page.locator(".account-email")).toHaveText("bia@exemplo.com");
   expect(state.accounts.get("bia@exemplo.com")?.name).toBe("Bia Lima");
@@ -325,7 +336,8 @@ test("cadastro valida nome, e-mail e senha, cria a conta e abre o quadro vazio a
 
   await page.reload();
   await expect(page.locator(".account-name")).toHaveText("Bia Lima");
-  await expect(page.locator(".board-column")).toHaveCount(4);
+  await expect(page.locator(READY_STATE)).toBeVisible();
+  await expect(page.locator(".board-column, .board-columns")).toHaveCount(0);
   await expect(page.locator("#auth-title")).toHaveCount(0);
 });
 
@@ -351,7 +363,7 @@ test("e-mail já cadastrado mostra banner, preserva o e-mail e Ir para Entrar co
   await expect(page.getByLabel("E-mail")).toHaveValue("ANA@exemplo.com");
   await expect(page.getByLabel("E-mail")).toBeFocused();
   await expect(page.getByLabel("Senha")).toHaveValue("");
-  await expect(page.locator(READY_BOARD)).toHaveCount(0);
+  await expect(page.locator(READY_STATE)).toHaveCount(0);
   expect(state.accounts.size).toBe(1);
   expect(api.requests.filter((request) => request.path === "/api/auth/register")).toHaveLength(1);
 
@@ -362,7 +374,7 @@ test("e-mail já cadastrado mostra banner, preserva o e-mail e Ir para Entrar co
   await page.getByLabel("Senha").fill(PASSWORD);
   await page.getByRole("button", { name: "Entrar" }).click();
   await expect(page.locator(".account-name")).toHaveText("Ana Souza");
-  await expect(page.locator(READY_BOARD)).toBeVisible();
+  await expect(page.locator(READY_STATE)).toBeVisible();
 });
 
 test("Sair limpa a tela na hora, fica pendente até o 204, avisa e revoga a sessão", async ({
@@ -417,7 +429,7 @@ test("Sair limpa a tela na hora, fica pendente até o 204, avisa e revoga a sess
     page.getByRole("status").filter({ hasText: "Você saiu com segurança." }),
   ).toHaveCount(0);
   await expect(page.locator("#login-email")).toBeEnabled();
-  await expect(page.locator(READY_BOARD)).toHaveCount(0);
+  await expect(page.locator(READY_STATE)).toHaveCount(0);
 });
 
 test("saída offline mantém tela limpa e bloqueada, sobrevive à recarga e só libera após 204", async ({
@@ -471,7 +483,7 @@ test("saída offline mantém tela limpa e bloqueada, sobrevive à recarga e só 
   await expect(page.getByRole("alert")).toContainText(LOGOUT_ERROR_TEXT);
   expect(await page.evaluate((key) => localStorage.getItem(key), LOGOUT_PENDING_KEY)).toBe("1");
   await expect(page.locator("#login-email")).toBeDisabled();
-  await expect(page.locator(READY_BOARD)).toHaveCount(0);
+  await expect(page.locator(READY_STATE)).toHaveCount(0);
   expect(state.sessions.size).toBe(1);
 
   await page.getByRole("alert").getByRole("button", { name: "Tentar novamente" }).click();
@@ -488,7 +500,7 @@ test("saída offline mantém tela limpa e bloqueada, sobrevive à recarga e só 
   await page.reload();
   await expect(page.getByRole("heading", { level: 2, name: "Entrar" })).toBeVisible();
   await expect(page.locator("#login-email")).toBeEnabled();
-  await expect(page.locator(READY_BOARD)).toHaveCount(0);
+  await expect(page.locator(READY_STATE)).toHaveCount(0);
 });
 
 test("múltiplas abas: Sair limpa a outra aba na hora e entrar em outra conta troca sem vazar dados", async ({
@@ -507,7 +519,7 @@ test("múltiplas abas: Sair limpa a outra aba na hora e entrar em outra conta tr
   try {
     await otherTab.goto("/");
     await expect(otherTab.locator(".account-name")).toHaveText("Ana Souza");
-    await expect(otherTab.locator(READY_BOARD)).toBeVisible();
+    await expect(otherTab.locator(READY_STATE)).toBeVisible();
     await expect(otherTab.locator("#auth-title")).toHaveCount(0);
 
     const gate = createGate();
@@ -540,11 +552,12 @@ test("múltiplas abas: Sair limpa a outra aba na hora e entrar em outra conta tr
     await page.getByLabel("Senha").fill(PASSWORD);
     await page.getByRole("button", { name: "Entrar" }).click();
     await expect(page.locator(".account-name")).toHaveText("Bruno Lima");
-    await expect(page.locator(READY_BOARD)).toBeVisible();
+    await expect(page.locator(READY_STATE)).toBeVisible();
 
     await expect(otherTab.locator(".account-name")).toHaveText("Bruno Lima");
     await expect(otherTab.locator(".account-email")).toHaveText("bruno@exemplo.com");
-    await expect(otherTab.locator(READY_BOARD)).toBeVisible();
+    await expect(otherTab.locator(READY_STATE)).toBeVisible();
+    await expect(otherTab.locator(".board-column, .board-columns, .task-card")).toHaveCount(0);
     await expect(otherTab.locator("#auth-title")).toHaveCount(0);
     const switchedText = await otherTab.locator("body").innerText();
     expect(switchedText).not.toContain("Ana Souza");
@@ -555,7 +568,7 @@ test("múltiplas abas: Sair limpa a outra aba na hora e entrar em outra conta tr
   }
 });
 
-test("revalidar ao voltar à aba com 503 mantém o quadro e com 401 limpa os dados", async ({
+test("revalidar ao voltar à aba com 503 mantém a sessão e com 401 limpa os dados", async ({
   page,
   context,
 }) => {
@@ -572,7 +585,7 @@ test("revalidar ao voltar à aba com 503 mantém o quadro e com 401 limpa os dad
     .poll(() => api.requests.filter((request) => request.path === "/api/auth/session").length)
     .toBe(2);
   await expect(page.locator(".account-name")).toHaveText("Ana Souza");
-  await expect(page.locator(READY_BOARD)).toBeVisible();
+  await expect(page.locator(READY_STATE)).toBeVisible();
   await expect(page.getByRole("heading", { level: 2, name: "Entrar" })).toHaveCount(0);
 
   state.sessions.clear();
@@ -592,7 +605,7 @@ test("revalidar ao voltar à aba com 503 mantém o quadro e com 401 limpa os dad
   await page.getByLabel("Senha").fill(PASSWORD);
   await page.getByRole("button", { name: "Entrar" }).click();
   await expect(page.locator(".account-name")).toHaveText("Ana Souza");
-  await expect(page.locator(READY_BOARD)).toBeVisible();
+  await expect(page.locator(READY_STATE)).toBeVisible();
 });
 
 test("resposta tardia de revalidação não restaura o quadro depois de clicar em Sair", async ({
@@ -638,6 +651,110 @@ test("resposta tardia de revalidação não restaura o quadro depois de clicar e
   ).toBeVisible();
   await expect(page.locator("#login-email")).toBeEnabled();
   expect(await page.evaluate((key) => localStorage.getItem(key), LOGOUT_PENDING_KEY)).toBeNull();
+});
+
+test("dados locais antigos não aparecem nem mudam ao entrar como A, sair e entrar como B", async ({
+  page,
+  context,
+}) => {
+  const state = createMockAuthState([
+    mockAccount("Ana Souza", "ana@exemplo.com"),
+    mockAccount("Bruno Lima", "bruno@exemplo.com"),
+  ]);
+  await installMockAuthApi(context, state);
+  const legacySeed = JSON.stringify({
+    version: 1,
+    tasks: [
+      { id: "old-1", title: "Tarefa antiga secreta", column: "backlog" },
+      { id: "old-2", title: "Outra tarefa legada", column: "done" },
+    ],
+  });
+  await page.addInitScript(
+    ({ key, value }) => {
+      const testWindow = window as Window & {
+        __boardReads?: number;
+        __boardWrites?: string[];
+        __rawBoard?: () => string | null;
+      };
+      testWindow.__boardReads = 0;
+      testWindow.__boardWrites = [];
+      if (!sessionStorage.getItem("__legacyRegressionSeed")) {
+        sessionStorage.setItem("__legacyRegressionSeed", "1");
+        localStorage.setItem(key, value);
+      }
+      const originalGet = Storage.prototype.getItem;
+      const originalSet = Storage.prototype.setItem;
+      const rawGet = originalGet.bind(localStorage);
+      testWindow.__rawBoard = () => rawGet(key);
+      Storage.prototype.getItem = function getItem(storageKey: string) {
+        if (storageKey === key) {
+          testWindow.__boardReads = (testWindow.__boardReads ?? 0) + 1;
+        }
+        return originalGet.call(this, storageKey);
+      };
+      Storage.prototype.setItem = function setItem(storageKey: string, storedValue: string) {
+        if (storageKey === key) {
+          testWindow.__boardWrites?.push(String(storedValue));
+        }
+        return originalSet.call(this, storageKey, storedValue);
+      };
+    },
+    { key: "kanban.board.v1", value: legacySeed },
+  );
+
+  const expectLegacyHidden = async (target: Page) => {
+    await expect(
+      target.locator(".board-column, .board-columns, .task-form, .task-card"),
+    ).toHaveCount(0);
+    await expect(target.getByText("Tarefa antiga secreta")).toHaveCount(0);
+    await expect(target.getByText("Outra tarefa legada")).toHaveCount(0);
+    await expect(target.getByLabel("Título da tarefa")).toHaveCount(0);
+    expect(
+      await target.evaluate(
+        () => (window as Window & { __rawBoard?: () => string | null }).__rawBoard?.() ?? null,
+      ),
+    ).toBe(legacySeed);
+    expect(
+      await target.evaluate(
+        () => (window as Window & { __boardWrites?: string[] }).__boardWrites?.length ?? 0,
+      ),
+    ).toBe(0);
+    expect(
+      await target.evaluate(() => (window as Window & { __boardReads?: number }).__boardReads ?? 0),
+    ).toBe(0);
+  };
+
+  await openLogin(page);
+  await expectLegacyHidden(page);
+
+  await page.getByLabel("E-mail").fill("ana@exemplo.com");
+  await page.getByLabel("Senha").fill(PASSWORD);
+  await page.getByRole("button", { name: "Entrar" }).click();
+  await expect(page.locator(READY_STATE)).toBeVisible();
+  await expect(page.locator(".account-name")).toHaveText("Ana Souza");
+  await expectLegacyHidden(page);
+
+  await page.reload();
+  await expect(page.locator(".account-name")).toHaveText("Ana Souza");
+  await expect(page.locator(READY_STATE)).toBeVisible();
+  await expectLegacyHidden(page);
+
+  await page.getByRole("button", { name: "Sair" }).click();
+  await expect(
+    page.getByRole("status").filter({ hasText: "Você saiu com segurança." }),
+  ).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: "Entrar" })).toBeVisible();
+  await expectLegacyHidden(page);
+
+  await page.getByLabel("E-mail").fill("bruno@exemplo.com");
+  await page.getByLabel("Senha").fill(PASSWORD);
+  await page.getByRole("button", { name: "Entrar" }).click();
+  await expect(page.locator(READY_STATE)).toBeVisible();
+  await expect(page.locator(".account-name")).toHaveText("Bruno Lima");
+  await expect(page.locator(".account-email")).toHaveText("bruno@exemplo.com");
+  await expect(page.locator("body")).not.toContainText("Ana Souza");
+  await expect(page.locator("body")).not.toContainText("ana@exemplo.com");
+  await expectLegacyHidden(page);
 });
 
 test.describe("mobile 390px", () => {
