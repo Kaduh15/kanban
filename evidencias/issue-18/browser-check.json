@@ -1,0 +1,142 @@
+{
+  "offerAndDecline": {
+    "offer": {
+      "text": "IMPORTAÇÃO OPCIONAL Encontramos tarefas antigas neste navegador Existem 5 tarefas salvas localmente neste navegador, da versão anterior sem login. Importe para sua conta só se quiser. 5 tarefas locais · Backlog (2) · Hoje (1) · Em andamento (1) · Concluído (1) Importar para minha conta Agora não Importar copia as tarefas para sua conta e remove a cópia local após o sucesso. “Agora não” mantém tudo como está.",
+      "taskTitlesVisible": [],
+      "importRequests": 0,
+      "keyIntact": true
+    },
+    "afterDecline": {
+      "dialogCount": 0,
+      "keyIntact": true,
+      "importRequests": 0,
+      "cards": 0,
+      "emptyBanner": "Seu quadro está vazio. Crie sua primeira tarefa acima para começar.",
+      "serverTasks": 0
+    }
+  },
+  "consentFlow": {
+    "loading": {
+      "text": "Importando tarefas locais Não feche esta aba. 4 tarefas locais · Backlog (2) · Hoje (1) · Em andamento (0) · Concluído (1) Importando tarefas...",
+      "busyDisabled": true,
+      "keyIntact": true
+    },
+    "success": {
+      "text": "Importação concluída 4 tarefas importadas e sincronizadas com sua conta. 4 tarefas locais · Backlog (2) · Hoje (1) · Em andamento (0) · Concluído (1) As tarefas foram adicionadas à sua conta nas colunas de origem. Ver meu quadro",
+      "keyRemoved": true,
+      "importStateRemoved": true,
+      "requests": [
+        {
+          "operationId": "b1bd01ab-3fea-443e-9a45-5c62ce8cedae",
+          "tasks": [
+            {
+              "id": "old-1",
+              "title": "Antiga Backlog 1",
+              "column": "backlog"
+            },
+            {
+              "id": "old-2",
+              "title": "Antiga Hoje",
+              "column": "today"
+            },
+            {
+              "id": "old-3",
+              "title": "Antiga Backlog 2",
+              "column": "backlog"
+            },
+            {
+              "id": "old-4",
+              "title": "Antiga Concluído",
+              "column": "done"
+            }
+          ]
+        }
+      ]
+    },
+    "board": {
+      "backlog": [
+        "Já existente",
+        "Antiga Backlog 1",
+        "Antiga Backlog 2"
+      ],
+      "today": [
+        "Antiga Hoje"
+      ],
+      "doing": [],
+      "done": [
+        "Antiga Concluído"
+      ],
+      "cards": 5,
+      "serverTasks": 5
+    }
+  },
+  "lostResponse": {
+    "error": {
+      "text": "IMPORTAÇÃO OPCIONAL Encontramos tarefas antigas neste navegador Não foi possível importar as tarefas antigas. Nada foi apagado. As tarefas antigas continuam salvas neste navegador. Você pode tentar novamente ou continuar sem importar. 2 tarefas locais · Backlog (0) · Hoje (1) · Em andamento (1) · Concluído (0) Tentar novamente Agora não",
+      "keyIntact": true,
+      "pendingOperationId": "45ea8c9c-4a1c-4e4b-ad0a-d44bf6be5eab",
+      "firstOperationId": "45ea8c9c-4a1c-4e4b-ad0a-d44bf6be5eab",
+      "serverTasksAfterCommit": 2
+    },
+    "postBodies": [
+      {
+        "operationId": "45ea8c9c-4a1c-4e4b-ad0a-d44bf6be5eab",
+        "tasks": [
+          {
+            "id": "old-1",
+            "title": "Importada Hoje",
+            "column": "today"
+          },
+          {
+            "id": "old-2",
+            "title": "Importada Andamento",
+            "column": "doing"
+          }
+        ]
+      },
+      {
+        "operationId": "45ea8c9c-4a1c-4e4b-ad0a-d44bf6be5eab",
+        "tasks": [
+          {
+            "id": "old-1",
+            "title": "Importada Hoje",
+            "column": "today"
+          },
+          {
+            "id": "old-2",
+            "title": "Importada Andamento",
+            "column": "doing"
+          }
+        ]
+      }
+    ],
+    "sameOperationId": true,
+    "serverTasksAfterRetry": 2,
+    "keyRemoved": true
+  },
+  "invalidBatch": {
+    "dialogCount": 0,
+    "importRequests": 0,
+    "keyIntact": true,
+    "cards": 0,
+    "emptyBanner": "Seu quadro está vazio. Crie sua primeira tarefa acima para começar."
+  },
+  "changedContent": {
+    "text": "Importação concluída 2 tarefas importadas e sincronizadas com sua conta. 2 tarefas locais · Backlog (1) · Hoje (1) · Em andamento (0) · Concluído (0) As tarefas foram importadas, mas a cópia local foi mantida porque o conteúdo mudou neste navegador. Ela não será importada novamente. As tarefas foram adicionadas à sua conta nas colunas de origem. Ver meu quadro",
+    "keyEqualsChanged": true,
+    "importRequests": 1
+  },
+  "cleanupFailure": {
+    "warning": "Importação concluída 1 tarefa importada e sincronizada com sua conta. 1 tarefa local · Backlog (0) · Hoje (1) · Em andamento (0) · Concluído (0) As tarefas foram importadas, mas não foi possível remover a cópia local deste navegador. Ela não será importada novamente. As tarefas foram adicionadas à sua conta nas colunas de origem. Ver meu quadro",
+    "keyIntact": true,
+    "confirmedText": "Importação já confirmada 1 tarefa importada e sincronizada com sua conta. As tarefas foram importadas, mas não foi possível remover a cópia local deste navegador. Ela não será importada novamente. 1 tarefa local · Backlog (0) · Hoje (1) · Em andamento (0) · Concluído (0) Ver meu quadro",
+    "importButtonCount": 0,
+    "importRequests": 1,
+    "serverTasks": 1
+  },
+  "mobile": {
+    "overflow": false,
+    "importHeight": 48,
+    "laterHeight": 48
+  }
+}
