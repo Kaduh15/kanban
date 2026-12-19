@@ -4,6 +4,7 @@
     "includes": [
       "src/**",
       "e2e/**",
+      "server/**",
       "vite.config.ts",
       "playwright.config.ts",
       "tsconfig.json",

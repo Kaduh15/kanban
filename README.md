@@ -1,6 +1,6 @@
 # Kanban Foco Diário
 
-Aplicação local de quadro kanban pessoal (Fatia 0 — walking skeleton), com React 19, TypeScript 5.9 estrito, CSS simples, Vite 7, Biome 2, Vitest 4 e Playwright 1. Sem backend, login ou hospedagem: os dados ficam somente no navegador.
+Aplicação local de quadro kanban pessoal (Fatia 0 — walking skeleton), com React 19, TypeScript 5.9 estrito, CSS simples, Vite 7, Biome 2, Vitest 4 e Playwright 1. O quadro atual grava dados no navegador. A base da Fatia 1 adiciona uma API local e PostgreSQL, sem login ou hospedagem nesta etapa.
 
 ## Executar localmente
 
@@ -9,6 +9,28 @@ Aplicação local de quadro kanban pessoal (Fatia 0 — walking skeleton), com R
 - **Instalação reproduzível:** `npm ci`
 - **Desenvolvimento:** `npm run dev`
 - **Build e pré-visualização:** `npm run build` e `npm run preview` (`http://localhost:4173`).
+
+## API local e PostgreSQL
+
+Instale o Docker com Compose para executar a API. Copie `.env.example` para
+`.env` caso ainda não exista. A configuração de exemplo usa credenciais locais
+de desenvolvimento. Execute na raiz:
+
+```sh
+npm ci
+docker compose up -d --wait db
+npm run db:migrate
+npm run dev:api
+```
+
+Em outro terminal, execute `npm run dev`. A origem continua em
+`http://localhost:5173`. Consulte `http://localhost:5173/api/health` para
+verificar a conexão com o banco migrado. A API escuta apenas em
+`127.0.0.1:3001` e devolve HTTP 503 se o banco estiver indisponível.
+
+É seguro repetir `npm run db:migrate`. `docker compose down` mantém o volume
+do banco. Rode `npm run test:integration` apenas em banco de teste vazio e
+migrado. O CI cria e remove seu próprio banco e volume.
 
 ## Scripts e validação
 

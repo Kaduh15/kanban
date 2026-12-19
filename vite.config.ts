@@ -3,6 +3,12 @@ import { defineConfig } from "vitest/config";
 
 export default defineConfig({
   plugins: [react()],
+  server: {
+    host: "localhost",
+    port: 5173,
+    strictPort: true,
+    proxy: { "/api": "http://127.0.0.1:3001" },
+  },
   test: {
     environment: "jsdom",
     environmentOptions: {
