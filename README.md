@@ -1,6 +1,6 @@
 # Kanban Foco Diário
 
-Aplicação local de quadro kanban pessoal (Fatia 0 — walking skeleton), com React 19, TypeScript 5.9 estrito, CSS simples, Vite 7, Biome 2, Vitest 4 e Playwright 1. O quadro atual grava dados no navegador. A base da Fatia 1 adiciona uma API local e PostgreSQL, sem login ou hospedagem nesta etapa.
+Aplicação local de quadro kanban pessoal (Fatia 0 — walking skeleton), com React 19, TypeScript 5.9 estrito, CSS simples, Vite 7, Biome 2, Vitest 4 e Playwright 1. O quadro atual grava dados no navegador. A base da Fatia 1 adiciona uma API local e PostgreSQL, com cadastro e sessão locais. A interface atual continua usando os dados do navegador.
 
 ## Executar localmente
 
@@ -27,6 +27,10 @@ Em outro terminal, execute `npm run dev`. A origem continua em
 `http://localhost:5173`. Consulte `http://localhost:5173/api/health` para
 verificar a conexão com o banco migrado. A API escuta apenas em
 `127.0.0.1:3001` e devolve HTTP 503 se o banco estiver indisponível.
+
+A API de autenticação aceita a origem exata de `AUTH_ORIGIN` (padrão
+`http://localhost:5173`). Cadastro e login compartilham um limite local de 10
+tentativas por e-mail e 30 por IP a cada janela de 15 minutos.
 
 É seguro repetir `npm run db:migrate`. `docker compose down` mantém o volume
 do banco. Rode `npm run test:integration` apenas em banco de teste vazio e

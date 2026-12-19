@@ -11,13 +11,14 @@
     "format": "biome format --write .",
     "format:check": "biome format .",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run",
+    "test": "vitest run && node --test server/tests/*.test.ts",
     "test:e2e": "playwright test",
     "db:migrate": "node --env-file-if-exists=.env server/migrate.ts",
     "dev:api": "node --env-file-if-exists=.env server/index.ts",
-    "test:integration": "node --env-file-if-exists=.env --test server/database.integration.ts"
+    "test:integration": "node --env-file-if-exists=.env --test --test-concurrency=1 server/database.integration.ts server/tests/*.integration.ts"
   },
   "dependencies": {
+    "argon2": "^0.45.3",
     "fastify": "^5.12.10",
     "pg": "^8.23.1",
     "react": "19.3.1",
