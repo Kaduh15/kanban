@@ -1,0 +1,153 @@
+{
+  "sessionAndForms": {
+    "pageErrors": [],
+    "loading": {
+      "loginVisible": 0,
+      "boardColumns": 0,
+      "text": "K Kanban Foco Diário Seu quadro pessoal, salvo com segurança e acessível em qualquer aparelho. Verificando sua sessão Enquanto verifica, o app não mostra login nem quadro. Nenhum dado da conta aparece antes da confirmação."
+    },
+    "emptySubmit": {
+      "errors": [
+        "Informe seu e-mail.",
+        "Informe sua senha."
+      ],
+      "focused": "login-email",
+      "invalid": "true",
+      "loginRequests": 0
+    },
+    "invalidCredentials": {
+      "email": "ana@exemplo.com",
+      "password": "",
+      "focused": "login-password",
+      "alert": "E-mail ou senha incorretos. Confira os dados e tente novamente.",
+      "boardColumns": 0
+    },
+    "serverError": {
+      "alert": "Não foi possível conectar ao servidor. Tente novamente em instantes.\n\nTentar novamente",
+      "email": "ana@exemplo.com",
+      "passwordPreserved": true,
+      "focused": "Tentar novamente"
+    },
+    "registerValidation": {
+      "errors": [
+        "Informe seu nome.",
+        "Informe seu e-mail.",
+        "Informe sua senha."
+      ],
+      "focused": "register-name",
+      "registerRequests": 0
+    },
+    "emailInUse": {
+      "alert": "Este e-mail já tem uma conta. Entre com ele ou use outro e-mail.\n\nIr para Entrar",
+      "email": "ana@exemplo.com",
+      "password": "",
+      "focused": "register-email",
+      "title": "Criar conta"
+    }
+  },
+  "loginAndLogout": {
+    "pageErrors": [],
+    "submitting": {
+      "buttonDisabled": true,
+      "emailDisabled": true,
+      "loginRequests": 1
+    },
+    "successNotice": "Tudo certo! Abrindo seu quadro...",
+    "header": {
+      "name": "Ana Souza",
+      "email": "ana@exemplo.com",
+      "nameToEmailGapPx": 5,
+      "sameLeftEdgePx": 0,
+      "subtitle": "Seu quadro pessoal · sincronizado em qualquer aparelho",
+      "logoutButton": 1,
+      "logoutButtonBox": {
+        "x": 1174.296875,
+        "y": 16.75,
+        "width": 73.703125,
+        "height": 48
+      }
+    },
+    "logoutImmediate": {
+      "boardColumns": 0,
+      "accountElements": 0,
+      "marker": "1",
+      "emailDisabled": true,
+      "submitDisabled": true,
+      "bodyHasAccountData": false,
+      "status": "Encerrando sua sessão..."
+    },
+    "logoutSuccess": {
+      "marker": null,
+      "emailEnabled": true,
+      "notice": "Você saiu com segurança.",
+      "sessionsRemaining": 0
+    },
+    "offline": {
+      "alert": "Não foi possível encerrar sua sessão no servidor. Verifique sua conexão e tente novamente.\n\nTentar novamente",
+      "boardColumns": 0,
+      "marker": "1",
+      "emailDisabled": true,
+      "sessionsStillOnServer": 1
+    },
+    "offlineReload": {
+      "title": "Entrar",
+      "boardColumns": 0,
+      "accountElements": 0,
+      "marker": "1",
+      "emailDisabled": true,
+      "sessionRequestsUnchanged": true
+    },
+    "offlineRecovered": {
+      "marker": null,
+      "emailEnabled": true,
+      "sessionsRemaining": 0
+    }
+  },
+  "multiTabLateAnd401": {
+    "multiTabLogout": {
+      "pageABoardColumns": 0,
+      "pageBBoardColumns": 0,
+      "pageBAccountElements": 0,
+      "pageBEmailDisabled": true,
+      "pageBStatus": "Encerrando sua sessão...",
+      "pageBBodyHasAna": false,
+      "pageBNotice": "Você saiu com segurança.",
+      "pageBEmailEnabledAfter204": true,
+      "pageBAfterSwitch": {
+        "name": "Bruno Lima",
+        "email": "bruno@exemplo.com",
+        "boardColumns": 4,
+        "titleCount": 0,
+        "bodyHasAna": false,
+        "bodyHasAnaEmail": false
+      }
+    },
+    "lateRevalidation": {
+      "boardColumns": 0,
+      "accountElements": 0,
+      "marker": "1",
+      "emailDisabled": true,
+      "successNotice": 0,
+      "afterLogout204": {
+        "marker": null,
+        "emailEnabled": true
+      }
+    },
+    "revalidation401": {
+      "title": "Entrar",
+      "notice": "Sua sessão terminou. Entre novamente.",
+      "boardColumns": 0,
+      "accountElements": 0,
+      "bodyHasAccountData": false
+    },
+    "sessionRequests": 4
+  },
+  "mobile": {
+    "boardOverflow": false,
+    "loginOverflow": false,
+    "registerOverflow": false,
+    "emailHeight": 48,
+    "submitHeight": 48,
+    "passwordHeight": 48
+  }
+}
