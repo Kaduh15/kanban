@@ -110,6 +110,7 @@ export interface MockAuthApi {
   logoutGate: Gate | null;
   tasksGate: Gate | null;
   mutationGate: Gate | null;
+  importGate: Gate | null;
   sessionFailuresRemaining: number;
   logoutFailuresRemaining: number;
   logoutNetworkFailuresRemaining: number;
@@ -118,6 +119,9 @@ export interface MockAuthApi {
   mutationFailuresRemaining: number;
   mutationNetworkFailuresRemaining: number;
   mutationAfterCommitFailuresRemaining: number;
+  importFailuresRemaining: number;
+  importNetworkFailuresRemaining: number;
+  importAfterCommitFailuresRemaining: number;
   readonly loginOverrides: QueuedResponse[];
   readonly registerOverrides: QueuedResponse[];
   readonly logoutOverrides: QueuedResponse[];
@@ -209,6 +213,7 @@ export async function installMockAuthApi(
     logoutGate: null,
     tasksGate: null,
     mutationGate: null,
+    importGate: null,
     sessionFailuresRemaining: 0,
     logoutFailuresRemaining: 0,
     logoutNetworkFailuresRemaining: 0,
@@ -217,6 +222,9 @@ export async function installMockAuthApi(
     mutationFailuresRemaining: 0,
     mutationNetworkFailuresRemaining: 0,
     mutationAfterCommitFailuresRemaining: 0,
+    importFailuresRemaining: 0,
+    importNetworkFailuresRemaining: 0,
+    importAfterCommitFailuresRemaining: 0,
     loginOverrides: [],
     registerOverrides: [],
     logoutOverrides: [],
@@ -252,6 +260,56 @@ export async function installMockAuthApi(
       return true;
     }
     return false;
+  }
+
+  async function applyImportFailure(route: Route, afterCommit: boolean): Promise<boolean> {
+    if (!afterCommit) {
+      if (api.importNetworkFailuresRemaining > 0) {
+        api.importNetworkFailuresRemaining -= 1;
+        await route.abort("failed");
+        return true;
+      }
+      if (api.importFailuresRemaining > 0) {
+        api.importFailuresRemaining -= 1;
+        await json(route, 503, errorBody("UNAVAILABLE", "Serviço indisponível."));
+        return true;
+      }
+      return false;
+    }
+    if (api.importAfterCommitFailuresRemaining > 0) {
+      api.importAfterCommitFailuresRemaining -= 1;
+      await route.abort("failed");
+      return true;
+    }
+    return false;
+  }
+
+  function isLegacyTaskList(value: unknown): value is MockTask[] {
+    if (!Array.isArray(value)) {
+      return false;
+    }
+    const seen = new Set<string>();
+    for (const item of value) {
+      if (!item || typeof item !== "object" || Array.isArray(item)) {
+        return false;
+      }
+      const fields = item as Record<string, unknown>;
+      if (Object.keys(fields).length !== 3) {
+        return false;
+      }
+      const { id, title, column } = fields;
+      if (
+        typeof id !== "string" ||
+        id.trim().length === 0 ||
+        !isTitle(title) ||
+        !isColumn(column) ||
+        seen.has(id)
+      ) {
+        return false;
+      }
+      seen.add(id);
+    }
+    return true;
   }
 
   await context.route("**/api/**", async (route) => {
@@ -456,6 +514,59 @@ export async function installMockAuthApi(
         return;
       }
       await json(route, 201, result);
+      return;
+    }
+
+    if (path === "/api/tasks/import" && method === "POST") {
+      const importGate = api.importGate;
+      if (importGate) {
+        await importGate.promise;
+      }
+      const account = await authorizedAccount(route, cookieToken);
+      if (!account) {
+        return;
+      }
+      const { operationId, tasks } = fields;
+      if (Object.keys(fields).length !== 2 || !isUuid(operationId) || !isLegacyTaskList(tasks)) {
+        await json(route, 400, errorBody("VALIDATION", "Dados inválidos."));
+        return;
+      }
+      const requestHash = JSON.stringify({ kind: "import", tasks });
+      const operationKey = `${account.id}:${operationId}`;
+      const previous = state.operations.get(operationKey);
+      if (previous) {
+        if (previous.requestHash !== requestHash) {
+          await json(
+            route,
+            409,
+            errorBody("OPERATION_CONFLICT", "Esta operação já foi usada com outros dados."),
+          );
+          return;
+        }
+        if (await applyImportFailure(route, true)) {
+          return;
+        }
+        await json(route, 200, previous.result);
+        return;
+      }
+      if (await applyImportFailure(route, false)) {
+        return;
+      }
+      const imported: MockTask[] = [];
+      for (const column of COLUMNS) {
+        for (const task of tasks) {
+          if (task.column === column) {
+            imported.push({ id: randomUUID(), title: task.title.trim(), column });
+          }
+        }
+      }
+      state.boards.set(account.id, [...(state.boards.get(account.id) ?? []), ...imported]);
+      const result = { imported: imported.length };
+      state.operations.set(operationKey, { requestHash, result });
+      if (await applyImportFailure(route, true)) {
+        return;
+      }
+      await json(route, 200, result);
       return;
     }
 

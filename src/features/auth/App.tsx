@@ -324,6 +324,7 @@ export function App() {
   return (
     <Board
       key={state.user.id}
+      userId={state.user.id}
       refreshToken={refreshToken}
       header={<AuthenticatedHeader user={state.user} onLogout={handleLogout} />}
       onSessionExpired={handleSessionExpired}

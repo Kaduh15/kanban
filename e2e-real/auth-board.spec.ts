@@ -181,3 +181,150 @@ test("isolamento A/B com contas reais: sair, cadastrar B e voltar para A sem vaz
   await expect(page.locator("body")).not.toContainText("Ana Souza");
   await expect(page.locator("body")).not.toContainText(emailA);
 });
+
+test("importação real: oferta após login, Agora não na sessão, consentimento, limpeza e recarga em dois contextos", async ({
+  page,
+  context,
+  browser,
+}) => {
+  const emailA = uniqueEmail("ana");
+  const emailB = uniqueEmail("bruno");
+  const legacyA = JSON.stringify({
+    version: 1,
+    tasks: [
+      { id: "old-a1", title: "Antiga backlog A", column: "backlog" },
+      { id: "old-a2", title: "Antiga hoje A", column: "today" },
+      { id: "old-a3", title: "Antiga concluída A", column: "done" },
+    ],
+  });
+
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 2, name: "Entrar" })).toBeVisible();
+  await page.evaluate(({ key, value }) => localStorage.setItem(key, value), {
+    key: "kanban.board.v1",
+    value: legacyA,
+  });
+  await registerThroughUi(page, "Ana Souza", emailA);
+
+  const offer = page.getByRole("dialog");
+  await expect(offer).toBeVisible();
+  await expect(offer).toContainText("Encontramos tarefas antigas neste navegador");
+  await expect(offer).toContainText(
+    "Existem 3 tarefas salvas localmente neste navegador, da versão anterior sem login.",
+  );
+  await expect(offer).toContainText(
+    "3 tarefas locais · Backlog (1) · Hoje (1) · Em andamento (0) · Concluído (1)",
+  );
+  await expect(page.locator(".task-card")).toHaveCount(0);
+
+  await offer.getByRole("button", { name: "Agora não" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.locator(".empty-banner")).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem("kanban.board.v1"))).toBe(legacyA);
+
+  await page.reload();
+  await expect(page.locator(READY_STATE)).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.locator(".task-card")).toHaveCount(0);
+  expect(await page.evaluate(() => localStorage.getItem("kanban.board.v1"))).toBe(legacyA);
+
+  const importPage = await context.newPage();
+  try {
+    await importPage.goto("/");
+    await expect(importPage.locator(READY_STATE)).toBeVisible();
+    const importOffer = importPage.getByRole("dialog");
+    await expect(importOffer).toBeVisible();
+    await expect(importOffer).toContainText("Existem 3 tarefas salvas localmente neste navegador");
+    await importOffer.getByRole("button", { name: "Importar para minha conta" }).click();
+    await expect(
+      importOffer
+        .getByRole("status")
+        .filter({ hasText: "3 tarefas importadas e sincronizadas com sua conta." }),
+    ).toBeVisible();
+    await expect(importOffer).toContainText(
+      "3 tarefas locais · Backlog (1) · Hoje (1) · Em andamento (0) · Concluído (1)",
+    );
+    await expect(importOffer.getByRole("button", { name: "Ver meu quadro" })).toBeVisible();
+    expect(await importPage.evaluate(() => localStorage.getItem("kanban.board.v1"))).toBeNull();
+
+    await importOffer.getByRole("button", { name: "Ver meu quadro" }).click();
+    await expect(importPage.getByRole("dialog")).toHaveCount(0);
+    await expect(importPage.locator(BACKLOG)).toHaveText(["Antiga backlog A"]);
+    await expect(importPage.locator(TODAY)).toHaveText(["Antiga hoje A"]);
+    await expect(importPage.locator('section[data-column="done"] .task-title')).toHaveText([
+      "Antiga concluída A",
+    ]);
+    await expect(importPage.locator(".task-card")).toHaveCount(3);
+
+    await importPage.reload();
+    await expect(importPage.locator(READY_STATE)).toBeVisible();
+    await expect(importPage.getByRole("dialog")).toHaveCount(0);
+    await expect(importPage.locator(BACKLOG)).toHaveText(["Antiga backlog A"]);
+    await expect(importPage.locator(TODAY)).toHaveText(["Antiga hoje A"]);
+    await expect(importPage.locator(".task-card")).toHaveCount(3);
+
+    const contextB = await browser.newContext({ baseURL: "http://localhost:5173" });
+    try {
+      const pageB = await contextB.newPage();
+      const legacyB = JSON.stringify({
+        version: 1,
+        tasks: [
+          { id: "old-b1", title: "Antiga backlog B", column: "backlog" },
+          { id: "old-b2", title: "Antiga hoje B", column: "today" },
+        ],
+      });
+      await pageB.goto("/");
+      await expect(pageB.getByRole("heading", { level: 2, name: "Entrar" })).toBeVisible();
+      await pageB.evaluate(({ key, value }) => localStorage.setItem(key, value), {
+        key: "kanban.board.v1",
+        value: legacyB,
+      });
+      await registerThroughUi(pageB, "Bruno Lima", emailB);
+      const offerB = pageB.getByRole("dialog");
+      await expect(offerB).toBeVisible();
+      await expect(offerB).toContainText("Existem 2 tarefas salvas localmente neste navegador");
+      await expect(offerB).toContainText(
+        "2 tarefas locais · Backlog (1) · Hoje (1) · Em andamento (0) · Concluído (0)",
+      );
+      await offerB.getByRole("button", { name: "Importar para minha conta" }).click();
+      await expect(
+        offerB
+          .getByRole("status")
+          .filter({ hasText: "2 tarefas importadas e sincronizadas com sua conta." }),
+      ).toBeVisible();
+      expect(await pageB.evaluate(() => localStorage.getItem("kanban.board.v1"))).toBeNull();
+
+      await offerB.getByRole("button", { name: "Ver meu quadro" }).click();
+      await expect(pageB.getByRole("dialog")).toHaveCount(0);
+      await expect(pageB.locator(BACKLOG)).toHaveText(["Antiga backlog B"]);
+      await expect(pageB.locator(TODAY)).toHaveText(["Antiga hoje B"]);
+      await expect(pageB.locator(".task-card")).toHaveCount(2);
+      const bodyB = await pageB.locator("body").innerText();
+      expect(bodyB).not.toContain("Antiga backlog A");
+      expect(bodyB).not.toContain("Antiga hoje A");
+      expect(bodyB).not.toContain("Ana Souza");
+      expect(bodyB).not.toContain(emailA);
+
+      await pageB.reload();
+      await expect(pageB.locator(READY_STATE)).toBeVisible();
+      await expect(pageB.getByRole("dialog")).toHaveCount(0);
+      await expect(pageB.locator(BACKLOG)).toHaveText(["Antiga backlog B"]);
+      await expect(pageB.locator(TODAY)).toHaveText(["Antiga hoje B"]);
+      await expect(pageB.locator(".task-card")).toHaveCount(2);
+
+      await importPage.reload();
+      await expect(importPage.locator(READY_STATE)).toBeVisible();
+      await expect(importPage.locator(BACKLOG)).toHaveText(["Antiga backlog A"]);
+      await expect(importPage.locator(TODAY)).toHaveText(["Antiga hoje A"]);
+      await expect(importPage.locator(".task-card")).toHaveCount(3);
+      const bodyA = await importPage.locator("body").innerText();
+      expect(bodyA).not.toContain("Antiga backlog B");
+      expect(bodyA).not.toContain("Bruno Lima");
+      expect(bodyA).not.toContain(emailB);
+    } finally {
+      await contextB.close();
+    }
+  } finally {
+    await importPage.close();
+  }
+});

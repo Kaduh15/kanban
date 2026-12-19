@@ -1,6 +1,7 @@
 import { type DragEvent, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { createOperationId, createTask, getTasks, moveTask } from "../../api/tasks";
 import { Card, TASK_DRAG_TYPE } from "./Card";
+import { ImportOffer } from "./import/ImportOffer";
 import { boardError, COLUMNS, COLUMN_LABELS, move, type Column, type Task } from "./model";
 import { TaskForm } from "./TaskForm";
 
@@ -35,12 +36,19 @@ interface CardFocusRequest {
 
 interface BoardProps {
   header?: ReactNode;
+  userId?: string;
   refreshToken?: number;
   onSessionExpired?: () => void;
   onLogout?: () => void;
 }
 
-export function Board({ header, refreshToken = 0, onSessionExpired, onLogout }: BoardProps = {}) {
+export function Board({
+  header,
+  userId,
+  refreshToken = 0,
+  onSessionExpired,
+  onLogout,
+}: BoardProps = {}) {
   const [phase, setPhase] = useState<Phase>("loading");
   const [tasks, setTasks] = useState<readonly Task[]>([]);
   const [title, setTitle] = useState("");
@@ -461,6 +469,14 @@ export function Board({ header, refreshToken = 0, onSessionExpired, onLogout }: 
               Sincronizado com sua conta · suas tarefas ficam disponíveis em qualquer aparelho
               conectado
             </p>
+
+            {userId !== undefined && (
+              <ImportOffer
+                userId={userId}
+                onImported={() => void loadTasks("refresh")}
+                onSessionExpired={expireSession}
+              />
+            )}
           </>
         )}
       </main>

@@ -1,11 +1,11 @@
 # Kanban Foco Diário
 
-Aplicação local de quadro kanban pessoal (Fatia 0 — walking skeleton), com React 19, TypeScript 5.9 estrito, CSS simples, Vite 7, Biome 2, Vitest 4 e Playwright 1. A Fatia 1 adiciona uma API local e PostgreSQL, com cadastro, sessão e quadro por conta. Depois de autenticar, o quadro carrega, cria e move tarefas pela API (`/api/tasks`), sem gravar o quadro da conta no navegador; a chave local `kanban.board.v1` da Fatia 0 permanece intacta apenas como leitura legada para a futura importação opcional (Issue #18).
+Aplicação local de quadro kanban pessoal (Fatia 0 — walking skeleton), com React 19, TypeScript 5.9 estrito, CSS simples, Vite 7, Biome 2, Vitest 4 e Playwright 1. A Fatia 1 adiciona uma API local e PostgreSQL, com cadastro, sessão e quadro por conta. Depois de autenticar, o quadro carrega, cria e move tarefas pela API (`/api/tasks`), sem gravar o quadro da conta no navegador. Se existir um lote válido e não vazio em `kanban.board.v1` da Fatia 0, o app oferece importação opcional após o login, sem enviar títulos antes do consentimento explícito; a cópia local só é removida após a confirmação do servidor e se o conteúdo continuar idêntico. "Agora não" suprime a oferta apenas na sessão atual do navegador sem apagar a chave.
 
 ## Executar localmente
 
 - **Requisitos:** Node.js 24 e npm.
-- **Origem local fixa:** `http://localhost:5173` (`npm run dev`). O quadro autenticado usa a API e o PostgreSQL locais; a chave legada `kanban.board.v1` não é lida nem gravada pelo quadro autenticado.
+- **Origem local fixa:** `http://localhost:5173` (`npm run dev`). O quadro autenticado usa a API e o PostgreSQL locais; a chave legada `kanban.board.v1` é apenas lida para a oferta de importação opcional e nunca recebe o quadro da conta.
 - **Instalação reproduzível:** `npm ci`
 - **Desenvolvimento:** `npm run dev`
 - **Build e pré-visualização:** `npm run build` e `npm run preview` (`http://localhost:4173`).
@@ -44,9 +44,9 @@ migrado. O CI cria e remove seu próprio banco e volume.
 | `npm run lint` | Lint com Biome. |
 | `npm run format` / `npm run format:check` | Formata ou confere a formatação com Biome. |
 | `npm run typecheck` | Checagem de tipos com TypeScript estrito. |
-| `npm run test` | Testes unitários de modelo, leitor legado, API de autenticação e tarefas, quadro e sessão com Vitest, além dos testes do servidor. |
+| `npm run test` | Testes unitários de modelo, leitor legado, importação, API de autenticação e tarefas, quadro e sessão com Vitest, além dos testes do servidor. |
 | `npm run build` | Typecheck e build de produção com Vite em `dist/`. |
-| `npm run test:e2e` | Build, pré-visualização local e abertura no Chromium com Playwright, com API de autenticação e tarefas simulada por rota nos testes. |
+| `npm run test:e2e` | Build, pré-visualização local e abertura no Chromium com Playwright, com API de autenticação, tarefas e importação simulada por rota nos testes. |
 | `npm run test:e2e:real` | E2E Playwright sem interceptação contra PostgreSQL, API e Vite reais em `http://localhost:5173`; exige banco migrado, `npm run dev:api` e `npm run dev` rodando. |
 | `./scripts/check.sh` | Validação dos arquivos de bootstrap do time. |
 

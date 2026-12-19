@@ -67,8 +67,43 @@ function withTask(result: ApiResult<unknown>): ApiResult<TaskPayload> {
   };
 }
 
+export interface ImportTasksInput {
+  readonly operationId: string;
+  readonly tasks: readonly Task[];
+}
+
+export interface ImportPayload {
+  readonly imported: number;
+}
+
+function withImported(result: ApiResult<unknown>): ApiResult<ImportPayload> {
+  if (!result.ok) {
+    return result;
+  }
+  if (
+    !isRecord(result.data) ||
+    !Number.isInteger(result.data.imported) ||
+    (result.data.imported as number) < 0
+  ) {
+    return invalidResponse(result.status);
+  }
+  return {
+    ok: true,
+    status: result.status,
+    data: { imported: result.data.imported as number },
+  };
+}
+
 export async function getTasks(signal?: AbortSignal): Promise<ApiResult<TasksPayload>> {
   return withTasks(await apiRequest<unknown>("/api/tasks", { signal }));
+}
+
+export async function importTasks(
+  input: ImportTasksInput,
+  signal?: AbortSignal,
+): Promise<ApiResult<ImportPayload>> {
+  const options: ApiRequestOptions = { method: "POST", body: input, signal };
+  return withImported(await apiRequest<unknown>("/api/tasks/import", options));
 }
 
 export async function createTask(
