@@ -1,123 +1,27 @@
-# 03 — Arquitetura e Contratos (por fatia)
+# Fatia 0 | Kanban pessoal, #1
+## Decisões confirmadas
+React e React DOM 19, TypeScript 5.9 estrito, CSS simples, Vite 7, Node.js 24 e npm. Biome 2, Vitest 4 e Playwright 1 no GitHub Actions. localStorage, arrastar nativo e menu acessível. Sem hospedagem, login, servidor de dados, serviços pagos ou integrações de produto.
 
-> Preenchido pelo **Tech Lead** (`role:tech-lead`). Documento vivo: a arquitetura evolui por fatia e só o necessário para a fatia atual deve ser detalhado. **Nenhuma decisão estrutural pode ser presumida ou ficar em aberto para os Devs.**
+[ADR 0001](adr/0001-stack.md) · [ADR 0002](adr/0002-quadro-local.md) · [Spec v0](02-ui-flows.md)
 
-## Contexto
+## Estrutura e execução
+Aplicação única em src/main.tsx. src/features/board contém model.ts (operações puras), storage.ts (único acesso aos dados), Board.tsx, TaskForm.tsx, Card.tsx e MoveMenu.tsx. Estado React local ao quadro. Sem API, autenticação, migrations ou seed.
+README informa origem local fixa, npm ci e npm run dev. CI para PRs em dev com npm ci, npm run lint, format:check, typecheck, test, build e test:e2e (Chromium instalado no job). Preservar automações existentes.
 
-- **Projeto:**
-- **Issue Pai (fatia atual):** #
-- **Fatia atual:** <título>
-- **Documentos relacionados:** `docs/01-mvp-scope.md`, `docs/02-ui-flows.md`, `docs/adr/`
-- **Penpot / Design System:** (quando aplicável)
+## Dados e operações
+Chave kanban.board.v1, JSON {version:1,tasks:Task[]}. Task = {id:string,title:string,column:'backlog'|'today'|'doing'|'done'}. ID único e estável. Ordem do array por coluna. Exibir Backlog, Hoje, Em andamento, Concluído nessa ordem, contagens derivadas.
+- create(tasks,id,title) devolve nova lista com título aparado no fim de Backlog. Vazio após trim retorna TITLE_REQUIRED, sem gravação. Renderizar texto literal.
+- move(tasks,id,column) remove e acrescenta ao fim do destino preservando ID e título. ID ausente, destino inválido ou mesma coluna não alteram dados nem gravam. Sem limite em Hoje.
+- load() devolve lista ou READ_ERROR. Chave ausente equivale a lista vazia. Validar versão, tipos, títulos, colunas e IDs únicos. save(tasks) grava snapshot completo ou retorna WRITE_ERROR. Proteger inclusive acesso ao storage.
 
-## Decisões Técnicas Confirmadas pelo Usuário
+## Fluxo e recuperação
+Loading até hidratar uma vez, sem gravar estado inicial. Empty mantém quatro colunas. Erro de leitura bloqueia escrita para evitar sobrescrever dados desconhecidos, mantém navegação e rascunho. Tentar novamente repete leitura. Após criar ou mover, atualizar tela imediatamente. Se falhar escrita, manter alterações em memória e alerta até salvar. Repetir apenas gravação da lista mais recente, sem duplicar comandos. Success anunciado somente após gravar. Usar mensagens da Spec v0, foco no campo inválido e confirmação com destino real.
+Arraste nativo e Mover para acionam move. Menu mostra só os três outros destinos, opera por toque e teclado, fecha por Esc ou clique externo sem mover. Restaurar foco no acionador após Esc e no card após mover.
 
-> Toda decisão estrutural (stack, linguagem, framework, banco, ORM, auth, hospedagem, bibliotecas principais) deve ter **confirmação explícita do usuário** registrada em ADR. Decisões já confirmadas são herdadas nas fatias seguintes; só novas decisões ou mudanças são perguntadas.
-
-| Decisão | Valor escolhido | ADR | Confirmado pelo usuário em |
-| :--- | :--- | :--- | :--- |
-| Linguagem / runtime | | `docs/adr/0001-...md` | |
-| Framework front-end | | | |
-| Framework back-end | | | |
-| Banco de dados | | | |
-| ORM / query builder | | | |
-| Autenticação | | | |
-| Hospedagem / deploy | | | |
-
-## Stack e Versões (da fatia atual)
-
-| Camada | Tecnologia | Versão | Observações |
-| :--- | :--- | :--- | :--- |
-| Linguagem | | | |
-| Frontend | | | |
-| Backend | | | |
-| Banco de dados | | | |
-| ORM / query builder | | | |
-| Testes | | | |
-| Lint / formatação | | | |
-
-## Estilo Arquitetural
-
-- Padrão escolhido (padrão: monolito modular por feature/domínio):
-- Justificativa curta:
-- O que explicitamente NÃO será feito agora (ex.: microserviços, filas, abstrações prematuras):
-
-## Estrutura de Pastas
-
-```text
-src/
-├── features/
-│   └── <feature>/
-│       ├── ...
-└── shared/
-```
-
-## Modelo de Dados (da fatia atual)
-
-### Entidades
-
-| Entidade | Campos | Chaves / índices | Observações |
-| :--- | :--- | :--- | :--- |
-| | | | |
-
-### Relacionamentos
-
-- 
-
-### Migrations e Seed
-
-- Estratégia de migrations:
-- Seed/fixtures:
-
-## Contratos de API (da fatia atual)
-
-### Padrão de erro
-
-```json
-{ "code": "VALIDATION_ERROR", "message": "Mensagem legível", "details": [] }
-```
-
-### Endpoints
-
-#### `METHOD /path`
-
-- **Objetivo:**
-- **Autenticação / autorização:**
-- **Request:**
-  ```json
-  {}
-  ```
-- **Response de sucesso:** status e corpo
-- **Erros:** status, `code` e quando ocorrem
-- **Regras de negócio relacionadas:**
-
-## Autenticação e Autorização
-
-- Estratégia:
-- Expiração/renovação:
-- Onde a permissão é validada:
-
-## Decisões Arquiteturais (ADRs)
-
-| ADR | Título | Status |
-| :--- | :--- | :--- |
-| `docs/adr/0001-...md` | | aceita |
-
-## Quebra em Sub-issues (somente da fatia atual)
-
-| Sub-issue | Papel | Modo de design | Objetivo | Depende de |
-| :--- | :--- | :--- | :--- | :--- |
-| # | `role:backend` | `não se aplica` | | |
-| # | `role:frontend` | `design:skeleton` | | |
+## Entrega e validação
+1. Base, modelo e armazenamento com testes Vitest de invariantes e falhas.
+2. Quadro e criação com testes de recarga e recuperação.
+3. Movimento com testes dos dois caminhos, cancelamento e recarga.
+Cada PR exige execução real pelo QA no escopo entregue. Na integração cobrir os quatro estados e criação seguida de ambos os movimentos e recarga. Sem regras ou acabamento de outras fatias.
 
 ## Perguntas Abertas
-
-> **Gate obrigatório:** deve estar vazio antes de mover a Issue Pai para `status:in-progress` e criar as Sub-issues em `status:ready`. Se houver pergunta sem resposta, pergunte ao usuário (`ask_user`, uma por vez) e pare; não presuma a resposta.
-
-- Nenhuma.
-
-## Decisões Assumidas (proibido)
-
-> Este bloco deve permanecer vazio. Qualquer item aqui é uma decisão não confirmada pelo usuário e bloqueia a criação de Sub-issues até virar pergunta + ADR.
-
-- Nenhuma.
