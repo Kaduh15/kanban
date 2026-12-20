@@ -1,4 +1,5 @@
 import { act } from "react";
+import { flushSync } from "react-dom";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Board } from "./Board";
@@ -93,10 +94,70 @@ function setTextareaValue(textarea: HTMLTextAreaElement, value: string) {
   textarea.dispatchEvent(new Event("input", { bubbles: true }));
 }
 
-function buttonByText(scope: ParentNode, text: string): HTMLButtonElement | undefined {
+const MENU_LABELS = new Set([
+  "Editar",
+  "Excluir",
+  "Zerar",
+  "Iniciar pausa curta",
+  "Iniciar novo foco",
+  "Iniciar foco",
+]);
+
+function findButtonByText(scope: ParentNode, text: string): HTMLButtonElement | undefined {
   return [...scope.querySelectorAll("button")].find(
     (button) => button.textContent?.trim() === text,
   );
+}
+
+function buttonByText(scope: ParentNode, text: string): HTMLButtonElement | undefined {
+  if (text === "Mover para") {
+    const trigger = scope.querySelector<HTMLButtonElement>('button[aria-label="Mover para"]');
+    if (trigger) {
+      return trigger;
+    }
+  }
+  const direct = findButtonByText(scope, text);
+  if (direct) {
+    return direct;
+  }
+  const root = scope as ParentNode;
+  if (MENU_LABELS.has(text)) {
+    const more = root.querySelector<HTMLButtonElement>(".card-more");
+    if (more) {
+      flushSync(() => {
+        more.click();
+      });
+      return findButtonByText(scope, text);
+    }
+  }
+  const createDialogTexts = new Set([
+    "Criar tarefa",
+    "+ Mais detalhes",
+    "− Menos detalhes",
+    "Sem prioridade",
+    "Baixa",
+    "Média",
+    "Alta",
+  ]);
+  if (createDialogTexts.has(text) && !root.querySelector("#task-title")) {
+    const opener = root.querySelector<HTMLButtonElement>(".new-task-button");
+    if (opener) {
+      flushSync(() => {
+        opener.click();
+      });
+      return findButtonByText(scope, text);
+    }
+  }
+  if (text === "Criar tarefa") {
+    const opener = root.querySelector<HTMLButtonElement>(".new-task-button");
+    if (opener) {
+      flushSync(() => {
+        opener.click();
+      });
+      return findButtonByText(scope, text);
+    }
+  }
+  return undefined;
 }
 
 function menuItemByText(scope: ParentNode, text: string): HTMLButtonElement | undefined {
@@ -106,7 +167,16 @@ function menuItemByText(scope: ParentNode, text: string): HTMLButtonElement | un
 }
 
 function createInput(): HTMLInputElement {
-  const input = container?.querySelector<HTMLInputElement>("#task-title");
+  let input = container?.querySelector<HTMLInputElement>("#task-title");
+  if (!input) {
+    const opener = container?.querySelector<HTMLButtonElement>(".new-task-button");
+    if (opener) {
+      flushSync(() => {
+        opener.click();
+      });
+    }
+    input = container?.querySelector<HTMLInputElement>("#task-title");
+  }
   if (!input) {
     throw new Error("Campo de título ausente.");
   }
@@ -268,8 +338,8 @@ describe("Board conectado à API", () => {
     });
     await flush();
 
-    expect(submit?.disabled).toBe(false);
-    expect(createInput().value).toBe("");
+    expect(container?.querySelector(".create-task-dialog")).toBeNull();
+    expect(container?.querySelector("#task-title")).toBeNull();
     expect(container?.querySelector('[data-column="backlog"] .task-title')?.textContent).toBe(
       "Revisar orçamento",
     );
@@ -537,7 +607,7 @@ describe("Board conectado à API", () => {
     expect(container?.querySelectorAll(".task-card")).toHaveLength(1);
   });
 
-  it("retorno à aba atualiza em silêncio sem esqueleto, sem perder foco, rascunho ou menu aberto", async () => {
+  it("retorno à aba atualiza em silêncio sem esqueleto, sem perder foco ou rascunho no diálogo aberto", async () => {
     const remote: Task = { id: "t2", title: "Tarefa de outro aparelho", column: "today" };
     const refreshGate = deferred<Response>();
     let listCalls = 0;
@@ -554,12 +624,6 @@ describe("Board conectado à API", () => {
     await renderBoard();
     await flush();
     expect(container?.querySelector('[data-board-phase="ready"]')).not.toBeNull();
-
-    const card = container?.querySelector<HTMLElement>('[data-task-id="t1"]');
-    await act(async () => {
-      buttonByText(card as HTMLElement, "Mover para")?.click();
-    });
-    expect(card?.querySelector('[role="menu"]')).not.toBeNull();
 
     await act(async () => {
       setInputValue(createInput(), "Rascunho em andamento");
@@ -578,7 +642,6 @@ describe("Board conectado à API", () => {
     );
     expect(createInput().value).toBe("Rascunho em andamento");
     expect(document.activeElement).toBe(createInput());
-    expect(card?.querySelector('[role="menu"]')).not.toBeNull();
 
     await act(async () => {
       refreshGate.resolve(jsonResponse({ tasks: [task, remote] }));
@@ -591,7 +654,7 @@ describe("Board conectado à API", () => {
     expect(container?.querySelector(".board-loading")).toBeNull();
     expect(createInput().value).toBe("Rascunho em andamento");
     expect(document.activeElement).toBe(createInput());
-    expect(card?.querySelector('[role="menu"]')).not.toBeNull();
+    expect(container?.querySelector(".create-task-dialog")).not.toBeNull();
   });
 
   it("retorno à aba com 503 mantém as tarefas visíveis e com 401 limpa e encerra a sessão", async () => {
@@ -1064,7 +1127,7 @@ describe("Board conectado à API", () => {
     expect(card?.querySelector(".task-description")?.textContent).toBe("Levar documentos");
     expect(card?.querySelector(".task-priority")?.textContent).toBe("Alta");
     expect(card?.querySelector(".task-label")?.textContent).toBe("#Casa");
-    expect(createInput().value).toBe("");
+    expect(container?.querySelector(".create-task-dialog")).toBeNull();
     expect(container?.querySelector("#create-task-description")).toBeNull();
   });
 
@@ -1605,7 +1668,9 @@ describe("Board conectado à API", () => {
       "#Pessoal",
       "#Trabalho",
     ]);
-    expect(container?.querySelector(".board-filters")?.textContent).not.toContain("Limpar filtros");
+    const clearButton = container?.querySelector<HTMLButtonElement>(".filter-clear");
+    expect(clearButton?.textContent).toBe("Limpar filtros");
+    expect(clearButton?.disabled).toBe(true);
     expect(container?.querySelector(".board-filter-banner")).toBeNull();
     expect(container?.querySelector(".today-filter-help")).toBeNull();
     expect(counter()).toBe("3/3");
@@ -1636,15 +1701,12 @@ describe("Board conectado à API", () => {
     expect(container?.querySelector(".board-filter-banner")?.textContent).toBe(
       "Filtro ativo: mostrando 3 de 6 tarefas. O contador de Hoje (3/3) continua exibindo o total real salvo na conta (não apenas os cards filtrados).",
     );
-    expect(container?.querySelector(".filter-status")?.textContent).toBe(
-      "Filtro ativo · 1 critério",
-    );
+    expect(clearButton?.disabled).toBe(false);
+    expect(container?.querySelector(".filter-status")).toBeNull();
 
     await changePriority("high");
     expect(cardTitles()).toEqual(["Orçamento da casa", "Revisar orçamento mensal"]);
-    expect(container?.querySelector(".filter-status")?.textContent).toBe(
-      "Filtro ativo · 2 critérios",
-    );
+    expect(container?.querySelector(".filter-status")).toBeNull();
     expect(container?.querySelector(".board-filter-banner")?.textContent).toContain(
       "mostrando 2 de 6 tarefas",
     );
@@ -1652,9 +1714,7 @@ describe("Board conectado à API", () => {
     await changeLabel("Casa");
     expect(cardTitles()).toEqual(["Revisar orçamento mensal"]);
     expect(counter()).toBe("3/3");
-    expect(container?.querySelector(".filter-status")?.textContent).toBe(
-      "Filtro ativo · 3 critérios",
-    );
+    expect(container?.querySelector(".filter-status")).toBeNull();
     expect(container?.querySelector(".board-filter-banner")?.textContent).toContain(
       "mostrando 1 de 6 tarefas",
     );
@@ -1676,12 +1736,10 @@ describe("Board conectado à API", () => {
     expect(container?.querySelector(".filter-empty-help")?.textContent).toBe(
       "Tente outro termo de busca ou limpe os filtros para ver todo o quadro novamente.",
     );
-    expect(
-      [...(container?.querySelectorAll(".filter-empty button") ?? [])].map(
-        (button) => button.textContent,
-      ),
-    ).toEqual(["Limpar filtros"]);
-    expect([...(container?.querySelectorAll(".board-filters button") ?? [])]).toHaveLength(0);
+    expect(container?.querySelectorAll(".filter-empty button")).toHaveLength(0);
+    const filterButtons = [...(container?.querySelectorAll(".board-filters button") ?? [])];
+    expect(filterButtons.map((button) => button.textContent)).toEqual(["Limpar filtros"]);
+    expect((filterButtons[0] as HTMLButtonElement | undefined)?.disabled).toBe(false);
     expect(counter()).toBe("3/3");
     expect(container?.querySelector(".today-filter-help")?.textContent).toBe(
       "Mostrando 0 de 3 tarefas salvas em Hoje (filtro ativo).",
@@ -1703,7 +1761,12 @@ describe("Board conectado à API", () => {
     expect(container?.querySelector(".board-filter-banner")).toBeNull();
     expect(container?.querySelector(".filter-empty")).toBeNull();
     expect(container?.querySelector(".today-filter-help")).toBeNull();
-    expect(container?.querySelector(".board-filters")?.textContent).not.toContain("Limpar filtros");
+    expect(container?.querySelector(".board-filters .filter-clear")?.textContent).toBe(
+      "Limpar filtros",
+    );
+    expect(
+      container?.querySelector<HTMLButtonElement>(".board-filters .filter-clear")?.disabled,
+    ).toBe(true);
     expect(cardTitles()).toHaveLength(6);
     expect(counter()).toBe("3/3");
 
@@ -1953,6 +2016,49 @@ describe("Board conectado à API", () => {
     expect(container?.querySelector(".empty-banner")).not.toBeNull();
     expect(container?.querySelector('[data-column="backlog"] .column-empty')?.textContent).toBe(
       "Nenhuma tarefa em Backlog",
+    );
+  });
+
+  it("diálogo de criação abre por + Nova tarefa, foca o título, fecha em Cancelar devolvendo foco e preserva rascunho", async () => {
+    mockFetch((url) => {
+      if (url === "/api/tasks") {
+        return jsonResponse({ tasks: [] });
+      }
+      throw new Error(`URL inesperada: ${url}`);
+    });
+    await renderBoard();
+    await flush();
+    expect(container?.querySelector("#task-title")).toBeNull();
+    const trigger = container?.querySelector<HTMLButtonElement>(".new-task-button");
+    expect(trigger?.textContent).toBe("+ Nova tarefa");
+    trigger?.focus();
+    await act(async () => {
+      trigger?.click();
+    });
+    expect(container?.querySelector("dialog.create-task-dialog")).not.toBeNull();
+    expect(container?.querySelector("dialog.create-task-dialog h2")?.textContent).toBe(
+      "Nova tarefa",
+    );
+    expect(document.activeElement?.id).toBe("task-title");
+    await act(async () => {
+      setInputValue(createInput(), "Rascunho preservado");
+    });
+    await act(async () => {
+      buttonByText(
+        container?.querySelector("dialog.create-task-dialog") as HTMLElement,
+        "Cancelar",
+      )?.click();
+    });
+    await flush();
+    expect(container?.querySelector("dialog.create-task-dialog")).toBeNull();
+    expect(document.activeElement).toBe(trigger);
+    trigger?.focus();
+    await act(async () => {
+      trigger?.click();
+    });
+    expect(createInput().value).toBe("Rascunho preservado");
+    expect(container?.querySelector(".task-form")?.textContent).not.toContain(
+      "A nova tarefa entra em Backlog",
     );
   });
 });

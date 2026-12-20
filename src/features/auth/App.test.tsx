@@ -177,8 +177,13 @@ describe("App — sessão e telas de acesso", () => {
     );
     expect(container?.querySelector(".account-name")?.textContent).toBe("Ana Souza");
     expect(container?.querySelector(".account-email")?.textContent).toBe("ana@exemplo.com");
-    expect(container?.querySelector(".brand-subtitle")?.textContent).toContain(
-      "sincronizado em qualquer aparelho",
+    expect(container?.querySelector(".brand h1")?.textContent).toBe("Kanban Foco");
+    expect(container?.querySelector(".brand-subtitle")).toBeNull();
+    expect(container?.querySelector(".new-task-button")?.textContent).toBe("+ Nova tarefa");
+    expect(container?.querySelector(".account-name")?.textContent).toBe("Ana Souza");
+    expect(container?.querySelector(".account-email")?.textContent).toBe("ana@exemplo.com");
+    expect(container?.querySelector(".account-trigger")?.getAttribute("aria-label")).toBe(
+      "Conta de Ana Souza (ana@exemplo.com)",
     );
     expect(buttonByText(container as HTMLElement, "Sair")).toBeDefined();
     expect(container?.querySelector("#auth-title")).toBeNull();
@@ -988,5 +993,54 @@ describe("App — tema claro/escuro por conta", () => {
     expect(document.documentElement.style.colorScheme).toBe("light");
     expect(container?.querySelector(".theme-error")).toBeNull();
     expect(container?.querySelector(".account-name")).toBeNull();
+  });
+});
+
+describe("App — cabeçalho compacto e identidade expansível", () => {
+  it("abre a identidade em popover acessível e fecha com Esc devolvendo o foco", async () => {
+    mockFetch((url) => {
+      if (url === "/api/auth/session") {
+        return jsonResponse({ user });
+      }
+      if (url === "/api/tasks") {
+        return jsonResponse({ tasks: [] });
+      }
+      throw new Error(`URL inesperada: ${url}`);
+    });
+
+    await renderApp();
+    await flush();
+
+    expect(container?.querySelector(".brand h1")?.textContent).toBe("Kanban Foco");
+    expect(container?.querySelector(".brand-subtitle")).toBeNull();
+    expect(container?.querySelector(".new-task-button")?.textContent).toBe("+ Nova tarefa");
+    const trigger = container?.querySelector<HTMLButtonElement>(".account-trigger");
+    const popover = container?.querySelector<HTMLElement>(".account-popover");
+    expect(trigger?.getAttribute("aria-label")).toBe("Conta de Ana Souza (ana@exemplo.com)");
+    expect(trigger?.getAttribute("aria-expanded")).toBe("false");
+    expect(popover?.hidden).toBe(true);
+    expect(popover?.querySelector(".account-name")?.textContent).toBe("Ana Souza");
+    expect(popover?.querySelector(".account-email")?.textContent).toBe("ana@exemplo.com");
+
+    await act(async () => {
+      trigger?.click();
+    });
+    expect(trigger?.getAttribute("aria-expanded")).toBe("true");
+    expect(popover?.hidden).toBe(false);
+
+    await act(async () => {
+      document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    });
+    expect(trigger?.getAttribute("aria-expanded")).toBe("false");
+    expect(popover?.hidden).toBe(true);
+    expect(document.activeElement).toBe(trigger);
+
+    await act(async () => {
+      trigger?.click();
+    });
+    await act(async () => {
+      document.body.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true }));
+    });
+    expect(popover?.hidden).toBe(true);
   });
 });

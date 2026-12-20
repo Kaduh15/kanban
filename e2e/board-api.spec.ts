@@ -1,17 +1,18 @@
-import { expect, type BrowserContext, type Page, test } from "@playwright/test";
+import { type BrowserContext, expect, type Page, test } from "@playwright/test";
 import {
   accountTasks,
   createGate,
   createMockAuthState,
   installMockAuthApi,
+  type MockAccount,
+  type MockAuthApi,
+  type MockTask,
   mockAccount,
   mockTask,
   seedSessionCookie,
   setAccountTasks,
-  type MockAccount,
-  type MockAuthApi,
-  type MockTask,
 } from "./helpers/mockAuthApi";
+import { ensureCreateDialog } from "./helpers/ui";
 
 const PASSWORD = "uma senha bem longa";
 const READY_STATE = '[data-board-phase="ready"]';
@@ -52,7 +53,7 @@ test("carregamento do quadro mostra cabeçalho, esqueleto nas quatro colunas e t
     "Nenhuma tarefa aparece até a leitura terminar; a sessão não é perdida.",
   );
   await expect(page.locator(".skeleton-column")).toHaveCount(4);
-  await expect(page.locator(".task-form")).toHaveCount(0);
+  await expect(page.locator(".new-task-button")).toHaveCount(0);
   await expect(page.locator(".task-card")).toHaveCount(0);
 
   gate.open();
@@ -105,7 +106,9 @@ test("retorno à aba com erro de gravação preserva banner, rascunho e operatio
   });
 
   const input = page.getByLabel("Título da tarefa");
+  await ensureCreateDialog(page);
   await input.fill("Tarefa resiliente");
+  await ensureCreateDialog(page);
   await page.getByRole("button", { name: "Criar tarefa" }).click();
 
   const alert = page.getByRole("alert");
@@ -173,6 +176,7 @@ test("retorno à aba atualiza em silêncio sem esqueleto e preserva foco e rascu
     "Tarefa local da conta",
   );
   const input = page.getByLabel("Título da tarefa");
+  await ensureCreateDialog(page);
   await input.fill("Rascunho em andamento");
   await input.focus();
   await expect(input).toBeFocused();
@@ -306,8 +310,9 @@ test("401 ao salvar limpa o quadro e volta para Entrar com aviso neutro", async 
   ]);
   await expect(page.locator(".task-card")).toHaveCount(1);
 
-  state.sessions.clear();
+  await ensureCreateDialog(page);
   await page.getByLabel("Título da tarefa").fill("Não deve aparecer");
+  state.sessions.clear();
   await page.getByRole("button", { name: "Criar tarefa" }).click();
 
   await expect(page.getByRole("heading", { level: 2, name: "Entrar" })).toBeVisible();
@@ -387,7 +392,9 @@ test("falha após confirmação no criar mantém título, reutiliza operationId 
   });
 
   const input = page.getByLabel("Título da tarefa");
+  await ensureCreateDialog(page);
   await input.fill("Tarefa resiliente");
+  await ensureCreateDialog(page);
   await page.getByRole("button", { name: "Criar tarefa" }).click();
 
   const alert = page.getByRole("alert");

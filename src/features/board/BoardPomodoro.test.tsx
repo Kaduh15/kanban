@@ -1,4 +1,5 @@
 import { act } from "react";
+import { flushSync } from "react-dom";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { PomodoroAction, PomodoroTimer } from "../../api/pomodoro";
@@ -327,10 +328,42 @@ function cardByTitle(title: string): HTMLElement {
   return card;
 }
 
-function buttonByText(scope: ParentNode, text: string): HTMLButtonElement | undefined {
+const MENU_LABELS = new Set([
+  "Editar",
+  "Excluir",
+  "Zerar",
+  "Iniciar pausa curta",
+  "Iniciar novo foco",
+  "Iniciar foco",
+]);
+
+function findButtonByText(scope: ParentNode, text: string): HTMLButtonElement | undefined {
   return [...scope.querySelectorAll("button")].find(
     (button) => button.textContent?.trim() === text,
   );
+}
+
+function buttonByText(scope: ParentNode, text: string): HTMLButtonElement | undefined {
+  if (text === "Mover para") {
+    const trigger = scope.querySelector<HTMLButtonElement>('button[aria-label="Mover para"]');
+    if (trigger) {
+      return trigger;
+    }
+  }
+  const direct = findButtonByText(scope, text);
+  if (direct) {
+    return direct;
+  }
+  if (MENU_LABELS.has(text)) {
+    const more = (scope as ParentNode).querySelector<HTMLButtonElement>(".card-more");
+    if (more) {
+      flushSync(() => {
+        more.click();
+      });
+      return findButtonByText(scope, text);
+    }
+  }
+  return undefined;
 }
 
 function clickButton(scope: ParentNode, text: string) {
@@ -355,12 +388,12 @@ const twoTasks: readonly Task[] = [
 ];
 
 describe("Pomodoro no quadro", () => {
-  it("mostra Foco 25:00, 0 ciclos e Iniciar com som inicialmente silenciado", async () => {
+  it("mostra Parado 25:00, 0 ciclos e Iniciar com som inicialmente silenciado", async () => {
     const harness = createHarness(twoTasks);
     await renderBoard();
 
     const card = cardByTitle("Tarefa A");
-    expect(card.querySelector(".timer-mode")?.textContent).toBe("Foco");
+    expect(card.querySelector(".timer-mode")?.textContent).toBe("Parado");
     expect(card.querySelector(".timer-display")?.textContent).toBe("25:00");
     expect(card.querySelector(".focus-cycles")?.textContent).toBe("0 ciclos");
     expect(buttonByText(card, "Iniciar")).toBeDefined();
@@ -484,7 +517,7 @@ describe("Pomodoro no quadro", () => {
     await flush();
     expect(cardA.querySelector(".timer-display")?.textContent).toBe("00:45");
 
-    clickButton(cardB, "Iniciar");
+    clickButton(cardB, "Iniciar foco");
     await flush();
     const notice = container?.querySelector(".pomodoro-notice");
     expect(notice?.textContent).toContain(
@@ -889,3 +922,39 @@ function stateSetOverdue(harness: Harness, taskId: string) {
     endsAt: new Date(Date.now() - 5).toISOString(),
   });
 }
+
+describe("Pomodoro — pílula compacta na barra de filtros", () => {
+  it("exibe pílula ligada ao timer ativo e pausa/retoma o mesmo timer", async () => {
+    const harness = createHarness(twoTasks);
+    await renderBoard();
+    const cardA = cardByTitle("Tarefa A");
+    expect(cardByTitle("Tarefa B").querySelector(".task-timer")).toBeNull();
+    expect(container?.querySelector(".board-timer-pill")).toBeNull();
+
+    clickButton(cardA, "Iniciar");
+    await flush();
+    const pill = container?.querySelector(".board-timer-pill");
+    expect(pill).not.toBeNull();
+    expect(pill?.textContent).toContain("Foco ativo");
+    expect(pill?.querySelector(".timer-display")?.textContent).toBe("25:00");
+    expect(pill?.classList.contains("pomodoro-hidden-bar")).toBe(false);
+    expect(buttonByText(pill as HTMLElement, "Pausar")).toBeDefined();
+    expect(buttonByText(pill as HTMLElement, "Zerar")).toBeUndefined();
+    expect(cardA.querySelector(".task-timer")?.getAttribute("data-timer-state")).toBe("running");
+    expect(cardA.classList.contains("task-card-timer-active")).toBe(true);
+
+    clickButton(pill as HTMLElement, "Pausar");
+    await flush();
+    expect(harness.state.postCalls.at(-1)).toMatchObject({ action: "pause", taskId: "a" });
+    expect(cardA.querySelector(".task-timer")?.getAttribute("data-timer-state")).toBe("paused");
+    expect(container?.querySelector(".board-timer-pill")?.textContent).toContain("Foco pausado");
+    expect(
+      buttonByText(container?.querySelector(".board-timer-pill") as HTMLElement, "Retomar"),
+    ).toBeDefined();
+
+    clickButton(container?.querySelector(".board-timer-pill") as HTMLElement, "Retomar");
+    await flush();
+    expect(harness.state.postCalls.at(-1)).toMatchObject({ action: "resume", taskId: "a" });
+    expect(cardA.querySelector(".task-timer")?.getAttribute("data-timer-state")).toBe("running");
+  });
+});

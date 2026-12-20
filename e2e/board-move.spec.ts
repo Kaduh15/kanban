@@ -10,6 +10,7 @@ import {
   seedSessionCookie,
   setAccountTasks,
 } from "./helpers/mockAuthApi";
+import { ensureCreateDialog } from "./helpers/ui";
 
 const READY_STATE = '[data-board-phase="ready"]';
 
@@ -185,7 +186,7 @@ test("arraste nativo pelo marcador move, soltar na mesma coluna não chama a API
   const { api } = await openBoard(page, context, [first]);
 
   const firstCard = cardByTitle(page, "Primeira tarefa");
-  await firstCard.locator(".drag-handle").dragTo(page.locator(`section[data-column="today"]`));
+  await firstCard.locator(".task-card-main").dragTo(page.locator(`section[data-column="today"]`));
 
   await expect(page.locator(`section[data-column="today"] .task-title`)).toHaveText(
     "Primeira tarefa",
@@ -202,7 +203,9 @@ test("arraste nativo pelo marcador move, soltar na mesma coluna não chama a API
   await expect(page.locator(`section[data-column="today"] .task-card`)).toBeFocused();
 
   const input = page.getByLabel("Título da tarefa");
+  await ensureCreateDialog(page);
   await input.fill("Segunda tarefa");
+  await ensureCreateDialog(page);
   await page.getByRole("button", { name: "Criar tarefa" }).click();
   await expect(cardByTitle(page, "Segunda tarefa")).toHaveCount(1);
 
@@ -214,7 +217,7 @@ test("arraste nativo pelo marcador move, soltar na mesma coluna não chama a API
   ).length;
 
   await cardByTitle(page, "Segunda tarefa")
-    .locator(".drag-handle")
+    .locator(".task-card-main")
     .dragTo(page.locator(`section[data-column="backlog"]`));
 
   await expect(page.locator(`section[data-column="backlog"] .task-title`)).toHaveText(
@@ -227,7 +230,7 @@ test("arraste nativo pelo marcador move, soltar na mesma coluna não chama a API
   );
 
   await cardByTitle(page, "Segunda tarefa")
-    .locator(".drag-handle")
+    .locator(".task-card-main")
     .dragTo(page.locator(`section[data-column="today"]`));
 
   await expect(page.locator(`section[data-column="today"] .task-card`)).toHaveCount(2);

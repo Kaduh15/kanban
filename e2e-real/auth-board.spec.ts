@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { expect, type Page, test } from "@playwright/test";
 import { Client } from "pg";
+import { clickCardMenuAction, ensureCreateDialog } from "../e2e/helpers/ui";
 
 const PASSWORD = "uma senha bem longa";
 const READY_STATE = '[data-board-phase="ready"]';
@@ -145,7 +146,7 @@ async function dragCardToColumn(page: Page, title: string, column: "today" | "ba
     const card = [...document.querySelectorAll(".task-card")].find(
       (item) => item.querySelector(".task-title")?.textContent === cardTitle,
     );
-    const handle = card?.querySelector(".drag-handle");
+    const handle = card?.querySelector(".task-card-main");
     if (!handle) {
       return;
     }
@@ -153,7 +154,7 @@ async function dragCardToColumn(page: Page, title: string, column: "today" | "ba
     const centerY = rect.top + window.scrollY + rect.height / 2;
     window.scrollTo(0, Math.max(0, centerY - 600));
   }, title);
-  const source = await cardByTitle(page, title).locator(".drag-handle").boundingBox();
+  const source = await cardByTitle(page, title).locator(".task-card-main").boundingBox();
   const target = await page.locator(`section[data-column="${column}"]`).boundingBox();
   if (!source || !target) {
     throw new Error(
@@ -172,7 +173,9 @@ async function dragCardToColumn(page: Page, title: string, column: "today" | "ba
 }
 
 async function createTaskThroughUi(page: Page, title: string) {
+  await ensureCreateDialog(page);
   await page.getByLabel("Título da tarefa").fill(title);
+  await ensureCreateDialog(page);
   await page.getByRole("button", { name: "Criar tarefa" }).click();
   await expect(page.getByRole("status").filter({ hasText: CREATED_FEEDBACK })).toBeVisible();
   await expect(page.locator(".task-card").filter({ hasText: title })).toHaveCount(1);
@@ -760,11 +763,13 @@ test("cards completos reais: criar com opcionais e sugestão, editar legado, Esc
   await expect(legacyCard.locator(".task-priority")).toHaveCount(0);
   await expect(legacyCard.locator(".task-label")).toHaveCount(0);
 
+  await ensureCreateDialog(page);
   await page.getByRole("button", { name: "+ Mais detalhes" }).click();
   await page.getByLabel("Título da tarefa").fill("Nova completa real");
   await page.getByLabel("Descrição curta (opcional)").fill("Descrição persistida no PostgreSQL");
   await page.getByRole("button", { name: "Alta" }).click();
   await page.getByLabel("Etiqueta (até 1, opcional · texto livre)").fill("Casa");
+  await ensureCreateDialog(page);
   await page.getByRole("button", { name: "Criar tarefa" }).click();
   await expect(
     page.getByRole("status").filter({ hasText: "Tarefa criada e sincronizada com sua conta." }),
@@ -788,7 +793,7 @@ test("cards completos reais: criar com opcionais e sugestão, editar legado, Esc
   await expect(todayCounter).toHaveText("3/3");
 
   const legacyAfterReload = cardByTitle(page, "Legado só título");
-  await legacyAfterReload.getByRole("button", { name: "Editar" }).click();
+  await clickCardMenuAction(legacyAfterReload, "Editar");
   let dialog = page.getByRole("dialog");
   await expect(dialog.getByRole("heading", { name: "Editar tarefa" })).toBeVisible();
   await expect(dialog.getByLabel("Título *")).toHaveValue("Legado só título");
@@ -798,9 +803,9 @@ test("cards completos reais: criar com opcionais e sugestão, editar legado, Esc
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(legacyAfterReload.locator(".task-title")).toHaveText("Legado só título");
-  await expect(legacyAfterReload.getByRole("button", { name: "Editar" })).toBeFocused();
+  await expect(legacyAfterReload.getByRole("button", { name: "Mais ações" })).toBeFocused();
 
-  await legacyAfterReload.getByRole("button", { name: "Editar" }).click();
+  await clickCardMenuAction(legacyAfterReload, "Editar");
   dialog = page.getByRole("dialog");
   await dialog.getByLabel("Título *").fill("Legado editado");
   await dialog.getByLabel("Descrição curta (opcional)").fill("Editado no real");
@@ -820,7 +825,7 @@ test("cards completos reais: criar com opcionais e sugestão, editar legado, Esc
   ]);
 
   const todayCard = cardByTitle(page, "Hoje 1");
-  await todayCard.getByRole("button", { name: "Excluir" }).click();
+  await clickCardMenuAction(todayCard, "Excluir");
   dialog = page.getByRole("dialog");
   await expect(dialog.getByRole("heading", { name: "Excluir esta tarefa?" })).toBeVisible();
   await expect(dialog).toContainText("Coluna atual: Hoje (3/3)");
@@ -829,7 +834,7 @@ test("cards completos reais: criar com opcionais e sugestão, editar legado, Esc
   await expect(todayCard).toHaveCount(1);
   await expect(todayCounter).toHaveText("3/3");
 
-  await todayCard.getByRole("button", { name: "Excluir" }).click();
+  await clickCardMenuAction(todayCard, "Excluir");
   dialog = page.getByRole("dialog");
   await dialog.getByRole("button", { name: "Confirmar exclusão" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
@@ -872,7 +877,7 @@ test("cards completos reais: criar com opcionais e sugestão, editar legado, Esc
 
   await page.setViewportSize({ width: 390, height: 844 });
   const mobileCard = cardByTitle(page, "Nova completa real");
-  await mobileCard.getByRole("button", { name: "Editar" }).click();
+  await clickCardMenuAction(mobileCard, "Editar");
   dialog = page.getByRole("dialog");
   await expect(dialog).toBeVisible();
   await expect(dialog.getByRole("button", { name: "Salvar tarefa" })).toBeVisible();
@@ -938,7 +943,7 @@ test("exclusão real em Hoje acima do limite: 5→4 e 4→3 seguem bloqueando, 3
 
   // 5 → 4: cancelar mantém; confirmar remove e novas entradas continuam bloqueadas.
   let card = cardByTitle(page, "Hoje 5");
-  await card.getByRole("button", { name: "Excluir" }).click();
+  await clickCardMenuAction(card, "Excluir");
   let dialog = page.getByRole("dialog");
   await expect(dialog).toContainText("Coluna atual: Hoje (5/3)");
   await expect(dialog).toContainText("cairá de 5/3 para 4/3");
@@ -952,7 +957,7 @@ test("exclusão real em Hoje acima do limite: 5→4 e 4→3 seguem bloqueando, 3
   await expect(counter).toHaveText("5/3");
   expect(deleteRequests).toBe(0);
 
-  await card.getByRole("button", { name: "Excluir" }).click();
+  await clickCardMenuAction(card, "Excluir");
   dialog = page.getByRole("dialog");
   await dialog.getByRole("button", { name: "Confirmar exclusão" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
@@ -972,7 +977,7 @@ test("exclusão real em Hoje acima do limite: 5→4 e 4→3 seguem bloqueando, 3
 
   // 4 → 3: Esc não envia; confirmar atinge o limite e ainda bloqueia.
   card = cardByTitle(page, "Hoje 4");
-  await card.getByRole("button", { name: "Excluir" }).click();
+  await clickCardMenuAction(card, "Excluir");
   dialog = page.getByRole("dialog");
   await expect(dialog).toContainText("Coluna atual: Hoje (4/3)");
   await expect(dialog).toContainText("cairá de 4/3 para 3/3");
@@ -986,7 +991,7 @@ test("exclusão real em Hoje acima do limite: 5→4 e 4→3 seguem bloqueando, 3
   await expect(counter).toHaveText("4/3");
   expect(deleteRequests).toBe(1);
 
-  await card.getByRole("button", { name: "Excluir" }).click();
+  await clickCardMenuAction(card, "Excluir");
   dialog = page.getByRole("dialog");
   await dialog.getByRole("button", { name: "Confirmar exclusão" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
@@ -1009,7 +1014,7 @@ test("exclusão real em Hoje acima do limite: 5→4 e 4→3 seguem bloqueando, 3
 
   // 3 → 2: cancelar mantém; confirmar libera a nova entrada.
   card = cardByTitle(page, "Hoje 3");
-  await card.getByRole("button", { name: "Excluir" }).click();
+  await clickCardMenuAction(card, "Excluir");
   dialog = page.getByRole("dialog");
   await expect(dialog).toContainText("Coluna atual: Hoje (3/3)");
   await expect(dialog).toContainText("cairá de 3/3 para 2/3");
@@ -1022,7 +1027,7 @@ test("exclusão real em Hoje acima do limite: 5→4 e 4→3 seguem bloqueando, 3
   await expect(counter).toHaveText("3/3");
   expect(deleteRequests).toBe(2);
 
-  await card.getByRole("button", { name: "Excluir" }).click();
+  await clickCardMenuAction(card, "Excluir");
   dialog = page.getByRole("dialog");
   await dialog.getByRole("button", { name: "Confirmar exclusão" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
@@ -1063,37 +1068,45 @@ test("busca e filtros reais: 1 visível de 3 em Hoje bloqueia quarta entrada, ed
     hasText: "Tarefa criada e sincronizada com sua conta.",
   });
 
+  await ensureCreateDialog(page);
   await page.getByRole("button", { name: "+ Mais detalhes" }).click();
   await page.getByLabel("Título da tarefa").fill("Revisar orçamento mensal");
   await page.getByLabel("Descrição curta (opcional)").fill("Conferir despesas fixas do mês");
   await page.getByRole("button", { name: "Alta" }).click();
   await page.getByLabel("Etiqueta (até 1, opcional · texto livre)").fill("Casa");
+  await ensureCreateDialog(page);
   await page.getByRole("button", { name: "Criar tarefa" }).click();
   await expect(created).toBeVisible();
 
+  await ensureCreateDialog(page);
   await page.getByRole("button", { name: "+ Mais detalhes" }).click();
   await page.getByLabel("Título da tarefa").fill("Responder e-mails da escola");
   await page.getByLabel("Descrição curta (opcional)").fill("Confirmar reunião de quinta");
   await page.getByRole("button", { name: "Baixa" }).click();
   await page.getByLabel("Etiqueta (até 1, opcional · texto livre)").fill("Família");
+  await ensureCreateDialog(page);
   await page.getByRole("button", { name: "Criar tarefa" }).click();
   await expect(created).toBeVisible();
 
   await createTaskThroughUi(page, "Fazer compras da semana");
 
+  await ensureCreateDialog(page);
   await page.getByRole("button", { name: "+ Mais detalhes" }).click();
   await page.getByLabel("Título da tarefa").fill("Orçamento da casa");
   await page.getByLabel("Descrição curta (opcional)").fill("Revisar contas do mês");
   await page.getByRole("button", { name: "Alta" }).click();
   await page.getByLabel("Etiqueta (até 1, opcional · texto livre)").fill("Casa");
+  await ensureCreateDialog(page);
   await page.getByRole("button", { name: "Criar tarefa" }).click();
   await expect(created).toBeVisible();
 
+  await ensureCreateDialog(page);
   await page.getByRole("button", { name: "+ Mais detalhes" }).click();
   await page.getByLabel("Título da tarefa").fill("Planejar viagem de férias");
   await page.getByLabel("Descrição curta (opcional)").fill("Listar datas e orçamento estimado");
   await page.getByRole("button", { name: "Média" }).click();
   await page.getByLabel("Etiqueta (até 1, opcional · texto livre)").fill("Pessoal");
+  await ensureCreateDialog(page);
   await page.getByRole("button", { name: "Criar tarefa" }).click();
   await expect(created).toBeVisible();
   await expect(page.locator(".task-card")).toHaveCount(5);
@@ -1168,7 +1181,7 @@ test("busca e filtros reais: 1 visível de 3 em Hoje bloqueia quarta entrada, ed
   await priority.selectOption("high");
   await label.selectOption("Casa");
   const todayCard = cardByTitle(page, "Revisar orçamento mensal");
-  await todayCard.getByRole("button", { name: "Editar" }).click();
+  await clickCardMenuAction(todayCard, "Editar");
   let dialog = page.getByRole("dialog");
   await dialog.getByLabel("Título *").fill("Revisar orçamento anual");
   await dialog.getByRole("button", { name: "Salvar tarefa" }).click();
@@ -1181,7 +1194,7 @@ test("busca e filtros reais: 1 visível de 3 em Hoje bloqueia quarta entrada, ed
   await expect(label).toHaveValue("Casa");
   await expect(visibleTitles).toHaveText(["Orçamento da casa", "Revisar orçamento anual"]);
 
-  await editedCard.getByRole("button", { name: "Excluir" }).click();
+  await clickCardMenuAction(editedCard, "Excluir");
   dialog = page.getByRole("dialog");
   await expect(dialog).toContainText("Coluna atual: Hoje (3/3)");
   await expect(dialog).toContainText("cairá de 3/3 para 2/3");
@@ -1357,7 +1370,7 @@ test("Pomodoro real em dois aparelhos: troca pausa anterior, recarga, filtro, mo
     );
     await expect(cardByTitle(pageB, "Foco A").locator(".focus-cycles")).toHaveText("1 ciclo");
 
-    await cardA().getByRole("button", { name: "Excluir", exact: true }).click();
+    await clickCardMenuAction(cardA(), "Excluir");
     const dialog = page.getByRole("dialog");
     await expect(dialog).toContainText(
       "O timer desta tarefa será encerrado com segurança e não poderá ser retomado.",
@@ -1456,7 +1469,7 @@ test("Pomodoro real: áudio bloqueado avisa sem quebrar o alerta visual e respos
     }
     await route.continue();
   });
-  await card().getByRole("button", { name: "Iniciar novo foco" }).click();
+  await clickCardMenuAction(card(), "Iniciar novo foco");
   await expect(card().locator(".task-timer")).toHaveAttribute("data-timer-state", "running");
   await expireTimerInDb(taskId);
   await refreshFromServer(page);

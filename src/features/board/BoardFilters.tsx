@@ -1,10 +1,11 @@
+import type { ReactNode } from "react";
 import { activeFilterCriteria, type TaskFilters } from "./filters";
 import { isPriority, normalizeLabelKey, PRIORITIES, PRIORITY_LABELS, type Priority } from "./model";
 
 interface BoardFiltersProps {
   filters: TaskFilters;
   labelSuggestions: readonly string[];
-  showClear: boolean;
+  timerSlot?: ReactNode;
   onQueryChange: (query: string) => void;
   onPriorityChange: (priority: Priority | null) => void;
   onLabelChange: (label: string | null) => void;
@@ -14,14 +15,13 @@ interface BoardFiltersProps {
 export function BoardFilters({
   filters,
   labelSuggestions,
-  showClear,
+  timerSlot,
   onQueryChange,
   onPriorityChange,
   onLabelChange,
   onClear,
 }: BoardFiltersProps) {
   const active = activeFilterCriteria(filters).length > 0;
-  const activeCount = activeFilterCriteria(filters).length;
   const trimmedLabel = filters.label === null ? "" : filters.label.trim();
   const activeLabelKey = trimmedLabel.length > 0 ? normalizeLabelKey(trimmedLabel) : null;
   const selectedLabel =
@@ -88,16 +88,15 @@ export function BoardFilters({
           ))}
         </select>
       </div>
-      {active && (
-        <span className="filter-status" aria-live="polite">
-          Filtro ativo · {activeCount} {activeCount === 1 ? "critério" : "critérios"}
-        </span>
-      )}
-      {active && showClear && (
-        <button type="button" className="secondary-button filter-clear" onClick={onClear}>
-          Limpar filtros
-        </button>
-      )}
+      <button
+        type="button"
+        className="secondary-button filter-clear"
+        disabled={!active}
+        onClick={onClear}
+      >
+        Limpar filtros
+      </button>
+      {timerSlot !== undefined && <div className="board-filter-timer">{timerSlot}</div>}
     </section>
   );
 }

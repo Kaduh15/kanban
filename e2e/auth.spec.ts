@@ -108,7 +108,7 @@ test("falha ao verificar a sessão mostra erro com Tentar novamente e recupera a
   await expect(page.locator(READY_STATE)).toBeVisible();
   await expect(page.locator(".board-column")).toHaveCount(4);
   await expect(page.locator(".task-card")).toHaveCount(0);
-  await expect(page.locator(".task-form")).toBeVisible();
+  await expect(page.locator(".new-task-button")).toBeVisible();
   expect(api.requests.filter((request) => request.path === "/api/auth/session")).toHaveLength(2);
 });
 
@@ -202,23 +202,31 @@ test("login bloqueia envio duplicado, anuncia sucesso, separa nome e e-mail e ma
   await expect(page.locator(READY_STATE)).toBeVisible();
   await expect(page.locator(".board-column")).toHaveCount(4);
   await expect(page.locator(".task-card")).toHaveCount(0);
-  await expect(page.locator(".task-form")).toBeVisible();
+  await expect(page.locator(".new-task-button")).toBeVisible();
   await expect(page.getByRole("heading", { level: 2, name: "Entrar" })).toHaveCount(0);
   await expect(page.locator(".account-name")).toHaveText("Ana Souza");
   await expect(page.locator(".account-email")).toHaveText("ana@exemplo.com");
   await expect(page.getByRole("button", { name: "Sair" })).toBeVisible();
-  await expect(page.locator(".brand-subtitle")).toHaveText(
-    "Seu quadro pessoal · sincronizado em qualquer aparelho",
-  );
-
-  const nameBox = await page.locator(".account-name").boundingBox();
-  const emailBox = await page.locator(".account-email").boundingBox();
+  await expect(page.locator(".brand h1")).toHaveText("Kanban Foco");
+  await expect(page.locator(".brand-subtitle")).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Conta de Ana Souza (ana@exemplo.com)" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Conta de Ana Souza (ana@exemplo.com)" }).click();
+  const accountPopover = page.locator(".account-popover");
+  await expect(accountPopover).toBeVisible();
+  await expect(accountPopover.locator(".account-name")).toHaveText("Ana Souza");
+  await expect(accountPopover.locator(".account-email")).toHaveText("ana@exemplo.com");
+  const nameBox = await accountPopover.locator(".account-name").boundingBox();
+  const emailBox = await accountPopover.locator(".account-email").boundingBox();
   expect(nameBox).not.toBeNull();
   expect(emailBox).not.toBeNull();
   if (nameBox && emailBox) {
-    expect(emailBox.y - (nameBox.y + nameBox.height)).toBeGreaterThanOrEqual(3);
+    expect(emailBox.y - (nameBox.y + nameBox.height)).toBeGreaterThanOrEqual(0);
     expect(Math.abs(emailBox.x - nameBox.x)).toBeLessThanOrEqual(1);
   }
+  await page.keyboard.press("Escape");
+  await expect(accountPopover).toBeHidden();
 
   const cookies = await context.cookies();
   const cookie = cookies.find((item) => item.name === "kanban_session");
@@ -231,7 +239,7 @@ test("login bloqueia envio duplicado, anuncia sucesso, separa nome e e-mail e ma
   await expect(page.locator(READY_STATE)).toBeVisible();
   await expect(page.locator(".board-column")).toHaveCount(4);
   await expect(page.locator(".task-card")).toHaveCount(0);
-  await expect(page.locator(".task-form")).toBeVisible();
+  await expect(page.locator(".new-task-button")).toBeVisible();
   await expect(page.locator("#auth-title")).toHaveCount(0);
   expect(api.requests.filter((request) => request.path === "/api/auth/session").length).toBe(2);
 
@@ -324,7 +332,7 @@ test("cadastro valida nome, e-mail e senha, cria a conta e abre o quadro vazio d
   await expect(page.locator(".board-column")).toHaveCount(4);
   await expect(page.locator(".column-count")).toHaveText(["0", "0/3", "0", "0"]);
   await expect(page.locator(".task-card")).toHaveCount(0);
-  await expect(page.locator(".task-form")).toBeVisible();
+  await expect(page.locator(".new-task-button")).toBeVisible();
   await expect(
     page.getByText("Seu quadro está vazio. Crie sua primeira tarefa acima para começar."),
   ).toBeVisible();

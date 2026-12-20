@@ -12,6 +12,7 @@ import {
   setAccountTasks,
   setMockTimerRemaining,
 } from "./helpers/mockAuthApi";
+import { clickCardMenuAction, openCardMenu } from "./helpers/ui";
 
 const READY_STATE = '[data-board-phase="ready"]';
 
@@ -46,11 +47,13 @@ test("timer no card: iniciar foco, pausar, retomar, zerar e retomar após reset 
   page,
   context,
 }) => {
-  const { state, account, api } = await openBoard(page, context, [mockTask("Revisar orçamento")]);
+  const { state, account, api } = await openBoard(page, context, [
+    mockTask("Revisar orçamento", "today"),
+  ]);
   const taskId = accountTasks(state, account)[0]?.id ?? "";
   const card = cardByTitle(page, "Revisar orçamento");
 
-  await expect(card.locator(".timer-mode")).toHaveText("Foco");
+  await expect(card.locator(".timer-mode")).toHaveText("Parado");
   await expect(card.locator(".timer-display")).toHaveText("25:00");
   await expect(card.locator(".focus-cycles")).toHaveText("0 ciclos");
   await expect(card.getByRole("button", { name: "Iniciar", exact: true })).toBeVisible();
@@ -59,7 +62,6 @@ test("timer no card: iniciar foco, pausar, retomar, zerar e retomar após reset 
   await card.getByRole("button", { name: "Iniciar", exact: true }).click();
   await expect(card.locator(".task-timer")).toHaveAttribute("data-timer-state", "running");
   await expect(card.getByRole("button", { name: "Pausar", exact: true })).toBeVisible();
-  await expect(card.getByRole("button", { name: "Zerar", exact: true })).toBeVisible();
   await expect
     .poll(() => accountPomodoro(state, account).timers.get(taskId)?.state)
     .toBe("running");
@@ -74,7 +76,7 @@ test("timer no card: iniciar foco, pausar, retomar, zerar e retomar após reset 
   await card.getByRole("button", { name: "Retomar", exact: true }).click();
   await expect(card.locator(".task-timer")).toHaveAttribute("data-timer-state", "running");
 
-  await card.getByRole("button", { name: "Zerar", exact: true }).click();
+  await clickCardMenuAction(card, "Zerar");
   await expect(card.locator(".task-timer")).toHaveAttribute("data-timer-state", "paused");
   await expect(card.locator(".timer-display")).toHaveText("25:00");
   await expect(card.getByRole("button", { name: "Iniciar", exact: true })).toBeVisible();
@@ -104,7 +106,7 @@ test("iniciar em outro card pausa o anterior, preserva o tempo e avisa qual tare
   await refreshFromServer(page);
   await expect(cardA.locator(".timer-display")).toHaveText("00:45");
 
-  await cardB.getByRole("button", { name: "Iniciar", exact: true }).click();
+  await clickCardMenuAction(cardB, "Iniciar foco");
   await expect(page.locator(".pomodoro-notice")).toContainText(
     "A tarefa “Tarefa A” foi pausada para manter um timer ativo por vez.",
   );
@@ -145,7 +147,10 @@ test("fim do foco mostra salvando, credita +1 uma vez, alerta visual e oferece p
   await expect(card.locator(".focus-cycles")).toHaveText("1 ciclo");
   await expect(card.locator(".timer-display")).toHaveText("00:00");
   await expect(card.getByRole("button", { name: "Iniciar pausa curta" })).toBeVisible();
-  await expect(card.getByRole("button", { name: "Iniciar novo foco" })).toBeVisible();
+  await openCardMenu(card);
+  await expect(card.getByRole("menuitem", { name: "Iniciar novo foco" })).toBeVisible();
+  await expect(card.getByRole("menuitem", { name: "Zerar" })).toBeVisible();
+  await page.keyboard.press("Escape");
   await expect.poll(() => accountTasks(state, account)[0]?.focusCycles).toBe(1);
   const completeCalls = api.requests.filter(
     (request) =>
@@ -316,7 +321,7 @@ test("mover preserva o timer no card e excluir com timer encerra o timer com seg
   const { state, account } = await openBoard(page, context, tasks);
   const taskId = tasks[1]?.id ?? "";
   const card = cardByTitle(page, "Tarefa B");
-  await card.getByRole("button", { name: "Iniciar", exact: true }).click();
+  await clickCardMenuAction(card, "Iniciar foco");
   await expect(card.locator(".task-timer")).toHaveAttribute("data-timer-state", "running");
 
   await card.getByRole("button", { name: "Mover para" }).click();
@@ -328,7 +333,7 @@ test("mover preserva o timer no card e excluir com timer encerra o timer com seg
   await expect(movedCard.locator(".task-timer")).toHaveAttribute("data-timer-state", "running");
   expect(accountPomodoro(state, account).timers.get(taskId)?.state).toBe("running");
 
-  await movedCard.getByRole("button", { name: "Excluir", exact: true }).click();
+  await clickCardMenuAction(movedCard, "Excluir");
   const dialog = page.locator("dialog");
   await expect(dialog).toContainText(
     "O timer desta tarefa será encerrado com segurança e não poderá ser retomado.",
@@ -383,8 +388,10 @@ test("recarga e troca de conta: timer persiste no servidor e preferência de som
   await expect(page.locator(READY_STATE)).toBeVisible();
   await expect(page.locator(".account-name")).toHaveText("Bruno Lima");
   const cardB = cardByTitle(page, "Tarefa B");
-  await expect(cardB.locator(".task-timer")).toHaveAttribute("data-timer-state", "idle");
-  await expect(cardB.locator(".timer-display")).toHaveText("25:00");
+  await expect(cardB.locator(".task-timer")).toHaveCount(0);
+  await openCardMenu(cardB);
+  await expect(cardB.getByRole("menuitem", { name: "Iniciar foco" })).toBeVisible();
+  await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: "Som suave: Silenciado" })).toBeVisible();
   expect(accountPomodoro(state, accountA).timers.size).toBe(1);
   expect(accountPomodoro(state, accountB).timers.size).toBe(0);
