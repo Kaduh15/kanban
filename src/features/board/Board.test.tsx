@@ -87,6 +87,12 @@ function buttonByText(scope: ParentNode, text: string): HTMLButtonElement | unde
   );
 }
 
+function menuItemByText(scope: ParentNode, text: string): HTMLButtonElement | undefined {
+  return [...scope.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')].find((item) =>
+    item.textContent?.includes(text),
+  );
+}
+
 function createInput(): HTMLInputElement {
   const input = container?.querySelector<HTMLInputElement>("#task-title");
   if (!input) {
@@ -684,5 +690,286 @@ describe("Board conectado à API", () => {
     expect(container?.querySelectorAll(".task-card")).toHaveLength(2);
     expect(container?.querySelector('[data-task-id="t1"]')).not.toBeNull();
     expect(container?.querySelector('[data-task-id="t2"]')).not.toBeNull();
+  });
+
+  it("mostra contador n/3, bloqueia entrada local por menu sem PATCH e libera ao sair de Hoje", async () => {
+    let tasks: Task[] = [
+      { id: "t1", title: "Hoje 1", column: "today" },
+      { id: "t2", title: "Hoje 2", column: "today" },
+      { id: "t3", title: "Hoje 3", column: "today" },
+      { id: "t4", title: "Origem", column: "backlog" },
+    ];
+    const fetchSpy = mockFetch((url, init) => {
+      if (url === "/api/tasks" && (init?.method ?? "GET") === "GET") {
+        return jsonResponse({ tasks });
+      }
+      if (url === "/api/tasks/t3" && init?.method === "PATCH") {
+        const moved: Task = { id: "t3", title: "Hoje 3", column: "done" };
+        tasks = [...tasks.filter((task) => task.id !== "t3"), moved];
+        return jsonResponse({ task: moved });
+      }
+      if (url === "/api/tasks/t4" && init?.method === "PATCH") {
+        const moved: Task = { id: "t4", title: "Origem", column: "today" };
+        tasks = [...tasks.filter((task) => task.id !== "t4"), moved];
+        return jsonResponse({ task: moved });
+      }
+      throw new Error(`URL inesperada: ${url}`);
+    });
+
+    await renderBoard();
+    await flush();
+
+    const counter = container?.querySelector<HTMLElement>('[data-column="today"] .today-counter');
+    expect(counter?.textContent).toBe("3/3");
+    expect(counter?.getAttribute("data-limit-state")).toBe("limit");
+    expect(container?.querySelector('[data-column="today"] .today-help')?.textContent).toBe(
+      "Limite atingido · libere espaço em Hoje",
+    );
+
+    const origin = container?.querySelector<HTMLElement>('[data-task-id="t4"]');
+    await act(async () => {
+      buttonByText(origin as HTMLElement, "Mover para")?.click();
+    });
+    const menu = origin?.querySelector('[role="menu"]');
+    const todayOption = menuItemByText(menu as HTMLElement, "Hoje");
+    expect(todayOption?.textContent).toContain("3/3 · bloqueado");
+    expect(menu?.textContent).toContain("Limite atingido: escolher Hoje mantém o card aqui.");
+    await act(async () => {
+      todayOption?.click();
+    });
+    await flush();
+
+    expect(fetchSpy.mock.calls.filter(([, init]) => init?.method === "PATCH")).toHaveLength(0);
+    expect(container?.querySelector(".board-alert-warning")?.textContent).toContain(
+      "Hoje já tem 3 tarefas (3/3). Para adicionar outra, mova ou conclua uma tarefa que já está em Hoje.",
+    );
+    expect(
+      container
+        ?.querySelector('[data-task-id="t4"]')
+        ?.closest("section")
+        ?.getAttribute("data-column"),
+    ).toBe("backlog");
+    expect(document.activeElement).toBe(container?.querySelector('[data-task-id="t4"]'));
+    expect(counter?.textContent).toBe("3/3");
+
+    const leaving = container?.querySelector<HTMLElement>('[data-task-id="t3"]');
+    await act(async () => {
+      buttonByText(leaving as HTMLElement, "Mover para")?.click();
+    });
+    await act(async () => {
+      menuItemByText(leaving?.querySelector('[role="menu"]') as HTMLElement, "Concluído")?.click();
+    });
+    await flush();
+    expect(counter?.textContent).toBe("2/3");
+    expect(counter?.getAttribute("data-limit-state")).toBe("neutral");
+    expect(container?.querySelector(".board-alert-warning")).toBeNull();
+
+    await act(async () => {
+      buttonByText(
+        container?.querySelector<HTMLElement>('[data-task-id="t4"]') as HTMLElement,
+        "Mover para",
+      )?.click();
+    });
+    const originAgain = container?.querySelector<HTMLElement>('[data-task-id="t4"]');
+    await act(async () => {
+      menuItemByText(originAgain?.querySelector('[role="menu"]') as HTMLElement, "Hoje")?.click();
+    });
+    await flush();
+    expect(counter?.textContent).toBe("3/3");
+    expect(
+      container
+        ?.querySelector('[data-task-id="t4"]')
+        ?.closest("section")
+        ?.getAttribute("data-column"),
+    ).toBe("today");
+  });
+
+  it("em 409 TODAY_LIMIT_REACHED descarta a tentativa, preserva origem e aviso e relê para 3/3 sem retry", async () => {
+    const tasks: Task[] = [
+      { id: "t1", title: "Hoje 1", column: "today" },
+      { id: "t2", title: "Hoje 2", column: "today" },
+      { id: "t4", title: "Disputada", column: "backlog" },
+    ];
+    let listCalls = 0;
+    const fetchSpy = mockFetch((url, init) => {
+      if (url === "/api/tasks" && (init?.method ?? "GET") === "GET") {
+        listCalls += 1;
+        if (listCalls >= 2) {
+          return jsonResponse({
+            tasks: [...tasks, { id: "t3", title: "Remota", column: "today" }],
+          });
+        }
+        return jsonResponse({ tasks });
+      }
+      if (url === "/api/tasks/t4" && init?.method === "PATCH") {
+        return jsonResponse(
+          {
+            error: {
+              code: "TODAY_LIMIT_REACHED",
+              message: "Hoje atingiu o limite de 3 tarefas.",
+            },
+          },
+          409,
+        );
+      }
+      throw new Error(`URL inesperada: ${url}`);
+    });
+
+    await renderBoard();
+    await flush();
+    const card = container?.querySelector<HTMLElement>('[data-task-id="t4"]');
+    await act(async () => {
+      buttonByText(card as HTMLElement, "Mover para")?.click();
+    });
+    await act(async () => {
+      menuItemByText(card?.querySelector('[role="menu"]') as HTMLElement, "Hoje")?.click();
+    });
+    await flush();
+
+    const patches = fetchSpy.mock.calls.filter(([, init]) => init?.method === "PATCH");
+    expect(patches).toHaveLength(1);
+    expect(listCalls).toBeGreaterThanOrEqual(2);
+    const notice = container?.querySelector<HTMLElement>(".board-limit-notice");
+    expect(notice?.getAttribute("role")).toBe("alert");
+    expect(notice?.textContent).toContain(
+      "Hoje já tem 3 tarefas (3/3). Para adicionar outra, mova ou conclua uma tarefa que já está em Hoje.",
+    );
+    expect(container?.querySelector(".board-alert-error")).toBeNull();
+    expect(buttonByText(container as HTMLElement, "Tentar novamente")).toBeUndefined();
+    expect(container?.querySelector(".today-counter")?.textContent).toBe("3/3");
+    const origin = container?.querySelector<HTMLElement>('[data-task-id="t4"]');
+    expect(origin?.closest("section")?.getAttribute("data-column")).toBe("backlog");
+    expect(document.activeElement).toBe(origin);
+
+    await rerenderBoard({ refreshToken: 1 });
+    await flush();
+    expect(container?.querySelector(".today-counter")?.textContent).toBe("3/3");
+    expect(container?.querySelector(".board-limit-notice")?.textContent).toContain(
+      "Hoje já tem 3 tarefas (3/3).",
+    );
+    expect(fetchSpy.mock.calls.filter(([, init]) => init?.method === "PATCH")).toHaveLength(1);
+    expect(container?.querySelector(".board-loading")).toBeNull();
+  });
+
+  it("no bloqueio local relê silenciosamente sem PATCH, mantém o aviso em 3/3 e libera quando o servidor volta a 2/3", async () => {
+    const baseTasks: Task[] = [
+      { id: "t1", title: "Hoje 1", column: "today" },
+      { id: "t2", title: "Hoje 2", column: "today" },
+      { id: "t3", title: "Hoje 3", column: "today" },
+      { id: "t4", title: "Origem", column: "backlog" },
+    ];
+    let listCalls = 0;
+    const fetchSpy = mockFetch((url, init) => {
+      if (url === "/api/tasks" && (init?.method ?? "GET") === "GET") {
+        listCalls += 1;
+        if (listCalls >= 3) {
+          return jsonResponse({
+            tasks: [
+              { id: "t1", title: "Hoje 1", column: "today" },
+              { id: "t2", title: "Hoje 2", column: "today" },
+              { id: "t3", title: "Hoje 3", column: "done" },
+              { id: "t4", title: "Origem", column: "backlog" },
+            ],
+          });
+        }
+        return jsonResponse({ tasks: baseTasks });
+      }
+      throw new Error(`URL inesperada: ${url}`);
+    });
+
+    await renderBoard();
+    await flush();
+    expect(listCalls).toBe(1);
+
+    const openAndBlock = async () => {
+      const card = container?.querySelector<HTMLElement>('[data-task-id="t4"]');
+      await act(async () => {
+        buttonByText(card as HTMLElement, "Mover para")?.click();
+      });
+      await act(async () => {
+        menuItemByText(card?.querySelector('[role="menu"]') as HTMLElement, "Hoje")?.click();
+      });
+      await flush();
+    };
+
+    await openAndBlock();
+    expect(listCalls).toBe(2);
+    expect(container?.querySelector(".board-loading")).toBeNull();
+    expect(container?.querySelector(".today-counter")?.textContent).toBe("3/3");
+    expect(container?.querySelector(".board-limit-notice")?.textContent).toContain(
+      "Hoje já tem 3 tarefas (3/3).",
+    );
+    expect(document.activeElement).toBe(container?.querySelector('[data-task-id="t4"]'));
+    expect(fetchSpy.mock.calls.filter(([, init]) => init?.method === "PATCH")).toHaveLength(0);
+
+    await openAndBlock();
+    expect(listCalls).toBe(3);
+    expect(container?.querySelector(".board-loading")).toBeNull();
+    expect(container?.querySelector(".today-counter")?.textContent).toBe("2/3");
+    expect(container?.querySelector(".today-counter")?.getAttribute("data-limit-state")).toBe(
+      "neutral",
+    );
+    expect(container?.querySelector(".board-limit-notice")).toBeNull();
+    expect(container?.querySelector('[data-column="today"] .today-help')).toBeNull();
+    expect(fetchSpy.mock.calls.filter(([, init]) => init?.method === "PATCH")).toHaveLength(0);
+
+    const card = container?.querySelector<HTMLElement>('[data-task-id="t4"]');
+    await act(async () => {
+      buttonByText(card as HTMLElement, "Mover para")?.click();
+    });
+    const option = menuItemByText(card?.querySelector('[role="menu"]') as HTMLElement, "Hoje");
+    expect(option?.textContent).not.toContain("bloqueado");
+  });
+
+  it("no bloqueio local, 503 mantém o quadro e o aviso, e 401 encerra a sessão", async () => {
+    const onSessionExpired = vi.fn();
+    const tasks: Task[] = [
+      { id: "t1", title: "Hoje 1", column: "today" },
+      { id: "t2", title: "Hoje 2", column: "today" },
+      { id: "t3", title: "Hoje 3", column: "today" },
+      { id: "t4", title: "Origem", column: "backlog" },
+    ];
+    let listCalls = 0;
+    mockFetch((url, init) => {
+      if (url === "/api/tasks" && (init?.method ?? "GET") === "GET") {
+        listCalls += 1;
+        if (listCalls === 1) {
+          return jsonResponse({ tasks });
+        }
+        if (listCalls === 2) {
+          return jsonResponse({ error: { code: "UNAVAILABLE", message: "Indisponível." } }, 503);
+        }
+        return jsonResponse({ error: { code: "SESSION_REQUIRED", message: "Entre." } }, 401);
+      }
+      throw new Error(`URL inesperada: ${url}`);
+    });
+
+    await renderBoard({ onSessionExpired });
+    await flush();
+
+    const triggerBlock = async () => {
+      const card = container?.querySelector<HTMLElement>('[data-task-id="t4"]');
+      await act(async () => {
+        buttonByText(card as HTMLElement, "Mover para")?.click();
+      });
+      await act(async () => {
+        menuItemByText(card?.querySelector('[role="menu"]') as HTMLElement, "Hoje")?.click();
+      });
+      await flush();
+    };
+
+    await triggerBlock();
+    expect(listCalls).toBe(2);
+    expect(container?.querySelector('[data-board-phase="ready"]')).not.toBeNull();
+    expect(container?.querySelector(".board-loading")).toBeNull();
+    expect(container?.querySelector(".today-counter")?.textContent).toBe("3/3");
+    expect(container?.querySelector(".board-limit-notice")).not.toBeNull();
+    expect(onSessionExpired).not.toHaveBeenCalled();
+
+    await triggerBlock();
+    expect(listCalls).toBe(3);
+    expect(onSessionExpired).toHaveBeenCalledTimes(1);
+    expect(container?.querySelector(".task-card")).toBeNull();
+    expect(container?.querySelector(".board-limit-notice")).toBeNull();
   });
 });

@@ -2,7 +2,7 @@ import { type DragEvent, type ReactNode, useCallback, useEffect, useRef, useStat
 import { createOperationId, createTask, getTasks, moveTask } from "../../api/tasks";
 import { Card, TASK_DRAG_TYPE } from "./Card";
 import { ImportOffer } from "./import/ImportOffer";
-import { boardError, COLUMNS, COLUMN_LABELS, move, type Column, type Task } from "./model";
+import { boardError, COLUMN_LABELS, COLUMNS, type Column, move, type Task } from "./model";
 import { TaskForm } from "./TaskForm";
 
 const EMPTY_COLUMN_MESSAGES: Readonly<Record<Column, string>> = {
@@ -17,6 +17,50 @@ const LOAD_ERROR = "Não foi possível carregar seu quadro. Verifique sua conex�
 const SAVE_ERROR =
   "Não foi possível salvar sua alteração no servidor. O quadro voltou ao último estado salvo. Tente novamente.";
 const EMPTY_MESSAGE = "Seu quadro está vazio. Crie sua primeira tarefa acima para começar.";
+const TODAY_LIMIT = 3;
+const TODAY_LIMIT_CODE = "TODAY_LIMIT_REACHED";
+const EMPTY_FOOTER =
+  "Sincronizado com sua conta · suas tarefas ficam disponíveis em qualquer aparelho conectado";
+
+type TodayLimitState = "neutral" | "limit" | "over";
+
+function todayLimitState(count: number): TodayLimitState {
+  if (count > TODAY_LIMIT) {
+    return "over";
+  }
+  return count === TODAY_LIMIT ? "limit" : "neutral";
+}
+
+function todayBlockWarning(count: number, mobile: boolean): string {
+  return mobile
+    ? `Hoje já tem ${count} tarefas. Para adicionar outra, mova ou conclua uma tarefa antes.`
+    : `Hoje já tem ${count} tarefas (${count}/3). Para adicionar outra, mova ou conclua uma tarefa que já está em Hoje.`;
+}
+
+function todayOverLimitWarning(count: number): string {
+  return `Hoje está com ${count}/3 tarefas (acima do limite de ${TODAY_LIMIT}). Nada foi movido ou apagado: todas continuam visíveis e só novas entradas estão bloqueadas.`;
+}
+
+function useMobileLayout(): boolean {
+  const [mobile, setMobile] = useState(() =>
+    typeof window !== "undefined" && typeof window.matchMedia === "function"
+      ? window.matchMedia("(max-width: 560px)").matches
+      : false,
+  );
+
+  useEffect(() => {
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+      return;
+    }
+    const query = window.matchMedia("(max-width: 560px)");
+    const update = () => setMobile(query.matches);
+    update();
+    query.addEventListener?.("change", update);
+    return () => query.removeEventListener?.("change", update);
+  }, []);
+
+  return mobile;
+}
 
 type Phase = "loading" | "ready" | "load-error";
 
@@ -60,6 +104,8 @@ export function Board({
   const [openMenuTaskId, setOpenMenuTaskId] = useState<string | null>(null);
   const [draggingTaskId, setDraggingTaskId] = useState<string | null>(null);
   const [cardFocusRequest, setCardFocusRequest] = useState<CardFocusRequest | null>(null);
+  const [limitNotice, setLimitNotice] = useState(false);
+  const mobileLayout = useMobileLayout();
 
   const mountedRef = useRef(true);
   const loadSeqRef = useRef(0);
@@ -83,6 +129,15 @@ export function Board({
     };
   }, []);
 
+  const todayCount = tasks.filter((task) => task.column === "today").length;
+  const todayState = todayLimitState(todayCount);
+
+  useEffect(() => {
+    if (todayCount < TODAY_LIMIT) {
+      setLimitNotice(false);
+    }
+  }, [todayCount]);
+
   const handleSessionExpired = useCallback(() => {
     onSessionExpiredRef.current?.();
   }, []);
@@ -96,6 +151,7 @@ export function Board({
     setPhase("loading");
     setMutationError(null);
     setSuccess(null);
+    setLimitNotice(false);
     setOpenMenuTaskId(null);
     setDraggingTaskId(null);
     handleSessionExpired();
@@ -203,6 +259,7 @@ export function Board({
       setSaving(true);
       setMutationError(null);
       setSuccess(null);
+      setLimitNotice(false);
       pendingMutationRef.current = intent;
       mutationAbortRef.current?.abort();
       const controller = new AbortController();
@@ -255,6 +312,20 @@ export function Board({
         expireSession();
         return;
       }
+      if (intent.kind === "move" && result.status === 409 && result.code === TODAY_LIMIT_CODE) {
+        pendingMutationRef.current = null;
+        setMutationError(null);
+        setSuccess(null);
+        setOpenMenuTaskId(null);
+        setDraggingTaskId(null);
+        setLimitNotice(true);
+        setCardFocusRequest((previous) => ({
+          id: intent.id,
+          nonce: (previous?.nonce ?? 0) + 1,
+        }));
+        void refreshAfterMutation();
+        return;
+      }
 
       setSuccess(null);
       setMutationError(SAVE_ERROR);
@@ -269,6 +340,7 @@ export function Board({
   );
 
   const handleOpenMenu = useCallback((id: string) => {
+    setLimitNotice(false);
     setOpenMenuTaskId(id);
   }, []);
 
@@ -277,6 +349,7 @@ export function Board({
   }, []);
 
   const handleDragStart = useCallback((id: string) => {
+    setLimitNotice(false);
     setOpenMenuTaskId(null);
     setDraggingTaskId(id);
   }, []);
@@ -287,6 +360,7 @@ export function Board({
 
   const handleTitleChange = (value: string) => {
     setTitle(value);
+    setLimitNotice(false);
     if (fieldError !== null) {
       setFieldError(null);
     }
@@ -299,6 +373,7 @@ export function Board({
     if (savingRef.current || phase !== "ready") {
       return;
     }
+    setLimitNotice(false);
     const trimmedTitle = title.trim();
     if (trimmedTitle.length === 0) {
       setSuccess(null);
@@ -326,10 +401,29 @@ export function Board({
     if (savingRef.current || phase !== "ready") {
       return;
     }
+    const current = tasks.find((task) => task.id === id);
+    if (
+      current !== undefined &&
+      current.column !== "today" &&
+      column === "today" &&
+      todayCount >= TODAY_LIMIT
+    ) {
+      pendingMutationRef.current = null;
+      setMutationError(null);
+      setSuccess(null);
+      setLimitNotice(true);
+      setCardFocusRequest((previous) => ({
+        id,
+        nonce: (previous?.nonce ?? 0) + 1,
+      }));
+      void loadTasks("refresh");
+      return;
+    }
     const result = move(tasks, id, column);
     if (!result.ok) {
       return;
     }
+    setLimitNotice(false);
 
     const pending = pendingMutationRef.current;
     if (pending?.kind === "move" && pending.id === id && pending.column === column) {
@@ -427,6 +521,18 @@ export function Board({
               onSubmit={handleSubmit}
             />
 
+            {limitNotice && (
+              <div className="board-alert board-alert-warning board-limit-notice" role="alert">
+                <p>{todayBlockWarning(Math.max(todayCount, TODAY_LIMIT), mobileLayout)}</p>
+              </div>
+            )}
+
+            {!limitNotice && todayCount > TODAY_LIMIT && (
+              <div className="board-alert board-alert-warning board-limit-banner" role="status">
+                <p>{todayOverLimitWarning(todayCount)}</p>
+              </div>
+            )}
+
             {mutationError !== null && (
               <div className="board-alert board-alert-error" role="alert">
                 <p>{mutationError}</p>
@@ -451,6 +557,8 @@ export function Board({
 
             <BoardColumns
               tasks={tasks}
+              todayCount={todayCount}
+              todayState={todayState}
               openMenuTaskId={openMenuTaskId}
               openMenuColumn={openMenuColumn}
               draggingTaskId={draggingTaskId}
@@ -466,8 +574,9 @@ export function Board({
             />
 
             <p className="board-footer">
-              Sincronizado com sua conta · suas tarefas ficam disponíveis em qualquer aparelho
-              conectado
+              {todayState === "over"
+                ? `Acima do limite (${todayCount}/3) · todas as tarefas seguem visíveis · nada é movido ou apagado · novas entradas bloqueadas até Hoje cair abaixo de 3.`
+                : EMPTY_FOOTER}
             </p>
 
             {userId !== undefined && (
@@ -505,6 +614,8 @@ function LoadingBoard() {
 
 interface BoardColumnsProps {
   tasks: readonly Task[];
+  todayCount: number;
+  todayState: TodayLimitState;
   openMenuTaskId: string | null;
   openMenuColumn: Column | null;
   draggingTaskId: string | null;
@@ -521,6 +632,8 @@ interface BoardColumnsProps {
 
 function BoardColumns({
   tasks,
+  todayCount,
+  todayState,
   openMenuTaskId,
   openMenuColumn,
   draggingTaskId,
@@ -541,12 +654,15 @@ function BoardColumns({
         const headingId = `column-${column}-heading`;
         const columnTasks = tasks.filter((task) => task.column === column);
         const isMenuSource = openMenuColumn === column;
+        const columnClass =
+          column === "today" && todayState !== "neutral" ? ` column-today-${todayState}` : "";
 
         return (
           <section
-            className={`board-column${isMenuSource ? " column-source" : ""}`}
+            className={`board-column${isMenuSource ? " column-source" : ""}${columnClass}`}
             data-column={column}
             data-menu-open={isMenuSource ? "true" : undefined}
+            data-limit-state={column === "today" ? todayState : undefined}
             key={column}
             aria-labelledby={headingId}
             aria-busy={busy || undefined}
@@ -555,8 +671,21 @@ function BoardColumns({
           >
             <header className="column-header">
               <h2 id={headingId}>{label}</h2>
-              <span className="column-count">{columnTasks.length}</span>
+              {column === "today" ? (
+                <span className="column-count today-counter" data-limit-state={todayState}>
+                  {todayCount}/3
+                </span>
+              ) : (
+                <span className="column-count">{columnTasks.length}</span>
+              )}
             </header>
+            {column === "today" && todayState !== "neutral" && (
+              <p className={`today-help today-help-${todayState}`}>
+                {todayState === "over"
+                  ? "Acima do limite · novas entradas bloqueadas"
+                  : "Limite atingido · libere espaço em Hoje"}
+              </p>
+            )}
             {columnTasks.length === 0 ? (
               <p className="column-empty">{EMPTY_COLUMN_MESSAGES[column]}</p>
             ) : (
@@ -565,6 +694,7 @@ function BoardColumns({
                   <Card
                     key={task.id}
                     task={task}
+                    todayCount={todayCount}
                     menuOpen={openMenuTaskId === task.id}
                     dragging={draggingTaskId === task.id}
                     busy={busy}
