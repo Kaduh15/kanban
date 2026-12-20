@@ -4,7 +4,6 @@ import {
   FIELD_PRIORITY_OPTIONS,
   type FieldFocusRequest,
   LABEL_MAX,
-  normalizeLabelKey,
   type Priority,
   type TaskFieldErrors,
 } from "./model";
@@ -58,13 +57,6 @@ export function OptionalFields({
       labelRef.current?.focus();
     }
   }, [focusRequest]);
-
-  const trimmed = label.trim();
-  const normalized = normalizeLabelKey(trimmed);
-  const filteredSuggestions =
-    normalized.length === 0
-      ? suggestions
-      : suggestions.filter((suggestion) => normalizeLabelKey(suggestion).includes(normalized));
 
   return (
     <div className="optional-fields">
@@ -155,9 +147,9 @@ export function OptionalFields({
         {suggestions.length > 0 && (
           <div id={suggestionsId} className="label-suggestions">
             <p className="label-suggestions-title">SUGESTÕES DAS ETIQUETAS JÁ USADAS NA CONTA:</p>
-            {filteredSuggestions.length > 0 ? (
+            {suggestions.length > 0 ? (
               <div className="label-suggestion-list">
-                {filteredSuggestions.map((suggestion) => (
+                {suggestions.map((suggestion) => (
                   <button
                     key={suggestion}
                     type="button"

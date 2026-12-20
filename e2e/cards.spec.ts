@@ -47,7 +47,8 @@ test("cria card completo com sugestão de etiqueta, exibe legado só com título
     priority: "high",
     label: "Casa",
   });
-  const { api, state, account } = await openBoard(page, context, [legacy, tagged]);
+  const other = mockTask("Relatório mensal", "done", undefined, { label: "Trabalho" });
+  const { api, state, account } = await openBoard(page, context, [legacy, tagged, other]);
 
   const legacyCard = cardByTitle(page, "Legado só título");
   await expect(legacyCard.locator(".task-title")).toHaveText("Legado só título");
@@ -61,6 +62,13 @@ test("cria card completo com sugestão de etiqueta, exibe legado só com título
   await expect(taggedCard.locator(".task-description")).toHaveText("Pagar luz e água");
   await expect(taggedCard.locator(".task-priority")).toHaveText("Alta");
   await expect(taggedCard.locator(".task-label")).toHaveText("#Casa");
+
+  await taggedCard.getByRole("button", { name: "Editar" }).click();
+  const editDialog = page.getByRole("dialog");
+  await expect(editDialog.getByRole("button", { name: "#Casa" })).toBeVisible();
+  await expect(editDialog.getByRole("button", { name: "#Trabalho" })).toBeVisible();
+  await editDialog.getByRole("button", { name: "Cancelar" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
 
   await page.getByRole("button", { name: "+ Mais detalhes" }).click();
   await expect(page.getByRole("button", { name: "− Menos detalhes" })).toHaveAttribute(
@@ -77,6 +85,7 @@ test("cria card completo com sugestão de etiqueta, exibe legado só com título
   await expect(page.getByText("SUGESTÕES DAS ETIQUETAS JÁ USADAS NA CONTA:")).toBeVisible();
   const suggestion = page.getByRole("button", { name: "#Casa" });
   await expect(suggestion).toBeVisible();
+  await expect(page.getByRole("button", { name: "#Trabalho" })).toBeVisible();
   await suggestion.click();
   await expect(labelInput).toHaveValue("Casa");
 
