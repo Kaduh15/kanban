@@ -1,0 +1,29 @@
+{
+  "overLimit": {
+    "counter": "5/3",
+    "state": "over",
+    "help": "Acima do limite · novas entradas bloqueadas",
+    "cards": 5,
+    "banner": "Hoje está com 5/3 tarefas (acima do limite de 3). Nada foi movido ou apagado: todas continuam visíveis e só novas entradas estão bloqueadas.",
+    "footer": "Acima do limite (5/3) · todas as tarefas seguem visíveis · nada é movido ou apagado · novas entradas bloqueadas até Hoje cair abaixo de 3."
+  },
+  "blocked": {
+    "counter": "3/3",
+    "help": "Limite atingido · libere espaço em Hoje",
+    "menuText": "Hoje 3/3 · bloqueado Em andamento Concluído Limite atingido: escolher Hoje mantém o card aqui.",
+    "notice": "Hoje já tem 3 tarefas (3/3). Para adicionar outra, mova ou conclua uma tarefa que já está em Hoje.",
+    "noticeRole": "alert",
+    "cardStillBacklog": [
+      "Preparar apresentação"
+    ],
+    "cardFocused": true,
+    "patches": 0,
+    "serverToday": 3
+  },
+  "mobile": {
+    "counter": "3/3",
+    "menuText": "Hoje 3/3 · bloqueado Em andamento Concluído Limite atingido: escolher Hoje mantém o card aqui.",
+    "notice": "Hoje já tem 3 tarefas. Para adicionar outra, mova ou conclua uma tarefa antes.",
+    "overflow": false
+  }
+}

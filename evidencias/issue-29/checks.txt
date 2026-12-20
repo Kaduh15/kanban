@@ -1,0 +1,133 @@
+== commit ==
+d9f7f6f
+== node/npm ==
+v26.15.0
+11.21.3
+== lint ==
+
+> kanban-foco-diario@0.1.0 lint
+> biome lint .
+
+Checked 60 files in 136ms. No fixes applied.
+== format ==
+
+> kanban-foco-diario@0.1.0 format:check
+> biome format .
+
+Checked 60 files in 52ms. No fixes applied.
+== typecheck ==
+
+> kanban-foco-diario@0.1.0 typecheck
+> tsc --noEmit
+
+== test ==
+
+> kanban-foco-diario@0.1.0 test
+> vitest run && node --test server/tests/*.test.ts
+
+
+ RUN  v4.1.12 /var/lib/openbot/OpenBot/Shared/projetos/kanban/repo
+
+
+ Test Files  9 passed (9)
+      Tests  121 passed (121)
+   Start at  22:19:48
+   Duration  9.17s (transform 436ms, setup 83ms, import 699ms, tests 1.68s, environment 5.22s)
+
+✔ reabre a janela de tentativas após 15 minutos (1.007611ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 147.764997
+== build ==
+
+> kanban-foco-diario@0.1.0 build
+> tsc --noEmit && vite build
+
+vite v7.3.8 building client environment for production...
+transforming...
+✓ 46 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.41 kB │ gzip:  0.28 kB
+dist/assets/index-Bzqy88Kt.css   10.22 kB │ gzip:  2.43 kB
+dist/assets/index-DN_QeO88.js   269.57 kB │ gzip: 82.54 kB
+✓ built in 1.61s
+== e2e ==
+
+> kanban-foco-diario@0.1.0 test:e2e
+> playwright test
+
+[WebServer] (node:2164732) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:2164786) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 46 tests using 1 worker
+
+(node:2164823) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   1 [chromium] › e2e/auth.spec.ts:30:1 › abertura mostra só a verificação de sessão e, sem sessão, Entrar sem quadro nem tarefas locais (351ms)
+  ✓   2 [chromium] › e2e/auth.spec.ts:85:1 › falha ao verificar a sessão mostra erro com Tentar novamente e recupera a conta (317ms)
+  ✓   3 [chromium] › e2e/auth.spec.ts:115:1 › login valida campos e foco, mostra erro único de credenciais e alterna com Criar conta (520ms)
+  ✓   4 [chromium] › e2e/auth.spec.ts:173:1 › login bloqueia envio duplicado, anuncia sucesso, separa nome e e-mail e mantém a sessão no quadro da conta (1.6s)
+  ✓   5 [chromium] › e2e/auth.spec.ts:257:1 › erro de servidor no login preserva os campos, foca Tentar novamente e conclui no retry (1.1s)
+  ✓   6 [chromium] › e2e/auth.spec.ts:289:1 › cadastro valida nome, e-mail e senha, cria a conta e abre o quadro vazio da conta (1.4s)
+  ✓   7 [chromium] › e2e/auth.spec.ts:349:1 › e-mail já cadastrado mostra banner, preserva o e-mail e Ir para Entrar conclui o login (1.2s)
+  ✓   8 [chromium] › e2e/auth.spec.ts:385:1 › Sair limpa a tela na hora, fica pendente até o 204, avisa e revoga a sessão (1.3s)
+  ✓   9 [chromium] › e2e/auth.spec.ts:440:1 › saída offline mantém tela limpa e bloqueada, sobrevive à recarga e só libera após 204 (1.6s)
+  ✓  10 [chromium] › e2e/auth.spec.ts:511:1 › múltiplas abas: Sair limpa a outra aba na hora e entrar em outra conta troca sem vazar dados (2.3s)
+  ✓  11 [chromium] › e2e/auth.spec.ts:577:1 › revalidar ao voltar à aba com 503 mantém a sessão e com 401 limpa os dados (2.1s)
+  ✓  12 [chromium] › e2e/auth.spec.ts:617:1 › resposta tardia de revalidação não restaura o quadro depois de clicar em Sair (1.4s)
+  ✓  13 [chromium] › e2e/auth.spec.ts:662:1 › dados locais antigos oferecem importação após login e Agora não suprime na sessão sem apagar (2.4s)
+  ✓  14 [chromium] › e2e/auth.spec.ts:773:3 › mobile 390px › Entrar e Criar conta sem overflow horizontal e com alvos de toque confortáveis (275ms)
+  ✓  15 [chromium] › e2e/board-api.spec.ts:38:1 › carregamento do quadro mostra cabeçalho, esqueleto nas quatro colunas e texto da Spec (246ms)
+  ✓  16 [chromium] › e2e/board-api.spec.ts:66:1 › erro ao carregar oferece Tentar novamente e Sair; retry carrega o quadro e Sair encerra a sessão (483ms)
+  ✓  17 [chromium] › e2e/board-api.spec.ts:98:1 › retorno à aba com erro de gravação preserva banner, rascunho e operationId no retry (591ms)
+  ✓  18 [chromium] › e2e/board-api.spec.ts:163:1 › retorno à aba atualiza em silêncio sem esqueleto e preserva foco e rascunho (401ms)
+  ✓  19 [chromium] › e2e/board-api.spec.ts:215:1 › retorno à aba com 503 mantém as tarefas visíveis e 401 limpa e volta para Entrar (457ms)
+  ✓  20 [chromium] › e2e/board-api.spec.ts:258:1 › voltar à aba relê o quadro da API e 401 na revalidação limpa os dados (325ms)
+  ✓  21 [chromium] › e2e/board-api.spec.ts:299:1 › 401 ao salvar limpa o quadro e volta para Entrar com aviso neutro (302ms)
+  ✓  22 [chromium] › e2e/board-api.spec.ts:321:1 › troca de conta A → sair → B isola as tarefas da API e limpa a tela anterior (2.2s)
+  ✓  23 [chromium] › e2e/board-api.spec.ts:380:1 › falha após confirmação no criar mantém título, reutiliza operationId e não duplica tarefa (471ms)
+  ✓  24 [chromium] › e2e/board-api.spec.ts:427:3 › mobile 390px › quadro autenticado sem overflow e com Sair confortável (261ms)
+  ✓  25 [chromium] › e2e/board-create.spec.ts:28:1 › quadro vazio da conta mostra quatro colunas, contagens zeradas e orientação sem gravar dados locais (269ms)
+  ✓  26 [chromium] › e2e/board-create.spec.ts:76:1 › cria tarefa na API, confirma só após resposta, limpa o campo e mantém ao recarregar (414ms)
+  ✓  27 [chromium] › e2e/board-create.spec.ts:126:1 › acrescenta tarefas no fim de Backlog e renderiza o título como texto literal (476ms)
+  ✓  28 [chromium] › e2e/board-create.spec.ts:155:1 › título vazio mostra erro inline, foco no campo e não cria nem chama a API (280ms)
+  ✓  29 [chromium] › e2e/board-move.spec.ts:39:1 › menu Mover para mostra só os três outros destinos, move via PATCH e preserva após recarregar (528ms)
+  ✓  30 [chromium] › e2e/board-move.spec.ts:110:1 › menu opera por teclado, fecha com Esc restaurando o foco e clique externo não move (443ms)
+  ✓  31 [chromium] › e2e/board-move.spec.ts:156:3 › toque › menu abre e move por toque (336ms)
+  ✓  32 [chromium] › e2e/board-move.spec.ts:180:1 › arraste nativo pelo marcador move, soltar na mesma coluna não chama a API e recarga persiste (890ms)
+  ✓  33 [chromium] › e2e/board-move.spec.ts:249:1 › falha ao mover mantém o card na origem, repete com o mesmo operationId e conclui uma única vez (583ms)
+  ✓  34 [chromium] › e2e/import.spec.ts:62:1 › oferta mostra quantidade e resumo sem importar nem apagar; Agora não suprime na sessão (1.2s)
+  ✓  35 [chromium] › e2e/import.spec.ts:107:1 › consentimento explícito soma tarefas nas colunas de origem, limpa só após sucesso e persiste (1.3s)
+  ✓  36 [chromium] › e2e/import.spec.ts:191:1 › perda de resposta após confirmação mantém a cópia local e o retry após recarga reutiliza o operationId sem duplicar (1.4s)
+  ✓  37 [chromium] › e2e/import.spec.ts:249:1 › lote local inválido não abre oferta, não chama a API e preserva a chave (1.1s)
+  ✓  38 [chromium] › e2e/import.spec.ts:267:1 › cópia local alterada durante o envio não é removida e o sucesso avisa a pessoa (1.2s)
+  ✓  39 [chromium] › e2e/import.spec.ts:299:1 › falha ao limpar a cópia local avisa, não reenvia o lote confirmado e mostra o quadro da conta (1.5s)
+  ✓  40 [chromium] › e2e/import.spec.ts:358:1 › oferta antiga em segunda aba não reenvia lote confirmado nem sobrescreve o recibo (1.4s)
+  ✓  41 [chromium] › e2e/smoke.spec.ts:3:1 › abre o app local no Chromium sem erros e mostra Entrar sem sessão (176ms)
+  ✓  42 [chromium] › e2e/today-limit.spec.ts:51:1 › contador 0/3 durante loading vira 0/3 vazio e estados neutral, limite e acima do limite (806ms)
+  ✓  43 [chromium] › e2e/today-limit.spec.ts:119:1 › menu bloqueado por teclado e arraste mantêm origem e foco; liberação automática ao cair abaixo de 3 (610ms)
+  ✓  44 [chromium] › e2e/today-limit.spec.ts:175:1 › corrida entre duas abas em 2/3: uma entra, outra recebe 409, mantém origem e relê para 3/3 sem retry (669ms)
+  ✓  45 [chromium] › e2e/today-limit.spec.ts:237:3 › mobile 390 › contador, menu bloqueado e aviso curto por toque sem overflow (370ms)
+  ✓  46 [chromium] › e2e/today-limit.spec.ts:269:1 › importação com 5/3 mantém todas visíveis, bloqueia novas entradas e libera ao cair para 2/3 (1.0s)
+
+  46 passed (51.3s)
+== check.sh ==
+→ Verificando arquivos obrigatórios...
+→ Verificando sintaxe dos scripts...
+→ Verificando YAMLs...
+  OK: .github/ISSUE_TEMPLATE/config.yml
+  OK: .github/ISSUE_TEMPLATE/01-po-parent-story.yml
+  OK: .github/ISSUE_TEMPLATE/02-tech-lead-subissue.yml
+  OK: .github/ISSUE_TEMPLATE/03-qa-bug-report.yml
+  OK: .github/workflows/project-sync.yml
+  OK: .github/workflows/ci.yml
+→ Verificando ausência de referências específicas de projeto...
+Tudo certo.
