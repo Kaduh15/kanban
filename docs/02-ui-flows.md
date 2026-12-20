@@ -2,19 +2,87 @@
 
 > Preenchido pelo **Designer** (`role:designer`) e validado pelo **PO** com o usuário. Documento vivo, escopado à **fatia atual**; o Design System e os Tokens evoluem sob demanda nas etapas de polish.
 
-- **Issue Pai (fatia atual):** #32 — Fatia 3 — Cards completos, busca e filtros
-- **Fatia atual:** Fatia 3
+- **Issue Pai (fatia atual):** #41 — Fatia 4 — Timer Pomodoro no card
+- **Fatia atual:** Fatia 4 (última fatia funcional antes do `design:polish`; Fatia 5 pulada)
 - **Modo de design da fatia:** `design:skeleton`
 - **Arquivo no Penpot:** [kanban](https://penpot-penpot-ea77c5-132-226-157-144.sslip.io/#/workspace?team-id=849747d9-4a1d-80ab-8009-1718ef472f56&project-id=849747d9-4a1d-80ab-8009-1f141014f70f&file-id=849747d9-4a1d-80ab-8009-1f14228ad1cf&page-id=849747d9-4a1d-80ab-8009-1f14228ad1d0) (página **Telas e Fluxos**)
 - **Página de Design System (v0 mínimo):** [Design System](https://penpot-penpot-ea77c5-132-226-157-144.sslip.io/#/workspace?team-id=849747d9-4a1d-80ab-8009-1718ef472f56&project-id=849747d9-4a1d-80ab-8009-1f141014f70f&file-id=849747d9-4a1d-80ab-8009-1f14228ad1cf&page-id=9c0e7806-de38-8013-8009-1f1605d954ef)
 - **Status do Spec v0:** aguardando validação do PO com o usuário.
-- **Data:** 2026-12-19
+- **Data:** 2026-12-20
 
-> **Preservação:** as pranchas `00`–`03` (Fatia 0), `04`–`11` (Fatia 1) e `12`–`18` (Fatia 2) continuam intactas no Penpot, assim como os Specs v0 nos [Apêndice A](#apêndice-a--spec-v0-da-fatia-0-walking-skeleton-preservado), [Apêndice B](#apêndice-b--spec-v0-da-fatia-1-contas-login-e-servidor-preservado) e [Apêndice C](#apêndice-c--spec-v0-da-fatia-2-limite-de-foco-em-hoje-preservado). As pranchas da Fatia 3 foram adicionadas com nomes próprios (`19`–`25`) e reutilizam apenas os tokens provisórios `kanban-wireframe-v0` / `DS v0 - Primitivas do wireframe`.
+> **Preservação:** as pranchas `00`–`03` (Fatia 0), `04`–`11` (Fatia 1), `12`–`18` (Fatia 2) e `19`–`25` (Fatia 3) continuam intactas no Penpot, assim como os Specs v0 nos [Apêndice A](#apêndice-a--spec-v0-da-fatia-0-walking-skeleton-preservado), [Apêndice B](#apêndice-b--spec-v0-da-fatia-1-contas-login-e-servidor-preservado), [Apêndice C](#apêndice-c--spec-v0-da-fatia-2-limite-de-foco-em-hoje-preservado) e [Apêndice D](#apêndice-d--spec-v0-da-fatia-3-cards-completos-busca-e-filtros-preservado). As pranchas da Fatia 4 foram adicionadas com nomes próprios (`26`–`31`) e reutilizam apenas os tokens provisórios `kanban-wireframe-v0` / `DS v0 - Primitivas do wireframe`.
 
 ---
 
-## Parte 1 — Spec v0 (`design:skeleton`) da Fatia Atual (Fatia 3)
+## Parte 1 — Spec v0 (`design:skeleton`) da Fatia Atual (Fatia 4)
+
+> Gate rápido para destravar o Tech Lead e os Devs. **Sem** referências visuais finais, paleta final, tokens finais, temas claro/escuro finais, layout responsivo fino ou Design System completo. A skill `impeccable` **não** é aplicada nesta etapa.
+
+### 1. Escopo travado na fatia
+
+- **Telas/fluxos incluídos:**
+  - **Timer Pomodoro direto no card (retrocompatível com cards antigos com 0 ciclos):** modo **Foco** (`25:00`) e modo **Pausa curta** (`05:00`), controles **Iniciar**, **Pausar**, **Retomar** e **Zerar**, e contador de ciclos de foco concluídos (ex.: `2 ciclos`).
+  - **Regra de 1 timer ativo por vez:** ao clicar em **Iniciar** em outro card enquanto há um rodando, o anterior é **pausado** (mantendo o tempo restante) e surge um aviso simples informando qual tarefa foi pausada.
+  - **Fim de ciclo:** alerta visual claro na tela/card com botão para iniciar a pausa curta de `05:00` (ou novo foco após a pausa) e controle visível para ligar/silenciar som suave opcional (sem quebrar se o áudio for bloqueado pelo navegador).
+  - **Interação com filtros, movimento e exclusão:** indicação discreta no topo/barra quando o card com timer ativo estiver oculto por busca/filtro (com opção de **Pausar** ou **Voltar ao card**); timer e contador acompanham o card ao mover; ao excluir o card com timer ativo (com confirmação), o timer encerra com segurança.
+  - **Os 4 estados essenciais:** `loading`, `empty` (`0` ciclos / parado), `error` (falha ao salvar ciclo concluído com opção de tentar novamente + aviso discreto se áudio bloqueado) e `success` (em execução, pausado, ciclo concluído `+1`, zerado).
+  - **Referência mínima mobile 390px:** card com timer, controles e alerta/barra de timer ativo (responsividade fina fica para `design:polish`).
+- **Fora do escopo:**
+  - Tempos personalizáveis (ex.: 50/10), pausa longa automática a cada 4 ciclos ou som customizável.
+  - Notificações push do SO ou execução com navegador completamente fechado.
+  - Histórico detalhado/gráficos semanais ou relatórios de tempo.
+  - Recursos extras de conta (Fatia 5 — pulada por decisão do usuário).
+  - Design System completo, temas claro/escuro finais e skill `impeccable` (`design:polish`).
+
+### 2. Wireframe estrutural em blocos
+
+**Wireframes no Penpot (página Telas e Fluxos — novas pranchas da Fatia 4):**
+
+| Prancha | O que mostra | PNG exportado (em `exports/` do projeto compartilhado) |
+| :--- | :--- | :--- |
+| `26 - F4 Mapa de fluxo e escopo (Fatia 4)` | Fluxo em 8 passos, desvios de erro, dentro/fora da Fatia 4 | `26-f4-mapa-fluxo-escopo.png` (1280×860) |
+| `27 - F4 Quadro com timer Pomodoro no card (Desktop 1280)` | Cards com 0 ciclos parado, Foco ativo (`18:42`), pausado (`12:15`) e controle de som | `27-f4-quadro-timer-pomodoro.png` (1280×900) |
+| `28 - F4 Regra 1 timer ativo por vez (Desktop 1280)` | Antes/Depois: iniciar no Card B pausa Card A preservando tempo + aviso | `28-f4-regra-um-timer-ativo.png` (1280×860) |
+| `29 - F4 Fim de ciclo e som opcional (Desktop 1280)` | Fim do Foco (`+1` ciclo + iniciar pausa curta), fim da Pausa e fallback de áudio bloqueado | no Penpot (`Telas e Fluxos`) |
+| `30 - F4 Estados filtro movimento e exclusao (Desktop 1280)` | Os 4 estados + barra discreta de timer oculto por filtro + movimento/exclusão segura | no Penpot (`Telas e Fluxos`) |
+| `31 - F4 Mobile 390 timer controles e alerta` | Referência mínima em 390px: card ativo, timer oculto por filtro e fim de ciclo | no Penpot (`Telas e Fluxos`) |
+
+### 3. Campos e ações explícitos (contrato de dados)
+
+| Área / Elemento | Tipo | Regra / Comportamento |
+| :--- | :--- | :--- |
+| Timer do card | estado local no cliente | Modo `Foco` (`25:00`) ou `Pausa curta` (`05:00`); apenas 1 card ativo por vez em todo o quadro. |
+| `Iniciar` / `Pausar` / `Retomar` / `Zerar` | botões no card | Controlam a contagem regressiva. `Zerar` volta para `25:00` (ou `05:00`) sem apagar ciclos já concluídos. |
+| Contador de ciclos concluídos | inteiro persistido no servidor | Incrementa `+1` somente ao concluir um ciclo de **Foco** (`25:00` → `00:00`). Cards antigos iniciam em `0`. |
+| Controle de som suave | alternância global na barra superior | `Som suave: Ligado` / `Silenciado`. Se o navegador bloquear áudio, exibe aviso discreto sem quebrar o alerta visual. |
+| Barra de timer oculto por filtro | aviso discreto no topo | Aparece quando o card com timer ativo é filtrado/ocultado, oferecendo `Pausar` e `Voltar ao card`. |
+| Movimento / exclusão | regras de integração | Mover preserva timer e contador; excluir com confirmação encerra o timer com segurança e atualiza `Hoje` (`X/3`). |
+
+### 4. Os 4 estados essenciais
+
+| Estado | Onde aparece | O que o usuário vê | Ação / saída |
+| :--- | :--- | :--- | :--- |
+| `loading` | Quadro / salvar ciclo concluído | Botão `Salvando ciclo (+1)…` evitando envio duplicado. | Aguardar confirmação do servidor. |
+| `empty` | Card novo ou antigo | `0 ciclos`, timer parado (`25:00`) pronto para iniciar. | Clicar em `Iniciar`. |
+| `error` | Falha ao salvar ciclo / áudio bloqueado | Aviso com `Tentar novamente` sem perder fluxo; aviso discreto se áudio bloqueado. | Clicar em `Tentar novamente` ou `Ligar som`. |
+| `success` | Em execução, pausado, concluído, zerado | Contagem regressiva, pausa com tempo preservado, `+1` ciclo salvo + opção de pausa curta, ou reset seguro. | Continuar focando ou iniciar pausa curta. |
+
+### 5. Navegação e pontos de saída
+
+- **Entrada:** quadro autenticado (Fatias 1, 2 e 3), sem novas rotas obrigatórias.
+- **Saída do alerta de fim de ciclo:** `Iniciar pausa curta (05:00)`, `Voltar ao foco (25:00)` / `Iniciar novo foco (25:00)` ou `Zerar`.
+- **Saída do timer filtrado:** `Pausar` ou `Voltar ao card (limpar filtro)`.
+
+### Checklist de saída do skeleton (DoR do Designer)
+
+- [x] Os 5 blocos acima preenchidos (escopo, wireframe, campos/ações, 4 estados, navegação).
+- [x] Nenhuma tela/fluxo fora da fatia atual; `impeccable` não aplicada.
+- [x] Pranchas `00`–`25` preservadas; novas pranchas `26`–`31` adicionadas em `Telas e Fluxos` no arquivo Penpot `kanban`.
+- [x] PNGs `26-f4-*` a `28-f4-*` exportados em `exports/` e prontos para validação com o usuário via PO (pranchas `29`–`31` disponíveis no Penpot).
+
+---
+
+## Apêndice D — Spec v0 da Fatia 3 (Cards completos, busca e filtros, preservado)
 
 > Gate rápido para destravar o Tech Lead e os Devs. **Sem** referências visuais finais, paleta final, tokens finais, temas claro/escuro finais, layout responsivo fino ou Design System completo. A skill `impeccable` **não** é aplicada nesta etapa.
 
@@ -87,6 +155,9 @@
 - [x] Nenhuma tela/fluxo fora da fatia atual; `impeccable` não aplicada.
 - [x] Pranchas `00`–`18` preservadas; novas pranchas `19`–`25` adicionadas em `Telas e Fluxos` no arquivo Penpot `kanban`.
 - [x] PNGs `19-f3-*` a `25-f3-*` exportados em `exports/` e prontos para validação com o usuário via PO.
+
+---
+
 
 ---
 
