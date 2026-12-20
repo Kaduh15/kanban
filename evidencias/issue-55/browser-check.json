@@ -1,0 +1,492 @@
+{
+  "desktop_light": {
+    "theme": "light",
+    "colorScheme": "light",
+    "overflow": false,
+    "header": {
+      "x": 0,
+      "y": 0,
+      "width": 1280,
+      "height": 57,
+      "bottom": 57
+    },
+    "filters": {
+      "x": 24,
+      "y": 81,
+      "width": 1232,
+      "height": 48,
+      "bottom": 129
+    },
+    "columns": {
+      "x": 24,
+      "y": 145,
+      "width": 1232,
+      "height": 690,
+      "bottom": 835
+    },
+    "footer": {
+      "x": 24,
+      "y": 853,
+      "width": 1232,
+      "height": 19,
+      "bottom": 872
+    },
+    "columnGaps": [
+      16,
+      16,
+      16
+    ],
+    "minColumnHeight": 690,
+    "columnNames": [
+      "Backlog",
+      "Hoje",
+      "Em andamento",
+      "Concluído"
+    ],
+    "timerHeight": 38,
+    "timerButtonInRow": true,
+    "activeStripe": "2px",
+    "pillText": "Foco ativo • 18:42 Pausar",
+    "idleTimerOutsideToday": 0,
+    "labelColors": [
+      {
+        "color": "rgb(82, 82, 91)",
+        "background": "rgb(241, 241, 243)",
+        "border": "rgb(228, 228, 231)"
+      },
+      {
+        "color": "rgb(82, 82, 91)",
+        "background": "rgb(241, 241, 243)",
+        "border": "rgb(228, 228, 231)"
+      },
+      {
+        "color": "rgb(82, 82, 91)",
+        "background": "rgb(241, 241, 243)",
+        "border": "rgb(228, 228, 231)"
+      },
+      {
+        "color": "rgb(82, 82, 91)",
+        "background": "rgb(241, 241, 243)",
+        "border": "rgb(228, 228, 231)"
+      },
+      {
+        "color": "rgb(82, 82, 91)",
+        "background": "rgb(241, 241, 243)",
+        "border": "rgb(228, 228, 231)"
+      },
+      {
+        "color": "rgb(82, 82, 91)",
+        "background": "rgb(241, 241, 243)",
+        "border": "rgb(228, 228, 231)"
+      },
+      {
+        "color": "rgb(82, 82, 91)",
+        "background": "rgb(241, 241, 243)",
+        "border": "rgb(228, 228, 231)"
+      }
+    ]
+  },
+  "menu": [
+    "Zerar",
+    "Editar",
+    "Excluir"
+  ],
+  "dialog": {
+    "width": 560,
+    "height": 258,
+    "focusedId": "task-title",
+    "outline": "2px solid rgb(79, 70, 229)",
+    "text": "Nova tarefa Título da tarefa + Mais detalhes Cancelar Criar tarefa"
+  },
+  "hidden": {
+    "pill": "Foco ativo • 18:42 Timer ativo oculto pelo filtro: “Revisar proposta do cliente” · Foco 18:42 · 1 ciclo. Pausar Voltar ao card",
+    "hasReturn": true,
+    "barHeight": 48
+  },
+  "desktop_dark": {
+    "theme": "dark",
+    "colorScheme": "dark",
+    "overflow": false,
+    "header": {
+      "x": 0,
+      "y": 0,
+      "width": 1280,
+      "height": 57,
+      "bottom": 57
+    },
+    "filters": {
+      "x": 24,
+      "y": 81,
+      "width": 1232,
+      "height": 48,
+      "bottom": 129
+    },
+    "columns": {
+      "x": 24,
+      "y": 145,
+      "width": 1232,
+      "height": 690,
+      "bottom": 835
+    },
+    "footer": {
+      "x": 24,
+      "y": 853,
+      "width": 1232,
+      "height": 19,
+      "bottom": 872
+    },
+    "columnGaps": [
+      16,
+      16,
+      16
+    ],
+    "minColumnHeight": 690,
+    "columnNames": [
+      "Backlog",
+      "Hoje",
+      "Em andamento",
+      "Concluído"
+    ],
+    "timerHeight": 38,
+    "timerButtonInRow": true,
+    "activeStripe": "2px",
+    "pillText": "Foco ativo • 18:42 Pausar",
+    "idleTimerOutsideToday": 0,
+    "labelColors": [
+      {
+        "color": "rgb(161, 161, 170)",
+        "background": "rgb(17, 17, 20)",
+        "border": "rgb(39, 39, 42)"
+      },
+      {
+        "color": "rgb(161, 161, 170)",
+        "background": "rgb(17, 17, 20)",
+        "border": "rgb(39, 39, 42)"
+      },
+      {
+        "color": "rgb(161, 161, 170)",
+        "background": "rgb(17, 17, 20)",
+        "border": "rgb(39, 39, 42)"
+      },
+      {
+        "color": "rgb(161, 161, 170)",
+        "background": "rgb(17, 17, 20)",
+        "border": "rgb(39, 39, 42)"
+      },
+      {
+        "color": "rgb(161, 161, 170)",
+        "background": "rgb(17, 17, 20)",
+        "border": "rgb(39, 39, 42)"
+      },
+      {
+        "color": "rgb(161, 161, 170)",
+        "background": "rgb(17, 17, 20)",
+        "border": "rgb(39, 39, 42)"
+      },
+      {
+        "color": "rgb(161, 161, 170)",
+        "background": "rgb(17, 17, 20)",
+        "border": "rgb(39, 39, 42)"
+      }
+    ]
+  },
+  "tablet_light": {
+    "theme": "light",
+    "colorScheme": "light",
+    "overflow": false,
+    "header": {
+      "x": 0,
+      "y": 0,
+      "width": 820,
+      "height": 57,
+      "bottom": 57
+    },
+    "filters": {
+      "x": 20,
+      "y": 77,
+      "width": 780,
+      "height": 88,
+      "bottom": 165
+    },
+    "columns": {
+      "x": 20,
+      "y": 181,
+      "width": 780,
+      "height": 854,
+      "bottom": 1035
+    },
+    "footer": {
+      "x": 20,
+      "y": 1053,
+      "width": 780,
+      "height": 19,
+      "bottom": 1072
+    },
+    "columnGaps": [
+      16,
+      -780,
+      16
+    ],
+    "minColumnHeight": 355,
+    "columnNames": [
+      "Backlog",
+      "Hoje",
+      "Em andamento",
+      "Concluído"
+    ],
+    "timerHeight": 38,
+    "timerButtonInRow": true,
+    "activeStripe": "2px",
+    "pillText": "Foco ativo • 18:42 Pausar",
+    "idleTimerOutsideToday": 0,
+    "labelColors": [
+      {
+        "color": "rgb(82, 82, 91)",
+        "background": "rgb(241, 241, 243)",
+        "border": "rgb(228, 228, 231)"
+      },
+      {
+        "color": "rgb(82, 82, 91)",
+        "background": "rgb(241, 241, 243)",
+        "border": "rgb(228, 228, 231)"
+      },
+      {
+        "color": "rgb(82, 82, 91)",
+        "background": "rgb(241, 241, 243)",
+        "border": "rgb(228, 228, 231)"
+      },
+      {
+        "color": "rgb(82, 82, 91)",
+        "background": "rgb(241, 241, 243)",
+        "border": "rgb(228, 228, 231)"
+      },
+      {
+        "color": "rgb(82, 82, 91)",
+        "background": "rgb(241, 241, 243)",
+        "border": "rgb(228, 228, 231)"
+      },
+      {
+        "color": "rgb(82, 82, 91)",
+        "background": "rgb(241, 241, 243)",
+        "border": "rgb(228, 228, 231)"
+      },
+      {
+        "color": "rgb(82, 82, 91)",
+        "background": "rgb(241, 241, 243)",
+        "border": "rgb(228, 228, 231)"
+      }
+    ]
+  },
+  "mobile_light": {
+    "theme": "light",
+    "colorScheme": "light",
+    "overflow": false,
+    "header": {
+      "x": 0,
+      "y": -504,
+      "width": 390,
+      "height": 103,
+      "bottom": -401
+    },
+    "filters": {
+      "x": 16,
+      "y": -385,
+      "width": 358,
+      "height": 266,
+      "bottom": -119
+    },
+    "columns": {
+      "x": 16,
+      "y": -103,
+      "width": 358,
+      "height": 1365,
+      "bottom": 1262
+    },
+    "footer": {
+      "x": 16,
+      "y": 1280,
+      "width": 358,
+      "height": 37,
+      "bottom": 1317
+    },
+    "columnGaps": [
+      -358,
+      -358,
+      -358
+    ],
+    "minColumnHeight": 198,
+    "columnNames": [
+      "Backlog",
+      "Hoje",
+      "Em andamento",
+      "Concluído"
+    ],
+    "timerHeight": 56,
+    "timerButtonInRow": true,
+    "activeStripe": "2px",
+    "pillText": "Foco ativo • 18:42 Pausar",
+    "idleTimerOutsideToday": 0,
+    "labelColors": [
+      {
+        "color": "rgb(82, 82, 91)",
+        "background": "rgb(241, 241, 243)",
+        "border": "rgb(228, 228, 231)"
+      },
+      {
+        "color": "rgb(82, 82, 91)",
+        "background": "rgb(241, 241, 243)",
+        "border": "rgb(228, 228, 231)"
+      },
+      {
+        "color": "rgb(82, 82, 91)",
+        "background": "rgb(241, 241, 243)",
+        "border": "rgb(228, 228, 231)"
+      },
+      {
+        "color": "rgb(82, 82, 91)",
+        "background": "rgb(241, 241, 243)",
+        "border": "rgb(228, 228, 231)"
+      },
+      {
+        "color": "rgb(82, 82, 91)",
+        "background": "rgb(241, 241, 243)",
+        "border": "rgb(228, 228, 231)"
+      },
+      {
+        "color": "rgb(82, 82, 91)",
+        "background": "rgb(241, 241, 243)",
+        "border": "rgb(228, 228, 231)"
+      },
+      {
+        "color": "rgb(82, 82, 91)",
+        "background": "rgb(241, 241, 243)",
+        "border": "rgb(228, 228, 231)"
+      }
+    ],
+    "targets": {
+      "count": 26,
+      "small": []
+    }
+  },
+  "mobileDialog": {
+    "width": 354,
+    "buttons": [
+      {
+        "text": "+ Mais detalhes",
+        "h": 44
+      },
+      {
+        "text": "Cancelar",
+        "h": 44
+      },
+      {
+        "text": "Criar tarefa",
+        "h": 44
+      }
+    ],
+    "focusedId": "task-title"
+  },
+  "mobile_dark": {
+    "theme": "dark",
+    "colorScheme": "dark",
+    "overflow": false,
+    "header": {
+      "x": 0,
+      "y": -504,
+      "width": 390,
+      "height": 103,
+      "bottom": -401
+    },
+    "filters": {
+      "x": 16,
+      "y": -385,
+      "width": 358,
+      "height": 266,
+      "bottom": -119
+    },
+    "columns": {
+      "x": 16,
+      "y": -103,
+      "width": 358,
+      "height": 1365,
+      "bottom": 1262
+    },
+    "footer": {
+      "x": 16,
+      "y": 1280,
+      "width": 358,
+      "height": 37,
+      "bottom": 1317
+    },
+    "columnGaps": [
+      -358,
+      -358,
+      -358
+    ],
+    "minColumnHeight": 198,
+    "columnNames": [
+      "Backlog",
+      "Hoje",
+      "Em andamento",
+      "Concluído"
+    ],
+    "timerHeight": 56,
+    "timerButtonInRow": true,
+    "activeStripe": "2px",
+    "pillText": "Foco ativo • 18:42 Pausar",
+    "idleTimerOutsideToday": 0,
+    "labelColors": [
+      {
+        "color": "rgb(161, 161, 170)",
+        "background": "rgb(17, 17, 20)",
+        "border": "rgb(39, 39, 42)"
+      },
+      {
+        "color": "rgb(161, 161, 170)",
+        "background": "rgb(17, 17, 20)",
+        "border": "rgb(39, 39, 42)"
+      },
+      {
+        "color": "rgb(161, 161, 170)",
+        "background": "rgb(17, 17, 20)",
+        "border": "rgb(39, 39, 42)"
+      },
+      {
+        "color": "rgb(161, 161, 170)",
+        "background": "rgb(17, 17, 20)",
+        "border": "rgb(39, 39, 42)"
+      },
+      {
+        "color": "rgb(161, 161, 170)",
+        "background": "rgb(17, 17, 20)",
+        "border": "rgb(39, 39, 42)"
+      },
+      {
+        "color": "rgb(161, 161, 170)",
+        "background": "rgb(17, 17, 20)",
+        "border": "rgb(39, 39, 42)"
+      },
+      {
+        "color": "rgb(161, 161, 170)",
+        "background": "rgb(17, 17, 20)",
+        "border": "rgb(39, 39, 42)"
+      }
+    ],
+    "targets": {
+      "count": 26,
+      "small": []
+    }
+  },
+  "today_3": {
+    "counter": "3/3",
+    "limitState": "limit",
+    "todayHelp": "Limite atingido · libere espaço em Hoje",
+    "banner": null
+  },
+  "today_5": {
+    "counter": "5/3",
+    "limitState": "over",
+    "todayHelp": "Acima do limite · novas entradas bloqueadas",
+    "banner": "Hoje está com 5/3 tarefas (acima do limite de 3). Nada foi movido ou apagado: todas continuam visíveis e só novas entradas estão bloqueadas."
+  }
+}
