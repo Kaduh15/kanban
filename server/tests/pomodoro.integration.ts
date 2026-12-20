@@ -69,6 +69,26 @@ test("Pomodoro por conta, disputa entre sessões e crédito único", async (cont
   }
   const ids = [await create(), await create()];
   const foreign = await create(other);
+  const extra = [await create(), await create()];
+  const candidate = await create();
+  const moveTo = (id: string, column: string) =>
+    app.inject({
+      method: "PATCH",
+      url: `/api/tasks/${id}`,
+      headers: first,
+      payload: { column, operationId: randomUUID() },
+    });
+  const list = async () => (await app.inject({ url: "/api/tasks", headers: first })).json().tasks;
+  assert.equal((await send("startFocus", candidate, "0")).json().error.code, "TIMER_STALE");
+  assert.equal((await moveTo(candidate, "done")).statusCode, 200);
+  assert.equal((await send("startFocus", candidate, "0")).json().error.code, "TIMER_STALE");
+  for (const id of [...ids, ...extra]) {
+    // Model a legacy import above the manual limit.
+    await db.query("UPDATE tasks SET column_key = 'today' WHERE user_id = $1 AND id = $2", [
+      users[0],
+      id,
+    ]);
+  }
   const initial = await get();
   assert.equal(initial.headers["cache-control"], "no-store");
   assert.equal(initial.json().revision, "0");
@@ -81,9 +101,10 @@ test("Pomodoro por conta, disputa entre sessões e crédito único", async (cont
   );
   assert.equal((await send("startFocus", ids[0], "01")).statusCode, 400);
 
+  const startIds = [randomUUID(), randomUUID()];
   const started = await Promise.all([
-    send("startFocus", ids[0], "0"),
-    send("startFocus", ids[1], "0", second),
+    send("startFocus", ids[0], "0", first, startIds[0]),
+    send("startFocus", ids[1], "0", second, startIds[1]),
   ]);
   assert.deepEqual(started.map((response) => response.statusCode).sort(), [200, 409]);
   assert.equal(
@@ -100,9 +121,36 @@ test("Pomodoro por conta, disputa entre sessões e crédito único", async (cont
     [running],
   );
   const switchId = randomUUID();
+  assert.equal(started[winner].json().task.column, "doing");
+  assert.equal((await moveTo(candidate, "today")).json().error.code, "TODAY_LIMIT_REACHED");
+
+  await db.query("UPDATE tasks SET position = 9223372036854775807 WHERE id = $1", [running]);
+  const failed = await send("startFocus", next, "1", second, switchId);
+  assert.equal(failed.statusCode, 500);
+  const rolledBack = (await get()).json();
+  assert.equal(rolledBack.revision, "1");
+  assert.deepEqual(
+    rolledBack.timers.map((timer: { taskId: string; state: string }) => [
+      timer.taskId,
+      timer.state,
+    ]),
+    [[running, "running"]],
+  );
+  assert.equal((await list()).find((task: { id: string }) => task.id === next).column, "today");
+  await db.query("UPDATE tasks SET position = 1 WHERE id = $1", [running]);
+
   const switched = await send("startFocus", next, "1", second, switchId);
   assert.equal(switched.statusCode, 200);
   assert.equal(switched.json().pausedTaskId, running);
+  assert.equal(switched.json().task.column, "doing");
+  assert.deepEqual(
+    (await list())
+      .filter((task: { column: string }) => task.column === "doing")
+      .map((task: { id: string }) => task.id),
+    [running, next],
+  );
+  assert.equal((await moveTo(candidate, "today")).statusCode, 200);
+  assert.equal((await moveTo(candidate, "done")).statusCode, 200);
   const frozen = switched
     .json()
     .timers.find((timer: { taskId: string }) => timer.taskId === running);
@@ -117,7 +165,9 @@ test("Pomodoro por conta, disputa entre sessões e crédito único", async (cont
     .timers.find((timer: { taskId: string }) => timer.taskId === running);
   assert.ok(ticking.remainingMs <= frozen.remainingMs && ticking.remainingMs > 39_000);
   assert.equal((await send("complete", running, "3")).json().error.code, "TIMER_STALE");
+  assert.equal((await moveTo(next, "backlog")).statusCode, 200);
   const switchReplay = (await send("startFocus", next, "1", second, switchId)).json();
+  assert.equal(switchReplay.task.column, "backlog");
   assert.equal(switchReplay.revision, "3");
   assert.equal(switchReplay.pausedTaskId, running);
   assert.equal(
@@ -186,6 +236,9 @@ test("Pomodoro por conta, disputa entre sessões e crédito único", async (cont
   assert.equal(replay.revision, "8");
   assert.deepEqual(replay.timers, afterDelete.timers);
   assert.equal((await send("startFocus", running, "8")).statusCode, 404);
+  const deletedReplay = await send("startFocus", running, "0", second, startIds[winner]);
+  assert.equal(deletedReplay.statusCode, 200);
+  assert.equal(deletedReplay.json().task, null);
   assert.equal((await send("resume", next, "8")).statusCode, 200);
   const manual = await send("pause", next, "9", second);
   assert.equal(manual.statusCode, 200);

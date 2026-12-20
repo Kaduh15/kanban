@@ -19,6 +19,14 @@ function cardByTitle(page: Page, title: string) {
   });
 }
 
+async function taskIdByTitle(page: Page, title: string): Promise<string> {
+  const id = await cardByTitle(page, title).getAttribute("data-task-id");
+  if (!id) {
+    throw new Error(`Tarefa ${title} sem identificador.`);
+  }
+  return id;
+}
+
 async function moveThroughMenu(page: Page, title: string, destination: string) {
   const card = cardByTitle(page, title);
   await card.getByRole("button", { name: "Mover para" }).click();
@@ -112,6 +120,28 @@ async function timerRowCountInDb(taskId: string): Promise<number> {
       [taskId],
     );
     return Number(result.rows[0]?.count ?? "0");
+  });
+}
+
+async function taskColumnInDb(taskId: string): Promise<string | null> {
+  return withDatabase(async (client) => {
+    const result = await client.query<{ column_key: string }>(
+      "SELECT column_key FROM tasks WHERE id = $1",
+      [taskId],
+    );
+    return result.rows[0]?.column_key ?? null;
+  });
+}
+
+async function forceTaskColumnInDb(taskId: string, column: string) {
+  await withDatabase(async (client) => {
+    const result = await client.query("UPDATE tasks SET column_key = $2 WHERE id = $1", [
+      taskId,
+      column,
+    ]);
+    if (result.rowCount !== 1) {
+      throw new Error("Tarefa não encontrada no PostgreSQL para ajustar a coluna.");
+    }
   });
 }
 
@@ -1265,7 +1295,7 @@ test("busca e filtros reais: 1 visível de 3 em Hoje bloqueia quarta entrada, ed
   );
 });
 
-test("Pomodoro real em dois aparelhos: troca pausa anterior, recarga, filtro, movimento, fim com crédito único, pausa curta e exclusão", async ({
+test("Pomodoro real em dois aparelhos: iniciar em Hoje move para Em andamento, troca pausa anterior, recarga, filtro, movimento manual, fim com crédito único, pausa curta e exclusão", async ({
   page,
   browser,
 }) => {
@@ -1274,7 +1304,13 @@ test("Pomodoro real em dois aparelhos: troca pausa anterior, recarga, filtro, mo
   await registerThroughUi(page, "Ana Souza", email);
   await createTaskThroughUi(page, "Foco A");
   await createTaskThroughUi(page, "Foco B");
+  await moveThroughMenu(page, "Foco A", "Hoje");
   await moveThroughMenu(page, "Foco B", "Hoje");
+
+  const todaySection = page.locator('section[data-column="today"]');
+  const doingSection = page.locator('section[data-column="doing"]');
+  await expect(todaySection.locator(".task-title")).toHaveText(["Foco A", "Foco B"]);
+  await expect(todaySection.locator(".today-counter")).toHaveText("2/3");
 
   const secondContext = await browser.newContext();
   const pageB = await secondContext.newPage();
@@ -1285,31 +1321,44 @@ test("Pomodoro real em dois aparelhos: troca pausa anterior, recarga, filtro, mo
     if (!taskAId) {
       throw new Error("Tarefa Foco A sem identificador.");
     }
-    await clickCardMenuAction(cardA(), "Iniciar foco");
+    await cardA().getByRole("button", { name: "Iniciar", exact: true }).click();
+    await expect(doingSection.locator(".task-title")).toHaveText(["Foco A"]);
+    await expect(todaySection.locator(".today-counter")).toHaveText("1/3");
     await expect(cardA().locator(".task-timer")).toHaveAttribute("data-timer-state", "running");
     await expect(cardA().locator(".focus-cycles")).toHaveText("0 ciclos");
+    await expect(cardA()).toBeFocused();
+    expect(await taskColumnInDb(taskAId)).toBe("doing");
 
     await pageB.goto("/");
     await loginThroughUi(pageB, email, "Ana Souza");
     const cardAOnB = () => cardByTitle(pageB, "Foco A");
     const cardBOnB = () => cardByTitle(pageB, "Foco B");
+    await expect(pageB.locator('section[data-column="doing"] .task-title')).toHaveText(["Foco A"]);
     await expect(cardAOnB().locator(".task-timer")).toHaveAttribute("data-timer-state", "running");
     await expect(cardBOnB().locator(".task-timer")).toHaveAttribute("data-timer-state", "idle");
 
+    // Iniciar Foco B em Hoje também move para o fim de Em andamento e pausa Foco A.
     await cardBOnB().getByRole("button", { name: "Iniciar", exact: true }).click();
     await expect(pageB.locator(".pomodoro-notice")).toContainText(
       "A tarefa “Foco A” foi pausada para manter um timer ativo por vez.",
     );
+    await expect(pageB.locator('section[data-column="doing"] .task-title')).toHaveText([
+      "Foco A",
+      "Foco B",
+    ]);
+    await expect(pageB.locator('section[data-column="today"] .today-counter')).toHaveText("0/3");
     await expect(cardBOnB().locator(".task-timer")).toHaveAttribute("data-timer-state", "running");
     await refreshFromServer(page);
     await expect(cardA().locator(".task-timer")).toHaveAttribute("data-timer-state", "paused");
     await expect(cardA().getByRole("button", { name: "Retomar", exact: true })).toBeVisible();
     await expect(cardB().locator(".task-timer")).toHaveAttribute("data-timer-state", "running");
+    await expect(doingSection.locator(".task-title")).toHaveText(["Foco A", "Foco B"]);
 
     await cardA().getByRole("button", { name: "Retomar", exact: true }).click();
     await expect(page.locator(".pomodoro-notice")).toContainText(
       "A tarefa “Foco B” foi pausada para manter um timer ativo por vez.",
     );
+    await expect(doingSection.locator(".task-title")).toHaveText(["Foco A", "Foco B"]);
     await expect(cardA().locator(".task-timer")).toHaveAttribute("data-timer-state", "running");
     await refreshFromServer(pageB);
     await expect(cardBOnB().locator(".task-timer")).toHaveAttribute("data-timer-state", "paused");
@@ -1326,10 +1375,14 @@ test("Pomodoro real em dois aparelhos: troca pausa anterior, recarga, filtro, mo
     await expect(cardA()).toBeFocused();
     await expect(cardA().locator(".task-timer")).toHaveAttribute("data-timer-state", "paused");
 
+    // Movimento manual de um timer pausado preserva controles e respeita o contador de Hoje.
     await moveThroughMenu(page, "Foco A", "Hoje");
-    const todaySection = page.locator('section[data-column="today"]');
-    await expect(todaySection.locator(".task-title")).toHaveText(["Foco B", "Foco A"]);
-    await expect(todaySection.locator(".today-counter")).toHaveText("2/3");
+    await expect(todaySection.locator(".task-title")).toHaveText(["Foco A"]);
+    await expect(todaySection.locator(".today-counter")).toHaveText("1/3");
+    await expect(cardA().locator(".task-timer")).toHaveAttribute("data-timer-state", "paused");
+    await moveThroughMenu(page, "Foco A", "Em andamento");
+    await expect(doingSection.locator(".task-title")).toHaveText(["Foco B", "Foco A"]);
+    await expect(todaySection.locator(".today-counter")).toHaveText("0/3");
     await expect(cardA().locator(".task-timer")).toHaveAttribute("data-timer-state", "paused");
     await expect(cardA().locator(".focus-cycles")).toHaveText("0 ciclos");
 
@@ -1345,23 +1398,28 @@ test("Pomodoro real em dois aparelhos: troca pausa anterior, recarga, filtro, mo
     );
     await expect(cardA().locator(".focus-cycles")).toHaveText("1 ciclo");
     await expect(cardAOnB().locator(".focus-cycles")).toHaveText("1 ciclo");
+    await expect(doingSection.locator(".task-title")).toHaveText(["Foco B", "Foco A"]);
     expect(await focusCyclesInDb(taskAId)).toBe(1);
     expect(await timerStateInDb(taskAId)).toBe("finished");
+    expect(await taskColumnInDb(taskAId)).toBe("doing");
 
     await cardA().getByRole("button", { name: "Iniciar pausa curta" }).click();
     await expect(cardA().locator(".task-timer")).toHaveAttribute("data-timer-mode", "break");
     await expect(cardA().locator(".timer-display")).toHaveText("05:00");
+    await expect(doingSection.locator(".task-title")).toHaveText(["Foco B", "Foco A"]);
     await expireTimerInDb(taskAId);
     await refreshFromServer(page);
     await expect(page.locator(".pomodoro-finish-alert")).toContainText(
       "Pausa curta concluída em “Foco A”.",
     );
     await expect(cardA().locator(".focus-cycles")).toHaveText("1 ciclo");
+    await expect(doingSection.locator(".task-title")).toHaveText(["Foco B", "Foco A"]);
     expect(await focusCyclesInDb(taskAId)).toBe(1);
 
     await cardA().getByRole("button", { name: "Iniciar novo foco" }).click();
     await expect(cardA().locator(".task-timer")).toHaveAttribute("data-timer-mode", "focus");
     await expect(cardA().locator(".task-timer")).toHaveAttribute("data-timer-state", "running");
+    await expect(doingSection.locator(".task-title")).toHaveText(["Foco B", "Foco A"]);
     await pageB.reload();
     await expect(pageB.locator(READY_STATE)).toBeVisible();
     await expect(cardByTitle(pageB, "Foco A").locator(".task-timer")).toHaveAttribute(
@@ -1384,9 +1442,99 @@ test("Pomodoro real em dois aparelhos: troca pausa anterior, recarga, filtro, mo
     await expect(cardByTitle(pageB, "Foco A")).toHaveCount(0);
     await expect(pageB.locator(".pomodoro-hidden-bar")).toHaveCount(0);
     await expect(cardBOnB().locator(".task-timer")).toHaveAttribute("data-timer-state", "paused");
+    await expect(pageB.locator('section[data-column="doing"] .task-title')).toHaveText(["Foco B"]);
   } finally {
     await secondContext.close();
   }
+});
+
+test("Pomodoro real em Hoje: 4/3 → 3/3 continua bloqueado, 3/3 → 2/3 libera vaga, ordem em Em andamento e pausa/reset/fim preservam a coluna", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  const email = uniqueEmail("pomodoro-hoje");
+  await registerThroughUi(page, "Ana Souza", email);
+  for (const title of ["Hoje A", "Hoje B", "Hoje C", "Hoje D", "Quinta"]) {
+    await createTaskThroughUi(page, title);
+  }
+  await moveThroughMenu(page, "Hoje A", "Hoje");
+  await moveThroughMenu(page, "Hoje B", "Hoje");
+  await moveThroughMenu(page, "Hoje C", "Hoje");
+  const todaySection = page.locator('section[data-column="today"]');
+  const doingSection = page.locator('section[data-column="doing"]');
+  const backlogSection = page.locator('section[data-column="backlog"]');
+  await expect(todaySection.locator(".today-counter")).toHaveText("3/3");
+
+  // Modela importação legada acima do limite: 4 tarefas em Hoje.
+  const taskDId = await cardByTitle(page, "Hoje D").getAttribute("data-task-id");
+  if (!taskDId) {
+    throw new Error("Tarefa Hoje D sem identificador.");
+  }
+  await forceTaskColumnInDb(taskDId, "today");
+  await page.reload();
+  await expect(page.locator(READY_STATE)).toBeVisible();
+  await expect(todaySection.locator(".today-counter")).toHaveText("4/3");
+  await expect(todaySection.locator(".today-counter")).toHaveAttribute("data-limit-state", "over");
+
+  // Iniciar em Hoje com 4/3 move para Em andamento, mas Hoje fica em 3/3 e ainda bloqueia.
+  await cardByTitle(page, "Hoje A").getByRole("button", { name: "Iniciar", exact: true }).click();
+  await expect(doingSection.locator(".task-title")).toHaveText(["Hoje A"]);
+  await expect(todaySection.locator(".today-counter")).toHaveText("3/3");
+  await expect(todaySection.locator(".today-counter")).toHaveAttribute("data-limit-state", "limit");
+  expect(await taskColumnInDb(await taskIdByTitle(page, "Hoje A"))).toBe("doing");
+
+  const quinta = cardByTitle(page, "Quinta");
+  await quinta.getByRole("button", { name: "Mover para" }).click();
+  const blockedToday = quinta.getByRole("menuitem", { name: /Hoje/ });
+  await expect(blockedToday).toContainText("3/3 · bloqueado");
+  await blockedToday.click();
+  await expect(page.locator(".board-limit-notice")).toHaveText(
+    "Hoje já tem 3 tarefas (3/3). Para adicionar outra, mova ou conclua uma tarefa que já está em Hoje.",
+  );
+  await expect(backlogSection.locator(".task-title")).toHaveText(["Quinta"]);
+  await expect(todaySection.locator(".today-counter")).toHaveText("3/3");
+
+  // Iniciar outra tarefa de Hoje (3/3 → 2/3) libera a vaga; Em andamento preserva a ordem.
+  await cardByTitle(page, "Hoje B").getByRole("button", { name: "Iniciar", exact: true }).click();
+  await expect(todaySection.locator(".today-counter")).toHaveText("2/3");
+  await expect(todaySection.locator(".today-counter")).toHaveAttribute(
+    "data-limit-state",
+    "neutral",
+  );
+  await expect(doingSection.locator(".task-title")).toHaveText(["Hoje A", "Hoje B"]);
+  await expect(page.locator(".pomodoro-notice")).toContainText(
+    "A tarefa “Hoje A” foi pausada para manter um timer ativo por vez.",
+  );
+
+  const cardB = () => cardByTitle(page, "Hoje B");
+  await cardB().getByRole("button", { name: "Pausar", exact: true }).click();
+  await expect(cardB().locator(".task-timer")).toHaveAttribute("data-timer-state", "paused");
+  await expect(doingSection.locator(".task-title")).toHaveText(["Hoje A", "Hoje B"]);
+  await clickCardMenuAction(cardB(), "Zerar");
+  await expect(cardB().locator(".task-timer")).toHaveAttribute("data-timer-state", "paused");
+  await expect(cardB().locator(".timer-display")).toHaveText("25:00");
+  await expect(doingSection.locator(".task-title")).toHaveText(["Hoje A", "Hoje B"]);
+  await cardB().getByRole("button", { name: "Iniciar", exact: true }).click();
+  await expect(cardB().locator(".task-timer")).toHaveAttribute("data-timer-state", "running");
+  await expect(doingSection.locator(".task-title")).toHaveText(["Hoje A", "Hoje B"]);
+
+  await moveThroughMenu(page, "Quinta", "Hoje");
+  await expect(todaySection.locator(".task-title")).toHaveText(["Hoje C", "Hoje D", "Quinta"]);
+  await expect(todaySection.locator(".today-counter")).toHaveText("3/3");
+  await expect(todaySection.locator(".today-counter")).toHaveAttribute("data-limit-state", "limit");
+  await expect(page.locator(".board-limit-notice")).toHaveCount(0);
+
+  // Concluir o ciclo mantém a tarefa em Em andamento, mesmo com Hoje em 3/3.
+  const taskBId = await taskIdByTitle(page, "Hoje B");
+  await expireTimerInDb(taskBId);
+  await refreshFromServer(page);
+  await expect(page.locator(".pomodoro-finish-alert")).toContainText(
+    "Foco concluído em “Hoje B”. +1 ciclo salvo (1 ciclo no total).",
+  );
+  await expect(doingSection.locator(".task-title")).toHaveText(["Hoje A", "Hoje B"]);
+  await expect(cardB().locator(".focus-cycles")).toHaveText("1 ciclo");
+  expect(await taskColumnInDb(taskBId)).toBe("doing");
+  expect(await focusCyclesInDb(taskBId)).toBe(1);
 });
 
 test("Pomodoro real: áudio bloqueado avisa sem quebrar o alerta visual e resposta perdida ao concluir reutiliza o operationId sem crédito duplicado", async ({
@@ -1404,6 +1552,7 @@ test("Pomodoro real: áudio bloqueado avisa sem quebrar o alerta visual e respos
   const email = uniqueEmail("pomodoro-audio");
   await registerThroughUi(page, "Ana Souza", email);
   await createTaskThroughUi(page, "Ciclo único");
+  await moveThroughMenu(page, "Ciclo único", "Em andamento");
   const card = () => cardByTitle(page, "Ciclo único");
   const taskId = await card().getAttribute("data-task-id");
   if (!taskId) {
@@ -1420,8 +1569,11 @@ test("Pomodoro real: áudio bloqueado avisa sem quebrar o alerta visual e respos
     "O navegador bloqueou o som suave. O alerta visual continua ativo.",
   );
 
-  await clickCardMenuAction(card(), "Iniciar foco");
+  await card().getByRole("button", { name: "Iniciar", exact: true }).click();
   await expect(card().locator(".task-timer")).toHaveAttribute("data-timer-state", "running");
+  await expect(
+    page.locator('section[data-column="doing"] .task-title', { hasText: "Ciclo único" }),
+  ).toHaveCount(1);
   await expireTimerInDb(taskId);
   await refreshFromServer(page);
   await expect(page.locator(".pomodoro-finish-alert")).toContainText(

@@ -1122,9 +1122,22 @@ export async function installMockAuthApi(
       const operationKey = `${account.id}:${operationId}`;
       const previous = state.operations.get(operationKey);
       const pomodoro = accountPomodoro(state, account);
-      const respond = async (pausedTaskId?: string) => {
+      const respond = async (receipt: { readonly pausedTaskId?: string }, includeTask: boolean) => {
         const current = pomodoroSnapshot(state, account);
-        await json(route, 200, pausedTaskId === undefined ? current : { ...current, pausedTaskId });
+        const withPaused =
+          receipt.pausedTaskId === undefined
+            ? current
+            : { ...current, pausedTaskId: receipt.pausedTaskId };
+        if (!includeTask) {
+          await json(route, 200, withPaused);
+          return;
+        }
+        // Replay projeta a tarefa atual da base, nunca o histórico do recibo.
+        const currentTask = (state.boards.get(account.id) ?? []).find((item) => item.id === target);
+        await json(route, 200, {
+          ...withPaused,
+          task: currentTask ? publicTask(currentTask) : null,
+        });
       };
       if (previous) {
         if (previous.requestHash !== requestHash) {
@@ -1139,7 +1152,7 @@ export async function installMockAuthApi(
           return;
         }
         const receipt = previous.result as { readonly pausedTaskId?: string };
-        await respond(receipt.pausedTaskId);
+        await respond(receipt, action === "startFocus");
         return;
       }
       if (await applyPomodoroFailure(route, false)) {
@@ -1195,7 +1208,21 @@ export async function installMockAuthApi(
           );
           return;
         }
+        if (task.column !== "today" && task.column !== "doing") {
+          await json(
+            route,
+            409,
+            errorBody("TIMER_STALE", "O timer mudou. Atualize para continuar."),
+          );
+          return;
+        }
         setRunning(target, "focus", POMODORO_DURATIONS.focus);
+        if (task.column === "today") {
+          state.boards.set(account.id, [
+            ...board.filter((item) => item.id !== target),
+            { ...task, column: "doing" },
+          ]);
+        }
       } else if (action === "startBreak") {
         if (timer?.mode !== "focus" || timer.state !== "finished") {
           await json(
@@ -1276,7 +1303,7 @@ export async function installMockAuthApi(
       if (await applyPomodoroFailure(route, true)) {
         return;
       }
-      await respond(pausedTaskId);
+      await respond(pausedTaskId === undefined ? {} : { pausedTaskId }, action === "startFocus");
       return;
     }
 

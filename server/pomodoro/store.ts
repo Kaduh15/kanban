@@ -1,5 +1,5 @@
 import type { Pool, PoolClient } from "pg";
-import { BoardError, sessionRequired } from "../board/store.ts";
+import { BoardError, findTask, moveTask, sessionRequired } from "../board/store.ts";
 
 const durations = { focus: 1_500_000, break: 300_000 };
 type Mode = keyof typeof durations;
@@ -66,11 +66,8 @@ export async function transition(
   revision: string,
   action: Action,
 ) {
-  const exists = await db.query("SELECT 1 FROM tasks WHERE user_id = $1 AND id = $2", [
-    user,
-    taskId,
-  ]);
-  if (!exists.rowCount) throw new BoardError(404, "TASK_NOT_FOUND", "Tarefa não encontrada.");
+  const task = await findTask(db, user, taskId);
+  if (!task) throw new BoardError(404, "TASK_NOT_FOUND", "Tarefa não encontrada.");
 
   const current = await snapshot(db, user);
   const stale = new BoardError(409, "TIMER_STALE", "O timer mudou. Atualize para continuar.");
@@ -105,7 +102,9 @@ export async function transition(
   switch (action) {
     case "startFocus":
       if (timer && timer.state !== "finished") throw stale;
+      if (task.column !== "today" && task.column !== "doing") throw stale;
       await activate("focus", durations.focus);
+      if (task.column === "today") await moveTask(db, user, taskId, "doing");
       break;
     case "startBreak":
       if (timer?.mode !== "focus" || timer.state !== "finished") throw stale;

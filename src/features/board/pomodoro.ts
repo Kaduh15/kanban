@@ -4,6 +4,7 @@ import type {
   PomodoroTimer,
   PomodoroTimerState,
 } from "../../api/pomodoro";
+import type { Column } from "./model";
 
 export const FOCUS_DURATION_MS = 1_500_000;
 export const BREAK_DURATION_MS = 300_000;
@@ -129,7 +130,7 @@ export interface CardTimerPresentation {
 }
 
 export interface CardTimerContext {
-  readonly inToday: boolean;
+  readonly column: Column;
   readonly cycles: number;
 }
 
@@ -139,19 +140,23 @@ export function cardTimerPresentation(
   context: CardTimerContext,
 ): CardTimerPresentation {
   const controls = timerControls(timer);
+  const inFocusColumn = context.column === "today" || context.column === "doing";
   const hasTimer = timer !== undefined;
   const atFullDuration = timer?.state === "paused" && remainingMs >= durationFor(timer.mode);
   const active =
     timer !== undefined &&
     (timer.state === "running" || (timer.state === "paused" && !atFullDuration));
-  const visible = context.inToday || hasTimer || context.cycles > 0;
+  // Fora de Hoje/Em andamento só há caixa quando um ciclo em execução ou pausado
+  // acompanha o card após movimento manual; sem caixa ociosa nem novo foco.
+  const visible =
+    inFocusColumn || (hasTimer && (timer.state === "running" || timer.state === "paused"));
   if (!visible) {
     return {
       visible: false,
       active: false,
       statusLabel: "Parado",
       primary: null,
-      secondary: [{ action: "startFocus", label: "Iniciar foco", primary: true }],
+      secondary: [],
     };
   }
   let statusLabel = "Parado";

@@ -160,12 +160,16 @@ export async function insertTasks(
   return input;
 }
 
-export async function moveTask(client: PoolClient, user: string, id: string, column: Column) {
-  const current = await client.query<Task>(
+export async function findTask(client: PoolClient, user: string, id: string) {
+  const { rows } = await client.query<Task>(
     `SELECT ${taskFields} FROM tasks WHERE user_id = $1 AND id = $2`,
     [user, id],
   );
-  const task = current.rows[0];
+  return rows[0] ?? null;
+}
+
+export async function moveTask(client: PoolClient, user: string, id: string, column: Column) {
+  const task = await findTask(client, user, id);
   if (!task) {
     throw notFound();
   }
