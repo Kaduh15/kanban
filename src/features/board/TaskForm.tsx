@@ -18,10 +18,10 @@ interface TaskFormProps {
   onLabelChange: (label: string) => void;
   onToggleDetails: () => void;
   onSubmit: () => void;
+  onCancel?: () => void;
 }
 
 const ERROR_ID = "task-title-error";
-const HELP_ID = "task-title-help";
 const DETAILS_ID = "task-details-fields";
 
 export function TaskForm({
@@ -40,6 +40,7 @@ export function TaskForm({
   onLabelChange,
   onToggleDetails,
   onSubmit,
+  onCancel,
 }: TaskFormProps) {
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -61,8 +62,8 @@ export function TaskForm({
         onSubmit();
       }}
     >
-      <label htmlFor="task-title">Título da tarefa</label>
-      <div className="task-form-row">
+      <div className="field-group">
+        <label htmlFor="task-title">Título da tarefa</label>
         <input
           ref={inputRef}
           id="task-title"
@@ -74,32 +75,25 @@ export function TaskForm({
           autoComplete="off"
           disabled={busy}
           aria-invalid={titleError !== undefined}
-          aria-describedby={titleError !== undefined ? `${ERROR_ID} ${HELP_ID}` : HELP_ID}
+          aria-describedby={titleError !== undefined ? ERROR_ID : undefined}
           onChange={(event) => onTitleChange(event.target.value)}
         />
-        <button
-          type="button"
-          className="secondary-button details-toggle"
-          aria-expanded={expanded}
-          aria-controls={DETAILS_ID}
-          disabled={busy}
-          onClick={onToggleDetails}
-        >
-          {expanded ? "− Menos detalhes" : "+ Mais detalhes"}
-        </button>
-        <button type="submit" className="primary-button" disabled={busy}>
-          Criar tarefa
-        </button>
+        {titleError !== undefined && (
+          <p id={ERROR_ID} className="field-error">
+            {titleError}
+          </p>
+        )}
       </div>
-      {titleError !== undefined && (
-        <p id={ERROR_ID} className="field-error">
-          {titleError}
-        </p>
-      )}
-      <p id={HELP_ID} className="field-help">
-        A nova tarefa entra em Backlog e é sincronizada com sua conta.
-      </p>
-      <p className="field-help">Opcional: descrição, prioridade e 1 etiqueta.</p>
+      <button
+        type="button"
+        className="secondary-button details-toggle"
+        aria-expanded={expanded}
+        aria-controls={DETAILS_ID}
+        disabled={busy}
+        onClick={onToggleDetails}
+      >
+        {expanded ? "− Menos detalhes" : "+ Mais detalhes"}
+      </button>
       <div id={DETAILS_ID} hidden={!expanded}>
         {expanded && (
           <OptionalFields
@@ -116,6 +110,16 @@ export function TaskForm({
             onLabelChange={onLabelChange}
           />
         )}
+      </div>
+      <div className="task-dialog-actions">
+        {onCancel !== undefined && (
+          <button type="button" className="secondary-button" disabled={busy} onClick={onCancel}>
+            Cancelar
+          </button>
+        )}
+        <button type="submit" className="primary-button" disabled={busy}>
+          Criar tarefa
+        </button>
       </div>
     </form>
   );

@@ -1,4 +1,4 @@
-import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useId, useRef, useState } from "react";
 import { getSession, logout } from "../../api/auth";
 import { saveTheme } from "../../api/theme";
 import type { Theme, User } from "../../api/types";
@@ -472,11 +472,12 @@ export function App() {
       key={state.user.id}
       userId={state.user.id}
       refreshToken={refreshToken}
-      header={(soundControl) => (
+      header={(soundControl, newTaskControl) => (
         <AuthenticatedHeader
           user={state.user}
           onLogout={handleLogout}
           soundControl={soundControl}
+          newTaskControl={newTaskControl}
           themeControl={
             <ThemeToggle
               theme={effectiveTheme}
@@ -554,10 +555,78 @@ function SessionCheckError({
   );
 }
 
+function initialsFor(name: string): string {
+  const parts = name
+    .trim()
+    .split(/\s+/u)
+    .filter((part) => part.length > 0);
+  if (parts.length === 0) {
+    return "?";
+  }
+  const first = parts[0]?.[0] ?? "";
+  const last = parts.length > 1 ? (parts[parts.length - 1]?.[0] ?? "") : "";
+  return `${first}${last}`.toLocaleUpperCase("pt-BR");
+}
+
+function AccountMenu({ user }: { readonly user: User }) {
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const popoverId = useId();
+
+  useEffect(() => {
+    if (!open) {
+      return;
+    }
+    const handlePointerDown = (event: PointerEvent) => {
+      const target = event.target as Node | null;
+      if (rootRef.current?.contains(target)) {
+        return;
+      }
+      setOpen(false);
+    };
+    const handleEscape = (event: globalThis.KeyboardEvent) => {
+      if (event.key !== "Escape") {
+        return;
+      }
+      event.preventDefault();
+      setOpen(false);
+      triggerRef.current?.focus();
+    };
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("keydown", handleEscape);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, [open]);
+
+  return (
+    <div className="account-menu" ref={rootRef}>
+      <button
+        ref={triggerRef}
+        type="button"
+        className="account-trigger"
+        aria-label={`Conta de ${user.name} (${user.email})`}
+        aria-expanded={open}
+        aria-controls={popoverId}
+        onClick={() => setOpen((value) => !value)}
+      >
+        <span aria-hidden="true">{initialsFor(user.name)}</span>
+      </button>
+      <div id={popoverId} className="account-popover" hidden={!open}>
+        <span className="account-name">{user.name}</span>
+        <span className="account-email">{user.email}</span>
+      </div>
+    </div>
+  );
+}
+
 function AuthenticatedHeader({
   user,
   onLogout,
   soundControl,
+  newTaskControl,
   themeControl,
   themeError,
   themeRetry,
@@ -565,6 +634,7 @@ function AuthenticatedHeader({
   readonly user: User;
   readonly onLogout: () => void;
   readonly soundControl?: ReactNode;
+  readonly newTaskControl?: ReactNode;
   readonly themeControl?: ReactNode;
   readonly themeError?: string | null;
   readonly themeRetry?: ReactNode;
@@ -576,19 +646,13 @@ function AuthenticatedHeader({
           <span className="brand-mark" aria-hidden="true">
             K
           </span>
-          <div>
-            <h1>Kanban Foco Diário</h1>
-            <p className="brand-subtitle">Seu quadro pessoal · sincronizado em qualquer aparelho</p>
-          </div>
+          <h1>Kanban Foco</h1>
         </div>
         <div className="account-area">
+          {newTaskControl}
           {soundControl}
           {themeControl}
-          <span className="session-dot" aria-hidden="true" />
-          <div className="account-identity">
-            <span className="account-name">{user.name}</span>
-            <span className="account-email">{user.email}</span>
-          </div>
+          <AccountMenu user={user} />
           <button type="button" className="logout-button" onClick={onLogout}>
             Sair
           </button>

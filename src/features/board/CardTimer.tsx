@@ -1,6 +1,6 @@
 import type { PomodoroAction, PomodoroTimer } from "../../api/pomodoro";
-import { taskFocusCycles, type Task } from "./model";
-import { FOCUS_DURATION_MS, formatClock, formatCycles, modeLabel, timerControls } from "./pomodoro";
+import { type Task, taskFocusCycles } from "./model";
+import { cardTimerPresentation, FOCUS_DURATION_MS, formatClock, formatCycles } from "./pomodoro";
 
 interface CardTimerProps {
   task: Task;
@@ -23,7 +23,14 @@ export function CardTimer({
   const state = timer?.state ?? "idle";
   const clock = formatClock(remainingMs);
   const cycles = timer?.focusCycles ?? taskFocusCycles(task);
-  const controls = timerControls(timer);
+  const presentation = cardTimerPresentation(timer, remainingMs, {
+    inToday: task.column === "today",
+    cycles,
+  });
+
+  if (!presentation.visible || presentation.primary === null) {
+    return null;
+  }
 
   return (
     <div
@@ -33,8 +40,8 @@ export function CardTimer({
       data-task-timer={task.id}
     >
       <div className="task-timer-info">
-        <span className="timer-mode">{modeLabel(mode)}</span>
         <span className="timer-display">{clock}</span>
+        <span className="timer-mode">{presentation.statusLabel}</span>
         <span className="focus-cycles">{formatCycles(cycles)}</span>
       </div>
       {savingComplete && (
@@ -43,17 +50,14 @@ export function CardTimer({
         </p>
       )}
       <div className="task-timer-actions">
-        {controls.map((control) => (
-          <button
-            key={`${control.action}-${control.label}`}
-            type="button"
-            className={`timer-action${control.primary ? " timer-action-primary" : ""}`}
-            disabled={busy}
-            onClick={() => onAction(control.action, task.id)}
-          >
-            {control.label}
-          </button>
-        ))}
+        <button
+          type="button"
+          className="timer-action timer-action-primary"
+          disabled={busy}
+          onClick={() => onAction(presentation.primary?.action ?? "startFocus", task.id)}
+        >
+          {presentation.primary.label}
+        </button>
       </div>
     </div>
   );

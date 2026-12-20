@@ -91,13 +91,14 @@ export function MoveMenu({
         ref={triggerRef}
         type="button"
         className="move-trigger"
+        aria-label="Mover para"
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
         disabled={disabled}
         onClick={() => (open ? onClose() : onOpen())}
       >
-        Mover para
+        Mover
       </button>
       {open && (
         <div

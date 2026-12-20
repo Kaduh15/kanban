@@ -13,6 +13,7 @@ import {
 } from "../../api/tasks";
 import { BoardFilters } from "./BoardFilters";
 import { Card, TASK_DRAG_TYPE } from "./Card";
+import { CreateTaskDialog } from "./CreateTaskDialog";
 import { DeleteConfirmDialog } from "./DeleteConfirmDialog";
 import {
   describeActiveFilters,
@@ -39,9 +40,15 @@ import {
   TITLE_REQUIRED_CREATE,
   validateTaskDraft,
 } from "./model";
-import { describeHiddenTimer, finishAlertMessage, timerControls } from "./pomodoro";
+import {
+  describeHiddenTimer,
+  durationFor,
+  finishAlertMessage,
+  formatClock,
+  modeLabel,
+  timerControls,
+} from "./pomodoro";
 import { TaskEditorDialog } from "./TaskEditorDialog";
-import { TaskForm } from "./TaskForm";
 import { usePomodoro } from "./usePomodoro";
 
 const EMPTY_COLUMN_MESSAGES: Readonly<Record<Column, string>> = {
@@ -141,7 +148,7 @@ interface CardFocusRequest {
   readonly nonce: number;
 }
 
-type BoardHeader = ReactNode | ((soundControl: ReactNode) => ReactNode);
+type BoardHeader = ReactNode | ((soundControl: ReactNode, newTaskControl: ReactNode) => ReactNode);
 
 interface BoardProps {
   header?: BoardHeader;
@@ -159,6 +166,7 @@ export function Board({
   onLogout,
 }: BoardProps = {}) {
   const [phase, setPhase] = useState<Phase>("loading");
+  const [createOpen, setCreateOpen] = useState(false);
   const [tasks, setTasks] = useState<readonly Task[]>([]);
   const [draft, setDraft] = useState<TaskDraft>(emptyTaskDraft);
   const [formErrors, setFormErrors] = useState<TaskFieldErrors>({});
@@ -237,6 +245,7 @@ export function Board({
     loadAbortRef.current?.abort();
     pendingMutationRef.current = null;
     setTasks([]);
+    setCreateOpen(false);
     setDraft(emptyTaskDraft());
     setFormErrors({});
     setFocusRequest({ field: "title", nonce: 0 });
@@ -427,6 +436,7 @@ export function Board({
           const serverTask = (result.data as TaskPayload).task;
           applyServerTask(intent, serverTask);
           if (intent.kind === "create") {
+            setCreateOpen(false);
             setDraft(emptyTaskDraft());
             setFormErrors({});
             setDetailsOpen(false);
@@ -580,6 +590,33 @@ export function Board({
       return;
     }
     setDetailsOpen((value) => !value);
+  };
+
+  const handleOpenCreate = () => {
+    if (savingRef.current || phase !== "ready") {
+      return;
+    }
+    setLimitNotice(false);
+    setSuccess(null);
+    setMutationError(null);
+    setOpenMenuTaskId(null);
+    setDraggingTaskId(null);
+    setEditingTaskId(null);
+    setDeletingTaskId(null);
+    setCreateOpen(true);
+    setFocusRequest((previous) => ({
+      field: "title",
+      nonce: previous.nonce + 1,
+    }));
+  };
+
+  const handleCloseCreate = () => {
+    if (savingRef.current) {
+      return;
+    }
+    setCreateOpen(false);
+    setMutationError(null);
+    setFocusRequest({ field: "title", nonce: 0 });
   };
 
   const handleSubmit = () => {
@@ -769,21 +806,32 @@ export function Board({
   };
 
   const visibleTaskIds = new Set(filteredTasks.map((task) => task.id));
-  const hiddenTimers =
-    filtersActive && tasks.length > 0
-      ? (pomodoro.snapshot?.timers ?? []).filter(
-          (timer) =>
-            !visibleTaskIds.has(timer.taskId) && tasks.some((task) => task.id === timer.taskId),
-        )
-      : [];
-  const hiddenPriority: Readonly<Record<string, number>> = { running: 0, paused: 1, finished: 2 };
-  const hiddenTimer = [...hiddenTimers].sort(
-    (left, right) => (hiddenPriority[left.state] ?? 3) - (hiddenPriority[right.state] ?? 3),
-  )[0];
-  const hiddenTimerControl = hiddenTimer ? timerControls(hiddenTimer)[0] : undefined;
-  const hiddenTimerRemaining = hiddenTimer ? pomodoro.remainingFor(hiddenTimer) : 0;
-  const hiddenTimerTitle =
-    hiddenTimer === undefined ? "" : (taskTitle(hiddenTimer.taskId) ?? "Tarefa");
+  const allTimers = pomodoro.snapshot?.timers ?? [];
+  const pillTimers = allTimers
+    .filter(
+      (timer) =>
+        timer.state === "running" ||
+        (timer.state === "paused" && pomodoro.remainingFor(timer) < durationFor(timer.mode)),
+    )
+    .sort((left, right) => {
+      const priority: Readonly<Record<string, number>> = { running: 0, paused: 1 };
+      const stateDiff = (priority[left.state] ?? 2) - (priority[right.state] ?? 2);
+      if (stateDiff !== 0) {
+        return stateDiff;
+      }
+      const leftHidden = visibleTaskIds.has(left.taskId) ? 1 : 0;
+      const rightHidden = visibleTaskIds.has(right.taskId) ? 1 : 0;
+      if (leftHidden !== rightHidden) {
+        return leftHidden - rightHidden;
+      }
+      return left.taskId.localeCompare(right.taskId);
+    });
+  const pillTimer = pillTimers[0];
+  const pillRemaining = pillTimer ? pomodoro.remainingFor(pillTimer) : 0;
+  const pillTitle = pillTimer ? (taskTitle(pillTimer.taskId) ?? "Tarefa") : "";
+  const pillControls = pillTimer ? timerControls(pillTimer) : [];
+  const pillPrimary = pillControls.find((control) => control.primary) ?? pillControls[0];
+  const pillHidden = pillTimer !== undefined && !visibleTaskIds.has(pillTimer.taskId);
   const finishAlertTask =
     pomodoro.finishAlert === null
       ? undefined
@@ -803,12 +851,99 @@ export function Board({
         type="button"
         className="sound-toggle"
         aria-pressed={pomodoro.soundEnabled}
+        aria-label={pomodoro.soundEnabled ? "Som suave: Ligado" : "Som suave: Silenciado"}
+        title={pomodoro.soundEnabled ? "Som suave: Ligado" : "Som suave: Silenciado"}
         onClick={pomodoro.toggleSound}
       >
-        {pomodoro.soundEnabled ? "Som suave: Ligado" : "Som suave: Silenciado"}
+        {pomodoro.soundEnabled ? (
+          <svg
+            className="sound-icon"
+            viewBox="0 0 18 18"
+            width="16"
+            height="16"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M3.5 7h2.3L9 4.3v9.4L5.8 11H3.5z" />
+            <path d="M12 6.4a3.6 3.6 0 0 1 0 5.2M13.9 4.5a6.3 6.3 0 0 1 0 9" />
+          </svg>
+        ) : (
+          <svg
+            className="sound-icon"
+            viewBox="0 0 18 18"
+            width="16"
+            height="16"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M3.5 7h2.3L9 4.3v9.4L5.8 11H3.5z" />
+            <path d="m12 6.8 3.2 4.4M15.2 6.8 12 11.2" />
+          </svg>
+        )}
+        <span className="visually-hidden">
+          {pomodoro.soundEnabled ? "Som suave: Ligado" : "Som suave: Silenciado"}
+        </span>
       </button>
     ) : null;
-  const renderedHeader = typeof header === "function" ? header(soundControl) : header;
+  const newTaskControl =
+    phase === "ready" ? (
+      <button type="button" className="primary-button new-task-button" onClick={handleOpenCreate}>
+        + Nova tarefa
+      </button>
+    ) : null;
+  const timerPill =
+    phase === "ready" && pillTimer !== undefined && pillPrimary !== undefined ? (
+      <div
+        className={`board-timer-pill${pillHidden ? " pomodoro-hidden-bar" : ""}`}
+        role="status"
+        data-timer-pill-state={pillTimer.state}
+      >
+        <span className="timer-pill-dot" aria-hidden="true" />
+        <span className="timer-pill-label">
+          <span className="timer-pill-mode">
+            {modeLabel(pillTimer.mode)} {pillTimer.state === "running" ? "ativo" : "pausado"}
+          </span>
+          <span className="timer-pill-sep" aria-hidden="true">
+            •
+          </span>
+          <span className="timer-display">{formatClock(pillRemaining)}</span>
+        </span>
+        {pillHidden && (
+          <span className="visually-hidden">
+            {" "}
+            {describeHiddenTimer(pillTimer, pillRemaining, pillTitle)}
+          </span>
+        )}
+        <button
+          type="button"
+          className="timer-pill-action"
+          aria-label={pillPrimary.label}
+          disabled={pomodoro.busy}
+          onClick={() => pomodoro.runAction(pillPrimary.action, pillTimer.taskId)}
+        >
+          {pillPrimary.label}
+        </button>
+        {pillHidden && (
+          <button
+            type="button"
+            className="timer-pill-return"
+            onClick={() => handleReturnToCard(pillTimer.taskId)}
+          >
+            Voltar ao card
+          </button>
+        )}
+      </div>
+    ) : null;
+  const renderedHeader =
+    typeof header === "function" ? header(soundControl, newTaskControl) : header;
 
   return (
     <div className="app-shell">
@@ -818,14 +953,12 @@ export function Board({
             <span className="brand-mark" aria-hidden="true">
               K
             </span>
-            <div>
-              <h1>Kanban Foco Diário</h1>
-              <p className="brand-subtitle">
-                Seu quadro pessoal · sincronizado em qualquer aparelho
-              </p>
-            </div>
+            <h1>Kanban Foco</h1>
           </div>
-          <div className="account-area">{soundControl}</div>
+          <div className="account-area">
+            {newTaskControl}
+            {soundControl}
+          </div>
         </header>
       )}
 
@@ -863,28 +996,10 @@ export function Board({
               </div>
             )}
 
-            <TaskForm
-              title={draft.title}
-              description={draft.description}
-              priority={draft.priority}
-              label={draft.label}
-              errors={formErrors}
-              focusRequest={focusRequest}
-              expanded={detailsOpen}
-              suggestions={labelSuggestions}
-              busy={saving}
-              onTitleChange={handleTitleChange}
-              onDescriptionChange={handleDescriptionChange}
-              onPriorityChange={handlePriorityChange}
-              onLabelChange={handleLabelChange}
-              onToggleDetails={handleToggleDetails}
-              onSubmit={handleSubmit}
-            />
-
             <BoardFilters
               filters={filters}
               labelSuggestions={labelSuggestions}
-              showClear={!noFilteredResults}
+              timerSlot={timerPill}
               onQueryChange={handleFilterQueryChange}
               onPriorityChange={handleFilterPriorityChange}
               onLabelChange={handleFilterLabelChange}
@@ -892,7 +1007,7 @@ export function Board({
             />
 
             {filtersActive && (
-              <div className="board-alert board-filter-banner" role="status">
+              <div className="visually-hidden board-filter-banner" role="status">
                 <p>
                   {`Filtro ativo: mostrando ${filteredTasks.length} de ${tasks.length} tarefas. O contador de Hoje (${todayCount}/3) continua exibindo o total real salvo na conta (não apenas os cards filtrados).`}
                 </p>
@@ -949,31 +1064,6 @@ export function Board({
               </div>
             )}
 
-            {hiddenTimer !== undefined && hiddenTimerControl !== undefined && (
-              <div className="pomodoro-hidden-bar" role="status">
-                <p>{describeHiddenTimer(hiddenTimer, hiddenTimerRemaining, hiddenTimerTitle)}</p>
-                <div className="pomodoro-hidden-actions">
-                  <button
-                    type="button"
-                    className="retry-button"
-                    disabled={pomodoro.busy}
-                    onClick={() =>
-                      pomodoro.runAction(hiddenTimerControl.action, hiddenTimer.taskId)
-                    }
-                  >
-                    {hiddenTimerControl.label}
-                  </button>
-                  <button
-                    type="button"
-                    className="secondary-button"
-                    onClick={() => handleReturnToCard(hiddenTimer.taskId)}
-                  >
-                    Voltar ao card
-                  </button>
-                </div>
-              </div>
-            )}
-
             {limitNotice && (
               <div className="board-alert board-alert-warning board-limit-notice" role="alert">
                 <p>{todayBlockWarning(Math.max(todayCount, TODAY_LIMIT), mobileLayout)}</p>
@@ -988,7 +1078,8 @@ export function Board({
 
             {mutationError !== null &&
               pendingMutationRef.current?.kind !== "edit" &&
-              pendingMutationRef.current?.kind !== "delete" && (
+              pendingMutationRef.current?.kind !== "delete" &&
+              pendingMutationRef.current?.kind !== "create" && (
                 <div className="board-alert board-alert-error" role="alert">
                   <p>{mutationError}</p>
                   <button
@@ -1018,13 +1109,6 @@ export function Board({
                 <p className="filter-empty-help">
                   Tente outro termo de busca ou limpe os filtros para ver todo o quadro novamente.
                 </p>
-                <button
-                  type="button"
-                  className="primary-button filter-clear-empty"
-                  onClick={handleClearFilters}
-                >
-                  Limpar filtros
-                </button>
               </section>
             )}
 
@@ -1062,6 +1146,29 @@ export function Board({
                   ? FILTER_FOOTER
                   : EMPTY_FOOTER}
             </p>
+
+            {createOpen && (
+              <CreateTaskDialog
+                title={draft.title}
+                description={draft.description}
+                priority={draft.priority}
+                label={draft.label}
+                errors={formErrors}
+                focusRequest={focusRequest}
+                expanded={detailsOpen}
+                suggestions={labelSuggestions}
+                busy={saving}
+                error={pendingMutationRef.current?.kind === "create" ? mutationError : null}
+                onTitleChange={handleTitleChange}
+                onDescriptionChange={handleDescriptionChange}
+                onPriorityChange={handlePriorityChange}
+                onLabelChange={handleLabelChange}
+                onToggleDetails={handleToggleDetails}
+                onCancel={handleCloseCreate}
+                onSubmit={handleSubmit}
+                onRetry={handleRetryMutation}
+              />
+            )}
 
             {editingTask !== undefined && (
               <TaskEditorDialog

@@ -10,6 +10,7 @@ import {
   seedSessionCookie,
   setAccountTasks,
 } from "./helpers/mockAuthApi";
+import { ensureCreateDialog } from "./helpers/ui";
 
 const READY_STATE = '[data-board-phase="ready"]';
 const BLOCK_WARNING =
@@ -73,7 +74,9 @@ test("contador 0/3 durante loading vira 0/3 vazio e estados neutral, limite e ac
   await expect(counter).toHaveAttribute("data-limit-state", "neutral");
   await expect(todaySection(page).locator(".today-help")).toHaveCount(0);
 
+  await ensureCreateDialog(page);
   await page.getByLabel("Título da tarefa").fill("Segunda em Hoje");
+  await ensureCreateDialog(page);
   await page.getByRole("button", { name: "Criar tarefa" }).click();
   await expect(counter).toHaveText("1/3");
   const secondCard = cardByTitle(page, "Segunda em Hoje");
@@ -81,7 +84,9 @@ test("contador 0/3 durante loading vira 0/3 vazio e estados neutral, limite e ac
   await secondCard.getByRole("menuitem", { name: "Hoje" }).click();
   await expect(counter).toHaveText("2/3");
 
+  await ensureCreateDialog(page);
   await page.getByLabel("Título da tarefa").fill("Terceira em Hoje");
+  await ensureCreateDialog(page);
   await page.getByRole("button", { name: "Criar tarefa" }).click();
   const thirdCard = cardByTitle(page, "Terceira em Hoje");
   await thirdCard.getByRole("button", { name: "Mover para" }).click();
@@ -94,7 +99,9 @@ test("contador 0/3 durante loading vira 0/3 vazio e estados neutral, limite e ac
   );
   await expect(page.locator(".board-limit-notice")).toHaveCount(0);
 
+  await ensureCreateDialog(page);
   await page.getByLabel("Título da tarefa").fill("Quarta bloqueada");
+  await ensureCreateDialog(page);
   await page.getByRole("button", { name: "Criar tarefa" }).click();
   const fourth = cardByTitle(page, "Quarta bloqueada");
   await fourth.getByRole("button", { name: "Mover para" }).click();
@@ -144,7 +151,7 @@ test("menu bloqueado por teclado e arraste mantêm origem e foco; liberação au
   expect(api.requests.filter((request) => request.method === "PATCH")).toHaveLength(0);
 
   const dragCard = cardByTitle(page, "Origem arraste");
-  await dragCard.locator(".drag-handle").dragTo(todaySection(page));
+  await dragCard.locator(".task-card-main").dragTo(todaySection(page));
   await expect(page.locator(".board-limit-notice")).toHaveText(BLOCK_WARNING);
   await expect(dragCard).toBeFocused();
   await expect(dragCard.locator(".task-title")).toHaveText("Origem arraste");

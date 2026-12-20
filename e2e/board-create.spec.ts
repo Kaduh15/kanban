@@ -8,6 +8,7 @@ import {
   seedSessionCookie,
   setAccountTasks,
 } from "./helpers/mockAuthApi";
+import { ensureCreateDialog } from "./helpers/ui";
 
 const READY_STATE = '[data-board-phase="ready"]';
 const STORAGE_KEY = "kanban.board.v1";
@@ -33,12 +34,12 @@ test("quadro vazio da conta mostra quatro colunas, contagens zeradas e orientaç
   page.on("pageerror", (error) => pageErrors.push(error.message));
   const { api } = await openBoard(page, context);
 
-  await expect(page.getByRole("heading", { level: 1, name: "Kanban Foco Diário" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Kanban Foco" })).toBeVisible();
+  await expect(page.locator(".brand-subtitle")).toHaveCount(0);
   await expect(page.locator(".account-name")).toHaveText("Ana Souza");
   await expect(page.locator(".account-email")).toHaveText("ana@exemplo.com");
-  await expect(page.locator(".brand-subtitle")).toHaveText(
-    "Seu quadro pessoal · sincronizado em qualquer aparelho",
-  );
+  await expect(page.getByRole("button", { name: "+ Nova tarefa" })).toBeVisible();
+  await expect(page.locator(".task-form")).toHaveCount(0);
   for (const label of ["Backlog", "Hoje", "Em andamento", "Concluído"]) {
     await expect(page.getByRole("heading", { level: 2, name: label })).toBeVisible();
   }
@@ -60,9 +61,6 @@ test("quadro vazio da conta mostra quatro colunas, contagens zeradas e orientaç
   );
   await expect(page.getByText(EMPTY_BANNER_TEXT)).toBeVisible();
   await expect(
-    page.getByText("A nova tarefa entra em Backlog e é sincronizada com sua conta."),
-  ).toBeVisible();
-  await expect(
     page.getByText(
       "Sincronizado com sua conta · suas tarefas ficam disponíveis em qualquer aparelho conectado",
     ),
@@ -73,18 +71,21 @@ test("quadro vazio da conta mostra quatro colunas, contagens zeradas e orientaç
   expect(pageErrors).toEqual([]);
 });
 
-test("cria tarefa na API, confirma só após resposta, limpa o campo e mantém ao recarregar", async ({
+test("cria tarefa na API, confirma só após resposta, fecha o diálogo e mantém ao recarregar", async ({
   page,
   context,
 }) => {
   const { account, state, api } = await openBoard(page, context);
   const input = page.getByLabel("Título da tarefa");
+  await ensureCreateDialog(page);
   await input.fill("  Revisar orçamento mensal  ");
+  await ensureCreateDialog(page);
   await page.getByRole("button", { name: "Criar tarefa" }).click();
 
   const success = page.getByRole("status").filter({ hasText: CREATED_FEEDBACK });
   await expect(success).toBeVisible();
-  await expect(input).toHaveValue("");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(input).toHaveCount(0);
   await expect(page.getByText(EMPTY_BANNER_TEXT)).toHaveCount(0);
   await expect(page.locator(`section[data-column="backlog"] .task-card`)).toHaveCount(1);
   await expect(page.locator(`section[data-column="backlog"] .task-title`)).toHaveText(
@@ -134,10 +135,14 @@ test("acrescenta tarefas no fim de Backlog e renderiza o título como texto lite
   const input = page.getByLabel("Título da tarefa");
   const createButton = page.getByRole("button", { name: "Criar tarefa" });
 
+  await ensureCreateDialog(page);
   await input.fill("Primeira tarefa");
+  await ensureCreateDialog(page);
   await createButton.click();
   await expect(page.locator(`section[data-column="backlog"] .task-card`)).toHaveCount(1);
+  await ensureCreateDialog(page);
   await input.fill("<b>Segunda & tarefa</b>");
+  await ensureCreateDialog(page);
   await createButton.click();
 
   const cards = page.locator(`section[data-column="backlog"] .task-card`);
@@ -163,6 +168,7 @@ test("título vazio mostra erro inline, foco no campo e não cria nem chama a AP
   const input = page.getByLabel("Título da tarefa");
   const createButton = page.getByRole("button", { name: "Criar tarefa" });
 
+  await ensureCreateDialog(page);
   await createButton.click();
 
   await expect(page.getByText("Informe um título para criar a tarefa.")).toBeVisible();

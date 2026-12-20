@@ -8,6 +8,7 @@ import {
   seedSessionCookie,
   setAccountTasks,
 } from "./helpers/mockAuthApi";
+import { clickCardMenuAction } from "./helpers/ui";
 
 const READY_STATE = '[data-board-phase="ready"]';
 const PASSWORD = "uma senha bem longa";
@@ -85,7 +86,9 @@ test("busca e filtros combinados mantêm total real de Hoje, mostram nenhum resu
     "#Trabalho",
     "Todas",
   ]);
-  await expect(clear).toHaveCount(0);
+  await expect(clear).toHaveText("Limpar filtros");
+  await expect(clear).toBeVisible();
+  await expect(clear).toBeDisabled();
   await expect(banner).toHaveCount(0);
   await expect(todayHelp).toHaveCount(0);
   await expect(severity).toHaveText("3/3");
@@ -111,17 +114,14 @@ test("busca e filtros combinados mantêm total real de Hoje, mostram nenhum resu
   await expect(banner).toHaveText(
     "Filtro ativo: mostrando 3 de 6 tarefas. O contador de Hoje (3/3) continua exibindo o total real salvo na conta (não apenas os cards filtrados).",
   );
-  await expect(page.locator(".filter-status")).toHaveText("Filtro ativo · 1 critério");
   await expect(clear).toBeVisible();
 
   await priority.selectOption("high");
   await expect(visibleTitles(page)).toHaveText(["Orçamento da casa", "Revisar orçamento mensal"]);
-  await expect(page.locator(".filter-status")).toHaveText("Filtro ativo · 2 critérios");
   await expect(banner).toContainText("mostrando 2 de 6 tarefas");
 
   await label.selectOption("Casa");
   await expect(visibleTitles(page)).toHaveText(["Revisar orçamento mensal"]);
-  await expect(page.locator(".filter-status")).toHaveText("Filtro ativo · 3 critérios");
   await expect(banner).toContainText("mostrando 1 de 6 tarefas");
   await expect(todayHelp).toHaveText("Mostrando 1 de 3 tarefas salvas em Hoje (filtro ativo).");
   await expect(severity).toHaveText("3/3");
@@ -146,7 +146,8 @@ test("busca e filtros combinados mantêm total real de Hoje, mostram nenhum resu
     "Tente outro termo de busca ou limpe os filtros para ver todo o quadro novamente.",
   );
   await expect(clear).toHaveCount(1);
-  await expect(emptyResult.getByRole("button", { name: "Limpar filtros" })).toBeVisible();
+  await expect(clear).toBeEnabled();
+  await expect(emptyResult.getByRole("button", { name: "Limpar filtros" })).toHaveCount(0);
   await expect(severity).toHaveText("3/3");
   await expect(severity).toHaveAttribute("data-limit-state", "limit");
   await expect(todayHelp).toHaveText("Mostrando 0 de 3 tarefas salvas em Hoje (filtro ativo).");
@@ -159,7 +160,9 @@ test("busca e filtros combinados mantêm total real de Hoje, mostram nenhum resu
   await expect(search).toHaveValue("");
   await expect(priority).toHaveValue("");
   await expect(label).toHaveValue("");
-  await expect(clear).toHaveCount(0);
+  await expect(clear).toHaveText("Limpar filtros");
+  await expect(clear).toBeVisible();
+  await expect(clear).toBeDisabled();
   await expect(banner).toHaveCount(0);
   await expect(todayHelp).toHaveCount(0);
   await expect(emptyResult).toHaveCount(0);
@@ -234,7 +237,7 @@ test("Hoje 3/3 com uma tarefa visível bloqueia quarta entrada por menu e arrast
   await expect(severity).toHaveText("3/3");
   expect(patchRequests()).toHaveLength(0);
 
-  await backlogCard.locator(".drag-handle").dragTo(todaySection);
+  await backlogCard.locator(".task-card-main").dragTo(todaySection);
   await expect(page.locator(".board-limit-notice")).toHaveText(
     "Hoje já tem 3 tarefas (3/3). Para adicionar outra, mova ou conclua uma tarefa que já está em Hoje.",
   );
@@ -247,7 +250,7 @@ test("Hoje 3/3 com uma tarefa visível bloqueia quarta entrada por menu e arrast
   await expect(label).toHaveValue("Casa");
 
   const todayCard = cardByTitle(page, "Revisar orçamento");
-  await todayCard.getByRole("button", { name: "Editar" }).click();
+  await clickCardMenuAction(todayCard, "Editar");
   const editDialog = page.getByRole("dialog");
   await expect(editDialog.getByRole("heading", { name: "Editar tarefa" })).toBeVisible();
   await editDialog.getByLabel("Título *").fill("Revisar orçamento anual");
@@ -261,7 +264,7 @@ test("Hoje 3/3 com uma tarefa visível bloqueia quarta entrada por menu e arrast
   await expect(label).toHaveValue("Casa");
   await expect(severity).toHaveText("3/3");
 
-  await editedCard.getByRole("button", { name: "Excluir" }).click();
+  await clickCardMenuAction(editedCard, "Excluir");
   const deleteDialog = page.getByRole("dialog");
   await expect(deleteDialog).toContainText("Coluna atual: Hoje (3/3)");
   await expect(deleteDialog).toContainText("cairá de 3/3 para 2/3");

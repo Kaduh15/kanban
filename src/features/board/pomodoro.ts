@@ -119,3 +119,50 @@ export function finishAlertMessage(
   }
   return `Pausa curta concluída em “${title}”. Inicie um novo foco quando quiser.`;
 }
+
+export interface CardTimerPresentation {
+  readonly visible: boolean;
+  readonly active: boolean;
+  readonly statusLabel: string;
+  readonly primary: TimerControl | null;
+  readonly secondary: readonly TimerControl[];
+}
+
+export interface CardTimerContext {
+  readonly inToday: boolean;
+  readonly cycles: number;
+}
+
+export function cardTimerPresentation(
+  timer: PomodoroTimer | undefined,
+  remainingMs: number,
+  context: CardTimerContext,
+): CardTimerPresentation {
+  const controls = timerControls(timer);
+  const hasTimer = timer !== undefined;
+  const atFullDuration = timer?.state === "paused" && remainingMs >= durationFor(timer.mode);
+  const active =
+    timer !== undefined &&
+    (timer.state === "running" || (timer.state === "paused" && !atFullDuration));
+  const visible = context.inToday || hasTimer || context.cycles > 0;
+  if (!visible) {
+    return {
+      visible: false,
+      active: false,
+      statusLabel: "Parado",
+      primary: null,
+      secondary: [{ action: "startFocus", label: "Iniciar foco", primary: true }],
+    };
+  }
+  let statusLabel = "Parado";
+  if (timer?.state === "running") {
+    statusLabel = modeLabel(timer.mode);
+  } else if (timer?.state === "paused") {
+    statusLabel = atFullDuration ? "Parado" : modeLabel(timer.mode);
+  } else if (timer?.state === "finished") {
+    statusLabel = timer.mode === "focus" ? "Concluído" : "Pausa concluída";
+  }
+  const primary = controls.find((control) => control.primary) ?? controls[0] ?? null;
+  const secondary = controls.filter((control) => control !== primary);
+  return { visible: true, active, statusLabel, primary, secondary };
+}
