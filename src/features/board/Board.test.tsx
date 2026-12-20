@@ -850,4 +850,126 @@ describe("Board conectado à API", () => {
     expect(fetchSpy.mock.calls.filter(([, init]) => init?.method === "PATCH")).toHaveLength(1);
     expect(container?.querySelector(".board-loading")).toBeNull();
   });
+
+  it("no bloqueio local relê silenciosamente sem PATCH, mantém o aviso em 3/3 e libera quando o servidor volta a 2/3", async () => {
+    const baseTasks: Task[] = [
+      { id: "t1", title: "Hoje 1", column: "today" },
+      { id: "t2", title: "Hoje 2", column: "today" },
+      { id: "t3", title: "Hoje 3", column: "today" },
+      { id: "t4", title: "Origem", column: "backlog" },
+    ];
+    let listCalls = 0;
+    const fetchSpy = mockFetch((url, init) => {
+      if (url === "/api/tasks" && (init?.method ?? "GET") === "GET") {
+        listCalls += 1;
+        if (listCalls >= 3) {
+          return jsonResponse({
+            tasks: [
+              { id: "t1", title: "Hoje 1", column: "today" },
+              { id: "t2", title: "Hoje 2", column: "today" },
+              { id: "t3", title: "Hoje 3", column: "done" },
+              { id: "t4", title: "Origem", column: "backlog" },
+            ],
+          });
+        }
+        return jsonResponse({ tasks: baseTasks });
+      }
+      throw new Error(`URL inesperada: ${url}`);
+    });
+
+    await renderBoard();
+    await flush();
+    expect(listCalls).toBe(1);
+
+    const openAndBlock = async () => {
+      const card = container?.querySelector<HTMLElement>('[data-task-id="t4"]');
+      await act(async () => {
+        buttonByText(card as HTMLElement, "Mover para")?.click();
+      });
+      await act(async () => {
+        menuItemByText(card?.querySelector('[role="menu"]') as HTMLElement, "Hoje")?.click();
+      });
+      await flush();
+    };
+
+    await openAndBlock();
+    expect(listCalls).toBe(2);
+    expect(container?.querySelector(".board-loading")).toBeNull();
+    expect(container?.querySelector(".today-counter")?.textContent).toBe("3/3");
+    expect(container?.querySelector(".board-limit-notice")?.textContent).toContain(
+      "Hoje já tem 3 tarefas (3/3).",
+    );
+    expect(document.activeElement).toBe(container?.querySelector('[data-task-id="t4"]'));
+    expect(fetchSpy.mock.calls.filter(([, init]) => init?.method === "PATCH")).toHaveLength(0);
+
+    await openAndBlock();
+    expect(listCalls).toBe(3);
+    expect(container?.querySelector(".board-loading")).toBeNull();
+    expect(container?.querySelector(".today-counter")?.textContent).toBe("2/3");
+    expect(container?.querySelector(".today-counter")?.getAttribute("data-limit-state")).toBe(
+      "neutral",
+    );
+    expect(container?.querySelector(".board-limit-notice")).toBeNull();
+    expect(container?.querySelector('[data-column="today"] .today-help')).toBeNull();
+    expect(fetchSpy.mock.calls.filter(([, init]) => init?.method === "PATCH")).toHaveLength(0);
+
+    const card = container?.querySelector<HTMLElement>('[data-task-id="t4"]');
+    await act(async () => {
+      buttonByText(card as HTMLElement, "Mover para")?.click();
+    });
+    const option = menuItemByText(card?.querySelector('[role="menu"]') as HTMLElement, "Hoje");
+    expect(option?.textContent).not.toContain("bloqueado");
+  });
+
+  it("no bloqueio local, 503 mantém o quadro e o aviso, e 401 encerra a sessão", async () => {
+    const onSessionExpired = vi.fn();
+    const tasks: Task[] = [
+      { id: "t1", title: "Hoje 1", column: "today" },
+      { id: "t2", title: "Hoje 2", column: "today" },
+      { id: "t3", title: "Hoje 3", column: "today" },
+      { id: "t4", title: "Origem", column: "backlog" },
+    ];
+    let listCalls = 0;
+    mockFetch((url, init) => {
+      if (url === "/api/tasks" && (init?.method ?? "GET") === "GET") {
+        listCalls += 1;
+        if (listCalls === 1) {
+          return jsonResponse({ tasks });
+        }
+        if (listCalls === 2) {
+          return jsonResponse({ error: { code: "UNAVAILABLE", message: "Indisponível." } }, 503);
+        }
+        return jsonResponse({ error: { code: "SESSION_REQUIRED", message: "Entre." } }, 401);
+      }
+      throw new Error(`URL inesperada: ${url}`);
+    });
+
+    await renderBoard({ onSessionExpired });
+    await flush();
+
+    const triggerBlock = async () => {
+      const card = container?.querySelector<HTMLElement>('[data-task-id="t4"]');
+      await act(async () => {
+        buttonByText(card as HTMLElement, "Mover para")?.click();
+      });
+      await act(async () => {
+        menuItemByText(card?.querySelector('[role="menu"]') as HTMLElement, "Hoje")?.click();
+      });
+      await flush();
+    };
+
+    await triggerBlock();
+    expect(listCalls).toBe(2);
+    expect(container?.querySelector('[data-board-phase="ready"]')).not.toBeNull();
+    expect(container?.querySelector(".board-loading")).toBeNull();
+    expect(container?.querySelector(".today-counter")?.textContent).toBe("3/3");
+    expect(container?.querySelector(".board-limit-notice")).not.toBeNull();
+    expect(onSessionExpired).not.toHaveBeenCalled();
+
+    await triggerBlock();
+    expect(listCalls).toBe(3);
+    expect(onSessionExpired).toHaveBeenCalledTimes(1);
+    expect(container?.querySelector(".task-card")).toBeNull();
+    expect(container?.querySelector(".board-limit-notice")).toBeNull();
+  });
 });

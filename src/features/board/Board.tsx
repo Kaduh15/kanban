@@ -416,6 +416,7 @@ export function Board({
         id,
         nonce: (previous?.nonce ?? 0) + 1,
       }));
+      void loadTasks("refresh");
       return;
     }
     const result = move(tasks, id, column);

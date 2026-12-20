@@ -352,3 +352,72 @@ test("importação com 5/3 mantém todas visíveis, bloqueia novas entradas e li
   await expect(todaySection(page).locator(".task-title")).toHaveCount(3);
   await expect(page.locator(".board-alert-error")).toHaveCount(0);
 });
+
+test("bloqueio local relê em silêncio sem PATCH e libera quando outra aba reduz Hoje para 2/3", async ({
+  page,
+  context,
+}) => {
+  const seeded = [
+    mockTask("Hoje 1", "today"),
+    mockTask("Hoje 2", "today"),
+    mockTask("Hoje 3", "today"),
+    mockTask("Aguardando vaga", "backlog"),
+  ];
+  const { api, state, account } = await openBoard(page, context, seeded);
+  const secondTab = await context.newPage();
+  try {
+    await secondTab.goto("/");
+    await expect(secondTab.locator(READY_STATE)).toBeVisible();
+    const otherCounter = secondTab.locator('section[data-column="today"] .today-counter');
+    await expect(otherCounter).toHaveText("3/3");
+
+    const leaving = cardByTitle(page, "Hoje 3");
+    await leaving.getByRole("button", { name: "Mover para" }).click();
+    await leaving.getByRole("menuitem", { name: "Concluído" }).click();
+    await expect(page.locator(".today-counter")).toHaveText("2/3");
+
+    const getsBeforeBlock = api.requests.filter(
+      (request) => request.path === "/api/tasks" && request.method === "GET",
+    ).length;
+    const gate = createGate();
+    api.tasksGate = gate;
+    const waiting = cardByTitle(secondTab, "Aguardando vaga");
+    await waiting.getByRole("button", { name: "Mover para" }).click();
+    await waiting.getByRole("menuitem", { name: /Hoje/ }).click();
+
+    await expect(secondTab.locator(".board-limit-notice")).toHaveText(BLOCK_WARNING);
+    await expect(otherCounter).toHaveText("3/3");
+    await expect(secondTab.locator(".board-loading")).toHaveCount(0);
+    await expect(waiting).toBeFocused();
+    await expect(waiting.locator(".task-title")).toHaveText("Aguardando vaga");
+    expect(
+      api.requests.filter((request) => request.path === "/api/tasks" && request.method === "GET")
+        .length,
+    ).toBe(getsBeforeBlock + 1);
+
+    gate.open();
+    api.tasksGate = null;
+    await expect(otherCounter).toHaveText("2/3");
+    await expect(otherCounter).toHaveAttribute("data-limit-state", "neutral");
+    await expect(secondTab.locator(".board-limit-notice")).toHaveCount(0);
+    await expect(secondTab.locator('section[data-column="today"] .today-help')).toHaveCount(0);
+    await expect(waiting).toBeFocused();
+    await expect(waiting.locator(".task-title")).toHaveText("Aguardando vaga");
+    expect(api.requests.filter((request) => request.method === "PATCH")).toHaveLength(1);
+    expect(
+      api.requests.filter(
+        (request) => request.method === "PATCH" && request.path.includes(seeded[3]?.id ?? ""),
+      ),
+    ).toHaveLength(0);
+
+    await waiting.getByRole("button", { name: "Mover para" }).click();
+    const freeToday = waiting.getByRole("menuitem", { name: /Hoje/ });
+    await expect(freeToday).not.toContainText("bloqueado");
+    await freeToday.click();
+    await expect(otherCounter).toHaveText("3/3");
+    await expect(secondTab.locator('section[data-column="today"] .task-title')).toHaveCount(3);
+    expect(accountTasks(state, account).filter((task) => task.column === "today")).toHaveLength(3);
+  } finally {
+    await secondTab.close();
+  }
+});
