@@ -133,13 +133,28 @@ export async function moveTask(client: PoolClient, user: string, id: string, col
   if (!task) {
     throw new BoardError(404, "TASK_NOT_FOUND", "Tarefa não encontrada.");
   }
-  if (task.column !== column) {
-    await client.query(
-      `UPDATE tasks SET column_key = $3, position = (
+  if (task.column === column) return task;
+
+  if (column === "today") {
+    // boardStore.mutate holds the account lock and has already checked the receipt.
+    const { rows } = await client.query<{ full: boolean }>(
+      "SELECT count(*) >= 3 AS full FROM tasks WHERE user_id = $1 AND column_key = 'today'",
+      [user],
+    );
+    if (rows[0].full) {
+      throw new BoardError(
+        409,
+        "TODAY_LIMIT_REACHED",
+        "Hoje atingiu o limite de 3 tarefas. Mova ou conclua uma tarefa antes de adicionar outra.",
+      );
+    }
+  }
+
+  await client.query(
+    `UPDATE tasks SET column_key = $3, position = (
         SELECT COALESCE(max(position), 0) + 1 FROM tasks WHERE user_id = $1 AND column_key = $3
       ) WHERE user_id = $1 AND id = $2`,
-      [user, id, column],
-    );
-  }
+    [user, id, column],
+  );
   return { ...task, column };
 }
