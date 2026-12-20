@@ -165,3 +165,78 @@ test("aceita os limites de 15 e 128 pontos de código Unicode", async (context) 
     assert.equal(response.statusCode, 201);
   }
 });
+
+test("tema persistente por conta com origem, sessão e payload validados", async (context) => {
+  const pool = createDatabase();
+  const app = Fastify();
+  const emails = Array.from({ length: 2 }, () => `${randomUUID()}@example.org`);
+  context.after(async () => {
+    await app.close();
+    try {
+      await pool.query(
+        "DELETE FROM sessions USING users WHERE user_id = users.id AND email = ANY($1)",
+        [emails],
+      );
+      await pool.query("DELETE FROM users WHERE email = ANY($1)", [emails]);
+    } finally {
+      await pool.end();
+    }
+  });
+  await registerAuth(app, pool, origin);
+  const cookies = [];
+  for (const email of emails) {
+    const response = await app.inject({
+      method: "POST",
+      url: "/api/auth/register",
+      headers: { origin },
+      payload: { name: "Teste", email, password },
+    });
+    assert.equal(response.statusCode, 201);
+    cookies.push(String(response.headers["set-cookie"]).split(";")[0]);
+  }
+  const [first, second] = cookies;
+  const put = (payload: object, cookie?: string, requestOrigin = origin) =>
+    app.inject({
+      method: "PUT",
+      url: "/api/me/theme",
+      headers: { origin: requestOrigin, cookie },
+      payload,
+    });
+  const readTheme = async (cookie: string) => {
+    const response = await app.inject({ url: "/api/auth/session", headers: { cookie } });
+    assert.equal(response.statusCode, 200);
+    return response.json().user.theme;
+  };
+  assert.equal(
+    (await put({ theme: "dark" }, first, "https://example.org")).json().error.code,
+    "ORIGIN_DENIED",
+  );
+  assert.equal((await put({ theme: "dark" })).json().error.code, "SESSION_REQUIRED");
+  for (const payload of [
+    [],
+    {},
+    { theme: null },
+    { theme: "system" },
+    { theme: "dark", email: emails[1] },
+  ]) {
+    const response = await put(payload, first);
+    assert.equal(response.statusCode, 400);
+    assert.equal(response.json().error.code, "VALIDATION");
+  }
+  assert.equal(await readTheme(first), null);
+  for (const theme of ["dark", "dark", "light"]) {
+    const response = await put({ theme }, first);
+    assert.equal(response.statusCode, 200);
+    assert.deepEqual(response.json(), { theme });
+    assert.equal(response.headers["cache-control"], "no-store");
+    assert.equal(await readTheme(first), theme);
+    assert.equal(await readTheme(second), null);
+  }
+  await app.inject({
+    method: "POST",
+    url: "/api/auth/logout",
+    headers: { origin, cookie: first },
+    payload: {},
+  });
+  assert.equal((await put({ theme: "dark" }, first)).statusCode, 401);
+});
