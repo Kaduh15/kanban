@@ -139,4 +139,16 @@ Alerta visual acessível ao término, uma vez por transição observada, sem anu
 
 Testar 003 duas vezes em base populada, isolamento A/B, duas sessões concorrentes, prazo antecipado, retomada, expiração, resposta perdida, pausa sem crédito e exclusão. Usar relógio controlado em testes e prazos preparados em PostgreSQL isolado no CI, sem atalhos públicos. Validar dois contextos reais, filtros, recarga e falha de áudio.
 
+## Design final v2 (#48) — ADR 0009
+
+Reutilizar users.theme e User das respostas de cadastro, login e sessão. A restrição de 001 já aceita light, dark ou NULL. Sem migração, preenchimento retroativo ou armazenamento local.
+
+PUT /api/me/theme exige sessão, origem válida e objeto JSON com uma única chave theme igual a "light" ou "dark". Atualizar somente a linha da sessão, com SQL parametrizado e RETURNING theme. Responder 200 {theme}, sem cache. Aplicar erros existentes 400 VALIDATION, 401 SESSION_REQUIRED, 403 ORIGIN_DENIED e 503 UNAVAILABLE. Escrita absoluta idempotente, prevalece o último commit. Outros aparelhos recebem o valor na próxima leitura da sessão.
+
+Na ausência de sessão ou preferência explícita, usar prefers-color-scheme com base clara desde a primeira pintura. Aplicar data-theme no elemento html e color-scheme correspondente. Alternador autenticado com nome e estado acessíveis, prévia imediata e uma escrita por vez. Confirmar no estado da conta após sucesso. Em falha restaurar o confirmado, anunciar e permitir repetir. Em saída ou 401 remover sobrescrita e descartar respostas atrasadas por geração de sessão.
+
+Importar tokens.css antes dos componentes. Mapear variáveis semânticas da referência 04 em :root e variantes de tema incluindo estados, foco e prioridades. Centralizar espaçamento, tipografia, raios e sombras. Respeitar movimento reduzido e contraste AA nos dois temas. Preservar ordem e nomes das colunas, Nome obrigatório, som acessível e margem do subtítulo. Nenhuma mudança de negócio.
+
+Validar PostgreSQL com contas A/B, sessão nova, repetição e rejeições. No navegador cobrir falha, troca de conta e recarga, teclado, quatro estados, desktop, tablet e 390 px contra pranchas 32–37. Reexecutar Fatias 0–4.
+
 ## Perguntas Abertas
