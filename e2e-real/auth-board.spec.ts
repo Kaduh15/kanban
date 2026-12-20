@@ -1169,7 +1169,8 @@ test("busca e filtros reais: 1 visível de 3 em Hoje bloqueia quarta entrada, ed
   );
   await expect(page.locator(".board-filter-banner")).toContainText("mostrando 0 de 5 tarefas");
   await expect(page.getByRole("button", { name: "Limpar filtros" })).toHaveCount(1);
-  await emptyResult.getByRole("button", { name: "Limpar filtros" }).click();
+  await expect(emptyResult.getByRole("button", { name: "Limpar filtros" })).toHaveCount(0);
+  await page.locator(".board-filters").getByRole("button", { name: "Limpar filtros" }).click();
   await expect(search).toHaveValue("");
   await expect(priority).toHaveValue("");
   await expect(label).toHaveValue("");
