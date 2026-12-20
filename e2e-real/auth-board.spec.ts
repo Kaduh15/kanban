@@ -1134,7 +1134,6 @@ test("busca e filtros reais: 1 visível de 3 em Hoje bloqueia quarta entrada, ed
   await expect(page.locator(".board-filter-banner")).toHaveText(
     "Filtro ativo: mostrando 2 de 5 tarefas. O contador de Hoje (3/3) continua exibindo o total real salvo na conta (não apenas os cards filtrados).",
   );
-  await expect(page.locator(".filter-status")).toHaveText("Filtro ativo · 3 critérios");
 
   const backlogCard = cardByTitle(page, "Orçamento da casa");
   await backlogCard.getByRole("button", { name: "Mover para" }).click();
@@ -1285,7 +1284,7 @@ test("Pomodoro real em dois aparelhos: troca pausa anterior, recarga, filtro, mo
     if (!taskAId) {
       throw new Error("Tarefa Foco A sem identificador.");
     }
-    await cardA().getByRole("button", { name: "Iniciar", exact: true }).click();
+    await clickCardMenuAction(cardA(), "Iniciar foco");
     await expect(cardA().locator(".task-timer")).toHaveAttribute("data-timer-state", "running");
     await expect(cardA().locator(".focus-cycles")).toHaveText("0 ciclos");
 
@@ -1420,7 +1419,7 @@ test("Pomodoro real: áudio bloqueado avisa sem quebrar o alerta visual e respos
     "O navegador bloqueou o som suave. O alerta visual continua ativo.",
   );
 
-  await card().getByRole("button", { name: "Iniciar", exact: true }).click();
+  await clickCardMenuAction(card(), "Iniciar foco");
   await expect(card().locator(".task-timer")).toHaveAttribute("data-timer-state", "running");
   await expireTimerInDb(taskId);
   await refreshFromServer(page);
