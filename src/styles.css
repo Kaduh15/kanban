@@ -1773,11 +1773,7 @@ select:disabled {
 
   .board-filters {
     flex-wrap: wrap;
-  }
-
-  .board-filter-timer {
-    flex: 1 1 100%;
-    justify-content: flex-end;
+    gap: 6px;
   }
 
   .board-columns {
@@ -1821,8 +1817,8 @@ select:disabled {
 
   .account-area {
     width: 100%;
-    justify-content: flex-end;
-    gap: 6px;
+    justify-content: flex-start;
+    gap: 4px;
   }
 
   .new-task-button,
@@ -1832,7 +1828,19 @@ select:disabled {
   }
 
   .new-task-button {
-    padding: 6px 10px;
+    padding: 6px 9px;
+    font-size: 0.74rem;
+  }
+
+  .theme-toggle {
+    gap: 4px;
+    padding: 6px 8px;
+    font-size: 0.72rem;
+  }
+
+  .authenticated-header .account-area .logout-button {
+    padding: 6px 5px;
+    font-size: 0.74rem;
   }
 
   .sound-toggle,
@@ -1843,6 +1851,7 @@ select:disabled {
   }
 
   .task-form > .details-toggle,
+  .task-dialog-actions .details-toggle,
   .task-dialog-actions .secondary-button,
   .task-dialog-actions .primary-button,
   .task-dialog-actions .danger-button,
@@ -1855,7 +1864,8 @@ select:disabled {
   .primary-button,
   .secondary-button,
   .retry-button,
-  .danger-button {
+  .danger-button,
+  .task-form > .details-toggle {
     min-height: 44px;
   }
 
