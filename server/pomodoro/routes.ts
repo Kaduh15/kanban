@@ -1,7 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import type { Pool } from "pg";
 import { isUuid, object } from "../board/input.ts";
-import type { boardStore } from "../board/store.ts";
+import { type boardStore, findTask } from "../board/store.ts";
 import { type Action, actions, snapshot, transition } from "./store.ts";
 
 function isAction(value: unknown): value is Action {
@@ -41,7 +41,9 @@ export function registerPomodoro(
       async (client, user, receipt) => {
         const current = await snapshot(client, user);
         const pausedTaskId = "timer" in receipt ? receipt.timer.pausedTaskId : undefined;
-        return pausedTaskId ? { ...current, pausedTaskId } : current;
+        const response = pausedTaskId ? { ...current, pausedTaskId } : current;
+        if (action !== "startFocus") return response;
+        return { ...response, task: await findTask(client, user, target) };
       },
     );
   });
