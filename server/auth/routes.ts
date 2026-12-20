@@ -63,7 +63,7 @@ export async function registerAuth(app: FastifyInstance, db: Pool, origin: strin
     async (auth) => {
       auth.addHook("onRequest", async (request, reply) => {
         reply.header("Cache-Control", "no-store");
-        if (request.method === "POST") {
+        if (request.method === "POST" || request.method === "PUT") {
           if (request.headers.origin !== origin) {
             return fail(reply, 403, "ORIGIN_DENIED", "Origem não permitida.");
           }
@@ -94,7 +94,7 @@ export async function registerAuth(app: FastifyInstance, db: Pool, origin: strin
         return fail(reply, 500, "INTERNAL", "Não foi possível concluir a solicitação.");
       });
 
-      auth.post("/register", { bodyLimit: 8192 }, async (request, reply) => {
+      auth.post("/auth/register", { bodyLimit: 8192 }, async (request, reply) => {
         const { name, email: rawEmail, password } = bodyFields(request.body);
         const email = normalizeEmail(rawEmail);
         const trimmedName = typeof name === "string" ? name.trim() : "";
@@ -147,7 +147,7 @@ export async function registerAuth(app: FastifyInstance, db: Pool, origin: strin
           .send({ user: result.rows[0] });
       });
 
-      auth.post("/login", { bodyLimit: 8192 }, async (request, reply) => {
+      auth.post("/auth/login", { bodyLimit: 8192 }, async (request, reply) => {
         const { email: rawEmail, password } = bodyFields(request.body);
         const email = normalizeEmail(rawEmail);
         const retryAfter = limit(request.ip, email);
@@ -185,7 +185,7 @@ export async function registerAuth(app: FastifyInstance, db: Pool, origin: strin
           .send({ user: { id, name, email, theme } });
       });
 
-      auth.get("/session", async (request, reply) => {
+      auth.get("/auth/session", async (request, reply) => {
         const token = readToken(request.headers.cookie);
         if (token) {
           const result = await query<User>(
@@ -203,7 +203,27 @@ export async function registerAuth(app: FastifyInstance, db: Pool, origin: strin
         return fail(reply, 401, "SESSION_REQUIRED", "Entre para continuar.");
       });
 
-      auth.post("/logout", { bodyLimit: 8192 }, async (request, reply) => {
+      auth.put("/me/theme", { bodyLimit: 8192 }, async (request, reply) => {
+        const token = readToken(request.headers.cookie);
+        if (!token) return fail(reply, 401, "SESSION_REQUIRED", "Entre para continuar.");
+
+        const body = bodyFields(request.body);
+        const { theme } = body;
+        if (Object.keys(body).length !== 1 || (theme !== "light" && theme !== "dark")) {
+          return fail(reply, 400, "VALIDATION", "Informe um tema válido.", "theme");
+        }
+
+        const result = await query<{ theme: "light" | "dark" }>(
+          `UPDATE users SET theme = $1
+           FROM sessions WHERE sessions.token_hash = $2 AND users.id = sessions.user_id
+           RETURNING users.theme`,
+          [theme, tokenHash(token)],
+        );
+        if (!result.rows[0]) return fail(reply, 401, "SESSION_REQUIRED", "Entre para continuar.");
+        return reply.send(result.rows[0]);
+      });
+
+      auth.post("/auth/logout", { bodyLimit: 8192 }, async (request, reply) => {
         if (
           !request.body ||
           typeof request.body !== "object" ||
@@ -219,6 +239,6 @@ export async function registerAuth(app: FastifyInstance, db: Pool, origin: strin
         return reply.header("Set-Cookie", sessionCookie("", secure)).code(204).send();
       });
     },
-    { prefix: "/api/auth" },
+    { prefix: "/api" },
   );
 }
