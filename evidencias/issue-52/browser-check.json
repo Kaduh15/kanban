@@ -1,0 +1,86 @@
+{
+  "authLight": {
+    "theme": "light",
+    "colorScheme": "light",
+    "subtitle": {
+      "x": 706.65625,
+      "y": 301.890625,
+      "width": 400,
+      "height": 21.609375,
+      "top": 301.890625,
+      "right": 1106.65625,
+      "bottom": 323.5,
+      "left": 706.65625
+    },
+    "panel": {
+      "x": 533.328125,
+      "y": 0,
+      "width": 746.65625,
+      "height": 900,
+      "top": 0,
+      "right": 1279.984375,
+      "bottom": 900,
+      "left": 533.328125
+    },
+    "overflow": false
+  },
+  "authPreview": {
+    "theme": "dark",
+    "colorScheme": "dark"
+  },
+  "authSystemDark": {
+    "theme": "dark",
+    "colorScheme": "dark"
+  },
+  "registerLight": {
+    "hasName": true,
+    "overflow": false
+  },
+  "authMobile": {
+    "overflow": false,
+    "toggleHeight": 44
+  },
+  "boardLight": {
+    "theme": "light",
+    "columns": [
+      "Backlog",
+      "Hoje",
+      "Em andamento",
+      "Concluído"
+    ],
+    "overflow": false,
+    "timer": "25:00"
+  },
+  "boardDarkAfterToggle": {
+    "theme": "dark",
+    "colorScheme": "dark",
+    "overflow": false
+  },
+  "themePut": [
+    {
+      "method": "PUT",
+      "body": {
+        "theme": "dark"
+      }
+    }
+  ],
+  "tablet": {
+    "cols": 2,
+    "overflow": false
+  },
+  "mobileLight": {
+    "overflow": false
+  },
+  "mobileDark": {
+    "overflow": false,
+    "theme": "dark"
+  },
+  "focusRing": {
+    "tag": "INPUT",
+    "outline": "2px solid rgb(79, 70, 229)",
+    "offset": "2px"
+  },
+  "importDialog": {
+    "visible": true
+  }
+}
