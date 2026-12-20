@@ -2,19 +2,95 @@
 
 > Preenchido pelo **Designer** (`role:designer`) e validado pelo **PO** com o usuário. Documento vivo, escopado à **fatia atual**; o Design System e os Tokens evoluem sob demanda nas etapas de polish.
 
-- **Issue Pai (fatia atual):** #25 — Fatia 2 — Limite de foco em "Hoje" (máximo 3 tarefas)
-- **Fatia atual:** Fatia 2
+- **Issue Pai (fatia atual):** #32 — Fatia 3 — Cards completos, busca e filtros
+- **Fatia atual:** Fatia 3
 - **Modo de design da fatia:** `design:skeleton`
 - **Arquivo no Penpot:** [kanban](https://penpot-penpot-ea77c5-132-226-157-144.sslip.io/#/workspace?team-id=849747d9-4a1d-80ab-8009-1718ef472f56&project-id=849747d9-4a1d-80ab-8009-1f141014f70f&file-id=849747d9-4a1d-80ab-8009-1f14228ad1cf&page-id=849747d9-4a1d-80ab-8009-1f14228ad1d0) (página **Telas e Fluxos**)
 - **Página de Design System (v0 mínimo):** [Design System](https://penpot-penpot-ea77c5-132-226-157-144.sslip.io/#/workspace?team-id=849747d9-4a1d-80ab-8009-1718ef472f56&project-id=849747d9-4a1d-80ab-8009-1f141014f70f&file-id=849747d9-4a1d-80ab-8009-1f14228ad1cf&page-id=9c0e7806-de38-8013-8009-1f1605d954ef)
 - **Status do Spec v0:** aguardando validação do PO com o usuário.
 - **Data:** 2026-12-19
 
-> **Preservação:** as pranchas `00`–`03` (Fatia 0) e `04`–`11` (Fatia 1) continuam intactas no Penpot, assim como os Specs v0 das Fatias 0 e 1 nos [Apêndice A](#apêndice-a--spec-v0-da-fatia-0-walking-skeleton-preservado) e [Apêndice B](#apêndice-b--spec-v0-da-fatia-1-contas-login-e-servidor-preservado). As pranchas da Fatia 2 foram adicionadas com nomes próprios (`12`–`18`) e reutilizam os tokens provisórios `kanban-wireframe-v0` / `DS v0 - Primitivas do wireframe`.
+> **Preservação:** as pranchas `00`–`03` (Fatia 0), `04`–`11` (Fatia 1) e `12`–`18` (Fatia 2) continuam intactas no Penpot, assim como os Specs v0 nos [Apêndice A](#apêndice-a--spec-v0-da-fatia-0-walking-skeleton-preservado), [Apêndice B](#apêndice-b--spec-v0-da-fatia-1-contas-login-e-servidor-preservado) e [Apêndice C](#apêndice-c--spec-v0-da-fatia-2-limite-de-foco-em-hoje-preservado). As pranchas da Fatia 3 foram adicionadas com nomes próprios (`19`–`25`) e reutilizam apenas os tokens provisórios `kanban-wireframe-v0` / `DS v0 - Primitivas do wireframe`.
 
 ---
 
-## Parte 1 — Spec v0 (`design:skeleton`) da Fatia Atual (Fatia 2)
+## Parte 1 — Spec v0 (`design:skeleton`) da Fatia Atual (Fatia 3)
+
+> Gate rápido para destravar o Tech Lead e os Devs. **Sem** referências visuais finais, paleta final, tokens finais, temas claro/escuro finais, layout responsivo fino ou Design System completo. A skill `impeccable` **não** é aplicada nesta etapa.
+
+### 1. Escopo travado na fatia
+
+- **Telas/fluxos incluídos:**
+  - **Card completo (retrocompatível com cards antigos só com título):** título obrigatório, descrição curta opcional, prioridade opcional (`Baixa`, `Média` ou `Alta`) e até 1 etiqueta curta opcional (texto livre com sugestão das já usadas na conta).
+  - **Criação e edição de tarefa:** campos opcionais + validação amigável de título vazio mantendo os demais campos preenchidos.
+  - **Exclusão com confirmação explícita:** cancelar mantém a tarefa intacta; confirmar remove no servidor e, se estava em `Hoje`, atualiza o contador `X/3` (ex.: `3/3` → `2/3`) e libera vaga abaixo de 3.
+  - **Barra de busca por texto:** filtra título e descrição (sem diferenciar maiúsculas/minúsculas) em todas as colunas.
+  - **Filtros rápidos combináveis:** prioridade (`Baixa`, `Média`, `Alta`) e etiqueta (existentes na conta), combináveis com a busca + botão visível `Limpar filtros`.
+  - **Contador de `Hoje` com busca/filtro ativo:** o contador `X/3` continua mostrando o total real salvo em `Hoje` (não apenas os cards filtrados), com indicação clara de filtro ativo.
+  - **Os 4 estados essenciais:** `loading`, `empty` (inclusive nenhum resultado de busca/filtro com botão `Limpar filtros`), `error` (título vazio e falha de rede preservando dados anteriores) e `success` (criar, editar, excluir, filtrar).
+  - **Referência mínima mobile 390px:** card completo, busca/filtros, criação/edição e confirmação de exclusão (responsividade fina fica para `design:polish`).
+- **Fora do escopo:**
+  - Múltiplas etiquetas por tarefa ou gestão de cores personalizadas de etiquetas.
+  - Exclusão sem confirmação ou desfazer (`undo`) após excluir.
+  - Anexos, subtarefas, comentários, prazos/datas ou ordenação manual complexa dentro da coluna.
+  - Timer Pomodoro 25/5 min (Fatia 4); recursos extras de conta (Fatia 5 — pulada).
+  - Design System completo, temas claro/escuro finais e skill `impeccable` (`design:polish`).
+
+### 2. Wireframe estrutural em blocos
+
+**Wireframes no Penpot (página Telas e Fluxos — novas pranchas da Fatia 3):**
+
+| Prancha | O que mostra | PNG exportado (em `exports/` do projeto compartilhado) |
+| :--- | :--- | :--- |
+| `19 - F3 Mapa de fluxo e escopo (Fatia 3)` | Fluxo em 8 passos, desvios de erro, dentro/fora da Fatia 3 | `19-f3-mapa-fluxo-escopo.png` (1280×860) |
+| `20 - F3 Quadro com cards completos e barra de busca (Desktop 1280)` | Quadro completo com busca, filtros, cards completos e card legado só com título | `20-f3-quadro-cards-completos.png` (1280×900) |
+| `21 - F3 Criar e editar tarefa (Desktop 1280)` | Formulário com opcionais, sugestões de etiquetas e validação de título vazio preservando campos | `21-f3-criar-editar-tarefa.png` (1280×900) |
+| `22 - F3 Exclusao com confirmacao (Desktop 1280)` | Pedido de confirmação explícito e efeito em `Hoje` (`3/3` → `2/3`) | `22-f3-exclusao-confirmacao.png` (1280×860) |
+| `23 - F3 Busca e filtros combinados (Desktop 1280)` | Busca + prioridade `Alta` + etiqueta `#Casa` ativos, `Limpar filtros` e `Hoje` mostrando total real | `23-f3-busca-filtros-combinados.png` (1280×900) |
+| `24 - F3 Estados cards busca e filtros (Desktop 1280)` | Os 4 estados (`loading`, `empty`, `error`, `success`) em painéis comparáveis | `24-f3-estados-cards-filtros.png` (1280×1200) |
+| `25 - F3 Mobile 390 cards edicao exclusao e filtros` | Referência mínima em 390px: card/filtros, criar/editar e confirmar exclusão | `25-f3-mobile-390-cards-filtros.png` (1280×900) |
+
+### 3. Campos e ações explícitos (contrato de dados)
+
+| Área / Elemento | Tipo | Regra / Comportamento |
+| :--- | :--- | :--- |
+| `Título` | `string` (obrigatório) | Não vazio (espaços isolados contam como vazio). Se vazio ao criar/editar, bloqueia salvamento e preserva os demais campos. |
+| `Descrição curta` | `string` (opcional) | Texto curto exibido no card quando preenchido. Busca por texto também inclui este campo. |
+| `Prioridade` | enum opcional | `Baixa`, `Média`, `Alta` ou sem prioridade. Exibida no card como pílula textual. |
+| `Etiqueta` | `string` opcional (máx. 1) | Texto livre curto. Ao focar, sugere etiquetas já usadas na conta e permite digitar uma nova. |
+| `Editar` | ação no card | Abre o formulário preenchido com os dados atuais (inclusive para cards antigos só com título). |
+| `Excluir` | ação no card + confirmação | Abre pedido de confirmação explícito. Cancelar mantém intacto; confirmar remove no servidor e, se estava em `Hoje`, atualiza `X/3` e libera vaga abaixo de 3. |
+| Busca por texto | campo na barra de filtros | Filtra cards pelo texto no título ou na descrição, sem diferenciar maiúsculas/minúsculas. |
+| Filtros rápidos | seletores combináveis | Prioridade e Etiqueta combináveis com a busca (critério E lógico). |
+| `Limpar filtros` | botão | Visível quando há busca ou filtro ativo; limpa todos os critérios e restaura o quadro completo. |
+| Contador de `Hoje` com filtro | pílula no cabeçalho | Continua exibindo o total real salvo em `Hoje` (`X/3`), nunca apenas os cards filtrados, com indicação de filtro ativo. |
+
+### 4. Os 4 estados essenciais
+
+| Estado | Onde aparece | O que o usuário vê | Ação / saída |
+| :--- | :--- | :--- | :--- |
+| `loading` | Quadro, salvar edição, confirmar exclusão | Esqueleto no quadro; botões desabilitados (`Salvando…` / `Excluindo…`) para evitar clique duplo. | Aguardar resposta do servidor. |
+| `empty` | Nenhum resultado de busca ou filtro | Mensagem amigável informando os critérios ativos + botão `Limpar filtros`. `Hoje` mantém total real (`X/3`). | Clicar em `Limpar filtros` ou mudar critérios. |
+| `error` | Título vazio / falha de rede | Título vazio bloqueia salvamento preservando demais campos; falha de rede exibe aviso com `Tentar novamente` sem perder dados anteriores. | Corrigir título ou clicar em `Tentar novamente`. |
+| `success` | Criar, editar, excluir, filtrar | Card atualizado/criado no servidor, exclusão remove e libera vaga em `Hoje` (`3/3` → `2/3`), filtro mostra apenas correspondências. | Continuar usando o quadro. |
+
+### 5. Navegação e pontos de saída
+
+- **Entrada:** quadro autenticado (Fatias 1 e 2), sem novas rotas obrigatórias.
+- **Formulário criar/editar:** `Cancelar` ou `Esc` fecha sem alterar nada; `Salvar tarefa` envia ao servidor e fecha em sucesso.
+- **Confirmação de exclusão:** `Cancelar` ou `Esc` mantém o card; `Confirmar exclusão` envia ao servidor e fecha em sucesso.
+- **Saída do filtro:** botão `Limpar filtros` restaura o quadro completo imediatamente.
+
+### Checklist de saída do skeleton (DoR do Designer)
+
+- [x] Os 5 blocos acima preenchidos (escopo, wireframe, campos/ações, 4 estados, navegação).
+- [x] Nenhuma tela/fluxo fora da fatia atual; `impeccable` não aplicada.
+- [x] Pranchas `00`–`18` preservadas; novas pranchas `19`–`25` adicionadas em `Telas e Fluxos` no arquivo Penpot `kanban`.
+- [x] PNGs `19-f3-*` a `25-f3-*` exportados em `exports/` e prontos para validação com o usuário via PO.
+
+---
+
+## Apêndice C — Spec v0 da Fatia 2 (Limite de foco em "Hoje", preservado)
 
 > Gate rápido para destravar o Tech Lead e os Devs. **Sem** referências visuais finais, paleta final, tokens finais, temas claro/escuro finais, layout responsivo fino ou Design System completo. A skill `impeccable` **não** é aplicada nesta etapa.
 
@@ -170,6 +246,9 @@
 - [x] Nenhum requisito de estética fina, referência visual final, tema ou token final bloqueando o skeleton; `impeccable` não aplicada nesta etapa.
 - [x] Pranchas `00`–`03` (Fatia 0) e `04`–`11` (Fatia 1) preservadas; novas pranchas `12`–`18` adicionadas em `Telas e Fluxos` no mesmo arquivo Penpot `kanban`.
 - [x] PNGs da Fatia 2 exportados com nomes distintos em `exports/` e enviados ao PO para validação com o usuário.
+
+---
+
 
 ---
 
