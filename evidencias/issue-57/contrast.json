@@ -1,0 +1,457 @@
+{
+  "method": "WCAG 2.x relative-luminance contrast ratio on final src/tokens.css values; placeholders use opacity:1",
+  "themes": {
+    "light": {
+      "tokens": {
+        "bg.canvas": "#F6F6F7",
+        "bg.surface": "#FFFFFF",
+        "bg.subtle": "#F1F1F3",
+        "text.primary": "#09090B",
+        "text.secondary": "#52525B",
+        "text.muted": "#5F5F6A",
+        "accent.soft": "#EEF2FF",
+        "accent.softText": "#3730A3",
+        "accent.primary": "#18181B",
+        "accent.primaryHover": "#27272A",
+        "accent.onPrimary": "#FFFFFF",
+        "success.fg": "#047857",
+        "success.bg": "#ECFDF5",
+        "warning.fg": "#AA4E08",
+        "warning.bg": "#FFFBEB",
+        "danger.fg": "#BE123C",
+        "danger.bg": "#FFF1F2",
+        "danger.solid": "#BE123C",
+        "danger.onSolid": "#FFFFFF",
+        "focus.ring": "#4F46E5"
+      },
+      "pairs": [
+        {
+          "foreground": "text.primary",
+          "background": "bg.canvas",
+          "use": "text",
+          "ratio": 18.42,
+          "pass_aa_text": true,
+          "pass_ui": true
+        },
+        {
+          "foreground": "text.primary",
+          "background": "bg.surface",
+          "use": "text",
+          "ratio": 19.9,
+          "pass_aa_text": true,
+          "pass_ui": true
+        },
+        {
+          "foreground": "text.primary",
+          "background": "bg.subtle",
+          "use": "text",
+          "ratio": 17.64,
+          "pass_aa_text": true,
+          "pass_ui": true
+        },
+        {
+          "foreground": "text.secondary",
+          "background": "bg.canvas",
+          "use": "text",
+          "ratio": 7.16,
+          "pass_aa_text": true,
+          "pass_ui": true
+        },
+        {
+          "foreground": "text.secondary",
+          "background": "bg.surface",
+          "use": "text",
+          "ratio": 7.73,
+          "pass_aa_text": true,
+          "pass_ui": true
+        },
+        {
+          "foreground": "text.secondary",
+          "background": "bg.subtle",
+          "use": "text",
+          "ratio": 6.85,
+          "pass_aa_text": true,
+          "pass_ui": true
+        },
+        {
+          "foreground": "text.muted",
+          "background": "bg.canvas",
+          "use": "placeholder",
+          "ratio": 5.84,
+          "pass_aa_text": true,
+          "pass_ui": true
+        },
+        {
+          "foreground": "text.muted",
+          "background": "bg.surface",
+          "use": "placeholder opacity 1",
+          "ratio": 6.3,
+          "pass_aa_text": true,
+          "pass_ui": true
+        },
+        {
+          "foreground": "text.muted",
+          "background": "bg.subtle",
+          "use": "placeholder opacity 1",
+          "ratio": 5.59,
+          "pass_aa_text": true,
+          "pass_ui": true
+        },
+        {
+          "foreground": "accent.softText",
+          "background": "accent.soft",
+          "use": "text",
+          "ratio": 8.88,
+          "pass_aa_text": true,
+          "pass_ui": true
+        },
+        {
+          "foreground": "text.primary",
+          "background": "accent.soft",
+          "use": "timer clock",
+          "ratio": 17.79,
+          "pass_aa_text": true,
+          "pass_ui": true
+        },
+        {
+          "foreground": "text.secondary",
+          "background": "accent.soft",
+          "use": "timer meta",
+          "ratio": 6.91,
+          "pass_aa_text": true,
+          "pass_ui": true
+        },
+        {
+          "foreground": "success.fg",
+          "background": "success.bg",
+          "use": "text",
+          "ratio": 5.21,
+          "pass_aa_text": true,
+          "pass_ui": true
+        },
+        {
+          "foreground": "success.fg",
+          "background": "bg.subtle",
+          "use": "text",
+          "ratio": 4.86,
+          "pass_aa_text": true,
+          "pass_ui": true
+        },
+        {
+          "foreground": "warning.fg",
+          "background": "warning.bg",
+          "use": "text",
+          "ratio": 5.33,
+          "pass_aa_text": true,
+          "pass_ui": true
+        },
+        {
+          "foreground": "warning.fg",
+          "background": "bg.subtle",
+          "use": "text",
+          "ratio": 4.9,
+          "pass_aa_text": true,
+          "pass_ui": true
+        },
+        {
+          "foreground": "danger.fg",
+          "background": "danger.bg",
+          "use": "text",
+          "ratio": 5.72,
+          "pass_aa_text": true,
+          "pass_ui": true
+        },
+        {
+          "foreground": "danger.fg",
+          "background": "bg.surface",
+          "use": "text",
+          "ratio": 6.29,
+          "pass_aa_text": true,
+          "pass_ui": true
+        },
+        {
+          "foreground": "danger.fg",
+          "background": "bg.subtle",
+          "use": "text",
+          "ratio": 5.57,
+          "pass_aa_text": true,
+          "pass_ui": true
+        },
+        {
+          "foreground": "accent.onPrimary",
+          "background": "accent.primary",
+          "use": "text",
+          "ratio": 17.72,
+          "pass_aa_text": true,
+          "pass_ui": true
+        },
+        {
+          "foreground": "accent.onPrimary",
+          "background": "accent.primaryHover",
+          "use": "text",
+          "ratio": 14.89,
+          "pass_aa_text": true,
+          "pass_ui": true
+        },
+        {
+          "foreground": "danger.onSolid",
+          "background": "danger.solid",
+          "use": "text",
+          "ratio": 6.29,
+          "pass_aa_text": true,
+          "pass_ui": true
+        },
+        {
+          "foreground": "focus.ring",
+          "background": "bg.surface",
+          "use": "focus ring",
+          "ratio": 6.29,
+          "pass_aa_text": true,
+          "pass_ui": true
+        },
+        {
+          "foreground": "focus.ring",
+          "background": "bg.canvas",
+          "use": "focus ring",
+          "ratio": 5.82,
+          "pass_aa_text": true,
+          "pass_ui": true
+        },
+        {
+          "foreground": "focus.ring",
+          "background": "bg.subtle",
+          "use": "focus ring",
+          "ratio": 5.57,
+          "pass_aa_text": true,
+          "pass_ui": true
+        }
+      ]
+    },
+    "dark": {
+      "tokens": {
+        "bg.canvas": "#09090B",
+        "bg.surface": "#18181B",
+        "bg.subtle": "#111114",
+        "text.primary": "#F4F4F5",
+        "text.secondary": "#A1A1AA",
+        "text.muted": "#8F8F99",
+        "accent.soft": "#1E1B4B",
+        "accent.softText": "#C7D2FE",
+        "accent.primary": "#F4F4F5",
+        "accent.primaryHover": "#E4E4E7",
+        "accent.onPrimary": "#09090B",
+        "success.fg": "#34D399",
+        "success.bg": "#052E16",
+        "warning.fg": "#FBBF24",
+        "warning.bg": "#271A05",
+        "danger.fg": "#FB7185",
+        "danger.bg": "#2B0A14",
+        "danger.solid": "#FB7185",
+        "danger.onSolid": "#09090B",
+        "focus.ring": "#818CF8"
+      },
+      "pairs": [
+        {
+          "foreground": "text.primary",
+          "background": "bg.canvas",
+          "use": "text",
+          "ratio": 18.1,
+          "pass_aa_text": true,
+          "pass_ui": true
+        },
+        {
+          "foreground": "text.primary",
+          "background": "bg.surface",
+          "use": "text",
+          "ratio": 16.12,
+          "pass_aa_text": true,
+          "pass_ui": true
+        },
+        {
+          "foreground": "text.primary",
+          "background": "bg.subtle",
+          "use": "text",
+          "ratio": 17.15,
+          "pass_aa_text": true,
+          "pass_ui": true
+        },
+        {
+          "foreground": "text.secondary",
+          "background": "bg.canvas",
+          "use": "text",
+          "ratio": 7.76,
+          "pass_aa_text": true,
+          "pass_ui": true
+        },
+        {
+          "foreground": "text.secondary",
+          "background": "bg.surface",
+          "use": "text",
+          "ratio": 6.91,
+          "pass_aa_text": true,
+          "pass_ui": true
+        },
+        {
+          "foreground": "text.secondary",
+          "background": "bg.subtle",
+          "use": "text",
+          "ratio": 7.35,
+          "pass_aa_text": true,
+          "pass_ui": true
+        },
+        {
+          "foreground": "text.muted",
+          "background": "bg.canvas",
+          "use": "placeholder",
+          "ratio": 6.21,
+          "pass_aa_text": true,
+          "pass_ui": true
+        },
+        {
+          "foreground": "text.muted",
+          "background": "bg.surface",
+          "use": "placeholder opacity 1",
+          "ratio": 5.53,
+          "pass_aa_text": true,
+          "pass_ui": true
+        },
+        {
+          "foreground": "text.muted",
+          "background": "bg.subtle",
+          "use": "placeholder opacity 1",
+          "ratio": 5.89,
+          "pass_aa_text": true,
+          "pass_ui": true
+        },
+        {
+          "foreground": "accent.softText",
+          "background": "accent.soft",
+          "use": "text",
+          "ratio": 10.72,
+          "pass_aa_text": true,
+          "pass_ui": true
+        },
+        {
+          "foreground": "text.primary",
+          "background": "accent.soft",
+          "use": "timer clock",
+          "ratio": 14.54,
+          "pass_aa_text": true,
+          "pass_ui": true
+        },
+        {
+          "foreground": "text.secondary",
+          "background": "accent.soft",
+          "use": "timer meta",
+          "ratio": 6.24,
+          "pass_aa_text": true,
+          "pass_ui": true
+        },
+        {
+          "foreground": "success.fg",
+          "background": "success.bg",
+          "use": "text",
+          "ratio": 7.75,
+          "pass_aa_text": true,
+          "pass_ui": true
+        },
+        {
+          "foreground": "success.fg",
+          "background": "bg.subtle",
+          "use": "text",
+          "ratio": 9.8,
+          "pass_aa_text": true,
+          "pass_ui": true
+        },
+        {
+          "foreground": "warning.fg",
+          "background": "warning.bg",
+          "use": "text",
+          "ratio": 10.18,
+          "pass_aa_text": true,
+          "pass_ui": true
+        },
+        {
+          "foreground": "warning.fg",
+          "background": "bg.subtle",
+          "use": "text",
+          "ratio": 11.29,
+          "pass_aa_text": true,
+          "pass_ui": true
+        },
+        {
+          "foreground": "danger.fg",
+          "background": "danger.bg",
+          "use": "text",
+          "ratio": 6.75,
+          "pass_aa_text": true,
+          "pass_ui": true
+        },
+        {
+          "foreground": "danger.fg",
+          "background": "bg.surface",
+          "use": "text",
+          "ratio": 6.58,
+          "pass_aa_text": true,
+          "pass_ui": true
+        },
+        {
+          "foreground": "danger.fg",
+          "background": "bg.subtle",
+          "use": "text",
+          "ratio": 7.0,
+          "pass_aa_text": true,
+          "pass_ui": true
+        },
+        {
+          "foreground": "accent.onPrimary",
+          "background": "accent.primary",
+          "use": "text",
+          "ratio": 18.1,
+          "pass_aa_text": true,
+          "pass_ui": true
+        },
+        {
+          "foreground": "accent.onPrimary",
+          "background": "accent.primaryHover",
+          "use": "text",
+          "ratio": 15.68,
+          "pass_aa_text": true,
+          "pass_ui": true
+        },
+        {
+          "foreground": "danger.onSolid",
+          "background": "danger.solid",
+          "use": "text",
+          "ratio": 7.39,
+          "pass_aa_text": true,
+          "pass_ui": true
+        },
+        {
+          "foreground": "focus.ring",
+          "background": "bg.surface",
+          "use": "focus ring",
+          "ratio": 5.94,
+          "pass_aa_text": true,
+          "pass_ui": true
+        },
+        {
+          "foreground": "focus.ring",
+          "background": "bg.canvas",
+          "use": "focus ring",
+          "ratio": 6.67,
+          "pass_aa_text": true,
+          "pass_ui": true
+        },
+        {
+          "foreground": "focus.ring",
+          "background": "bg.subtle",
+          "use": "focus ring",
+          "ratio": 6.32,
+          "pass_aa_text": true,
+          "pass_ui": true
+        }
+      ]
+    }
+  }
+}

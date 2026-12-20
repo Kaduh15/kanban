@@ -1,0 +1,668 @@
+{
+  "desktop_light": {
+    "before": {
+      "text": "3/3",
+      "limitState": "limit",
+      "todayTitles": [
+        "Revisar proposta do cliente",
+        "Enviar relatório semanal",
+        "Planejar a próxima semana"
+      ],
+      "doingTitles": [
+        "Atualizar roadmap do mês"
+      ]
+    },
+    "after": {
+      "text": "2/3",
+      "limitState": "neutral",
+      "todayTitles": [
+        "Enviar relatório semanal",
+        "Planejar a próxima semana"
+      ],
+      "doingTitles": [
+        "Atualizar roadmap do mês",
+        "Revisar proposta do cliente"
+      ]
+    },
+    "theme": "light",
+    "overflow": false,
+    "header": {
+      "x": 0,
+      "y": 0,
+      "width": 1280,
+      "height": 57,
+      "bottom": 57
+    },
+    "filters": {
+      "x": 24,
+      "y": 81,
+      "width": 1232,
+      "height": 48,
+      "bottom": 129
+    },
+    "columns": {
+      "x": 24,
+      "y": 145,
+      "width": 1232,
+      "height": 690,
+      "bottom": 835
+    },
+    "footer": {
+      "x": 24,
+      "y": 853,
+      "width": 1232,
+      "height": 19,
+      "bottom": 872
+    },
+    "columnGaps": [
+      16,
+      16,
+      16
+    ],
+    "minColumnHeight": 690,
+    "columnCount": 4,
+    "columnNames": [
+      "Backlog",
+      "Hoje",
+      "Em andamento",
+      "Concluído"
+    ],
+    "counter": "2/3",
+    "limitState": "neutral",
+    "todayTitles": [
+      "Enviar relatório semanal",
+      "Planejar a próxima semana"
+    ],
+    "doingTitles": [
+      "Atualizar roadmap do mês",
+      "Revisar proposta do cliente"
+    ],
+    "backlogTimerBoxes": 0,
+    "doneTimerBoxes": 0,
+    "idleDoingTimer": true,
+    "activeTitle": "Revisar proposta do cliente",
+    "activeColumn": "doing",
+    "focusedTitle": "Revisar proposta do cliente",
+    "timerHeight": 38,
+    "timerButtonInRow": true,
+    "activeStripe": "2px",
+    "pillText": "Foco ativo • 18:42 Pausar",
+    "timerState": "running",
+    "cyclesText": "1 ciclo",
+    "labelColors": [
+      {
+        "color": "rgb(82, 82, 91)",
+        "background": "rgb(241, 241, 243)",
+        "border": "rgb(228, 228, 231)"
+      },
+      {
+        "color": "rgb(82, 82, 91)",
+        "background": "rgb(241, 241, 243)",
+        "border": "rgb(228, 228, 231)"
+      },
+      {
+        "color": "rgb(82, 82, 91)",
+        "background": "rgb(241, 241, 243)",
+        "border": "rgb(228, 228, 231)"
+      },
+      {
+        "color": "rgb(82, 82, 91)",
+        "background": "rgb(241, 241, 243)",
+        "border": "rgb(228, 228, 231)"
+      },
+      {
+        "color": "rgb(82, 82, 91)",
+        "background": "rgb(241, 241, 243)",
+        "border": "rgb(228, 228, 231)"
+      },
+      {
+        "color": "rgb(82, 82, 91)",
+        "background": "rgb(241, 241, 243)",
+        "border": "rgb(228, 228, 231)"
+      },
+      {
+        "color": "rgb(82, 82, 91)",
+        "background": "rgb(241, 241, 243)",
+        "border": "rgb(228, 228, 231)"
+      },
+      {
+        "color": "rgb(82, 82, 91)",
+        "background": "rgb(241, 241, 243)",
+        "border": "rgb(228, 228, 231)"
+      }
+    ]
+  },
+  "menuActive": [
+    "Zerar",
+    "Editar",
+    "Excluir"
+  ],
+  "flowLight": {
+    "pausedColumn": "doing",
+    "resetColumn": "doing",
+    "resetClock": "25:00",
+    "resumedColumn": "doing",
+    "pomodoro": 1
+  },
+  "hidden": {
+    "pill": "Foco ativo • 25:00 Timer ativo oculto pelo filtro: “Revisar proposta do cliente” · Foco 25:00 · 1 ciclo. Pausar Voltar ao card",
+    "hasReturn": true,
+    "barHeight": 48
+  },
+  "desktop_dark": {
+    "before": {
+      "text": "3/3",
+      "limitState": "limit",
+      "todayTitles": [
+        "Revisar proposta do cliente",
+        "Enviar relatório semanal",
+        "Planejar a próxima semana"
+      ],
+      "doingTitles": [
+        "Atualizar roadmap do mês"
+      ]
+    },
+    "after": {
+      "text": "2/3",
+      "limitState": "neutral",
+      "todayTitles": [
+        "Enviar relatório semanal",
+        "Planejar a próxima semana"
+      ],
+      "doingTitles": [
+        "Atualizar roadmap do mês",
+        "Revisar proposta do cliente"
+      ]
+    },
+    "theme": "dark",
+    "overflow": false,
+    "header": {
+      "x": 0,
+      "y": 0,
+      "width": 1280,
+      "height": 57,
+      "bottom": 57
+    },
+    "filters": {
+      "x": 24,
+      "y": 81,
+      "width": 1232,
+      "height": 48,
+      "bottom": 129
+    },
+    "columns": {
+      "x": 24,
+      "y": 145,
+      "width": 1232,
+      "height": 690,
+      "bottom": 835
+    },
+    "footer": {
+      "x": 24,
+      "y": 853,
+      "width": 1232,
+      "height": 19,
+      "bottom": 872
+    },
+    "columnGaps": [
+      16,
+      16,
+      16
+    ],
+    "minColumnHeight": 690,
+    "columnCount": 4,
+    "columnNames": [
+      "Backlog",
+      "Hoje",
+      "Em andamento",
+      "Concluído"
+    ],
+    "counter": "2/3",
+    "limitState": "neutral",
+    "todayTitles": [
+      "Enviar relatório semanal",
+      "Planejar a próxima semana"
+    ],
+    "doingTitles": [
+      "Atualizar roadmap do mês",
+      "Revisar proposta do cliente"
+    ],
+    "backlogTimerBoxes": 0,
+    "doneTimerBoxes": 0,
+    "idleDoingTimer": true,
+    "activeTitle": "Revisar proposta do cliente",
+    "activeColumn": "doing",
+    "focusedTitle": "Revisar proposta do cliente",
+    "timerHeight": 38,
+    "timerButtonInRow": true,
+    "activeStripe": "2px",
+    "pillText": "Foco ativo • 18:42 Pausar",
+    "timerState": "running",
+    "cyclesText": "1 ciclo",
+    "labelColors": [
+      {
+        "color": "rgb(161, 161, 170)",
+        "background": "rgb(17, 17, 20)",
+        "border": "rgb(39, 39, 42)"
+      },
+      {
+        "color": "rgb(161, 161, 170)",
+        "background": "rgb(17, 17, 20)",
+        "border": "rgb(39, 39, 42)"
+      },
+      {
+        "color": "rgb(161, 161, 170)",
+        "background": "rgb(17, 17, 20)",
+        "border": "rgb(39, 39, 42)"
+      },
+      {
+        "color": "rgb(161, 161, 170)",
+        "background": "rgb(17, 17, 20)",
+        "border": "rgb(39, 39, 42)"
+      },
+      {
+        "color": "rgb(161, 161, 170)",
+        "background": "rgb(17, 17, 20)",
+        "border": "rgb(39, 39, 42)"
+      },
+      {
+        "color": "rgb(161, 161, 170)",
+        "background": "rgb(17, 17, 20)",
+        "border": "rgb(39, 39, 42)"
+      },
+      {
+        "color": "rgb(161, 161, 170)",
+        "background": "rgb(17, 17, 20)",
+        "border": "rgb(39, 39, 42)"
+      },
+      {
+        "color": "rgb(161, 161, 170)",
+        "background": "rgb(17, 17, 20)",
+        "border": "rgb(39, 39, 42)"
+      }
+    ]
+  },
+  "todayBefore": {
+    "text": "3/3",
+    "limitState": "limit",
+    "todayTitles": [
+      "Revisar proposta do cliente",
+      "Enviar relatório semanal",
+      "Planejar a próxima semana"
+    ],
+    "doingTitles": [
+      "Atualizar roadmap do mês"
+    ]
+  },
+  "tablet_light": {
+    "before": {
+      "text": "3/3",
+      "limitState": "limit",
+      "todayTitles": [
+        "Revisar proposta do cliente",
+        "Enviar relatório semanal",
+        "Planejar a próxima semana"
+      ],
+      "doingTitles": [
+        "Atualizar roadmap do mês"
+      ]
+    },
+    "theme": "light",
+    "overflow": false,
+    "header": {
+      "x": 0,
+      "y": 0,
+      "width": 820,
+      "height": 57,
+      "bottom": 57
+    },
+    "filters": {
+      "x": 20,
+      "y": 77,
+      "width": 780,
+      "height": 88,
+      "bottom": 165
+    },
+    "columns": {
+      "x": 20,
+      "y": 181,
+      "width": 780,
+      "height": 854,
+      "bottom": 1035
+    },
+    "footer": {
+      "x": 20,
+      "y": 1053,
+      "width": 780,
+      "height": 19,
+      "bottom": 1072
+    },
+    "columnGaps": [
+      16,
+      -780,
+      16
+    ],
+    "minColumnHeight": 419,
+    "columnCount": 4,
+    "columnNames": [
+      "Backlog",
+      "Hoje",
+      "Em andamento",
+      "Concluído"
+    ],
+    "counter": "2/3",
+    "limitState": "neutral",
+    "todayTitles": [
+      "Enviar relatório semanal",
+      "Planejar a próxima semana"
+    ],
+    "doingTitles": [
+      "Atualizar roadmap do mês",
+      "Revisar proposta do cliente"
+    ],
+    "backlogTimerBoxes": 0,
+    "doneTimerBoxes": 0,
+    "idleDoingTimer": true,
+    "activeTitle": "Revisar proposta do cliente",
+    "activeColumn": "doing",
+    "focusedTitle": "Revisar proposta do cliente",
+    "timerHeight": 38,
+    "timerButtonInRow": true,
+    "activeStripe": "2px",
+    "pillText": "Foco ativo • 18:42 Pausar",
+    "timerState": "running",
+    "cyclesText": "1 ciclo",
+    "labelColors": [
+      {
+        "color": "rgb(82, 82, 91)",
+        "background": "rgb(241, 241, 243)",
+        "border": "rgb(228, 228, 231)"
+      },
+      {
+        "color": "rgb(82, 82, 91)",
+        "background": "rgb(241, 241, 243)",
+        "border": "rgb(228, 228, 231)"
+      },
+      {
+        "color": "rgb(82, 82, 91)",
+        "background": "rgb(241, 241, 243)",
+        "border": "rgb(228, 228, 231)"
+      },
+      {
+        "color": "rgb(82, 82, 91)",
+        "background": "rgb(241, 241, 243)",
+        "border": "rgb(228, 228, 231)"
+      },
+      {
+        "color": "rgb(82, 82, 91)",
+        "background": "rgb(241, 241, 243)",
+        "border": "rgb(228, 228, 231)"
+      },
+      {
+        "color": "rgb(82, 82, 91)",
+        "background": "rgb(241, 241, 243)",
+        "border": "rgb(228, 228, 231)"
+      },
+      {
+        "color": "rgb(82, 82, 91)",
+        "background": "rgb(241, 241, 243)",
+        "border": "rgb(228, 228, 231)"
+      },
+      {
+        "color": "rgb(82, 82, 91)",
+        "background": "rgb(241, 241, 243)",
+        "border": "rgb(228, 228, 231)"
+      }
+    ]
+  },
+  "mobile_light": {
+    "before": {
+      "text": "3/3",
+      "limitState": "limit",
+      "todayTitles": [
+        "Revisar proposta do cliente",
+        "Enviar relatório semanal",
+        "Planejar a próxima semana"
+      ],
+      "doingTitles": [
+        "Atualizar roadmap do mês"
+      ]
+    },
+    "theme": "light",
+    "overflow": false,
+    "header": {
+      "x": 0,
+      "y": -1187,
+      "width": 390,
+      "height": 103,
+      "bottom": -1084
+    },
+    "filters": {
+      "x": 16,
+      "y": -1068,
+      "width": 358,
+      "height": 266,
+      "bottom": -802
+    },
+    "columns": {
+      "x": 16,
+      "y": -786,
+      "width": 358,
+      "height": 1640,
+      "bottom": 854
+    },
+    "footer": {
+      "x": 16,
+      "y": 872,
+      "width": 358,
+      "height": 37,
+      "bottom": 909
+    },
+    "columnGaps": [
+      -358,
+      -358,
+      -358
+    ],
+    "minColumnHeight": 302,
+    "columnCount": 4,
+    "columnNames": [
+      "Backlog",
+      "Hoje",
+      "Em andamento",
+      "Concluído"
+    ],
+    "counter": "2/3",
+    "limitState": "neutral",
+    "todayTitles": [
+      "Enviar relatório semanal",
+      "Planejar a próxima semana"
+    ],
+    "doingTitles": [
+      "Atualizar roadmap do mês",
+      "Revisar proposta do cliente"
+    ],
+    "backlogTimerBoxes": 0,
+    "doneTimerBoxes": 0,
+    "idleDoingTimer": true,
+    "activeTitle": "Revisar proposta do cliente",
+    "activeColumn": "doing",
+    "focusedTitle": "Revisar proposta do cliente",
+    "timerHeight": 56,
+    "timerButtonInRow": true,
+    "activeStripe": "2px",
+    "pillText": "Foco ativo • 18:42 Pausar",
+    "timerState": "running",
+    "cyclesText": "1 ciclo",
+    "labelColors": [
+      {
+        "color": "rgb(82, 82, 91)",
+        "background": "rgb(241, 241, 243)",
+        "border": "rgb(228, 228, 231)"
+      },
+      {
+        "color": "rgb(82, 82, 91)",
+        "background": "rgb(241, 241, 243)",
+        "border": "rgb(228, 228, 231)"
+      },
+      {
+        "color": "rgb(82, 82, 91)",
+        "background": "rgb(241, 241, 243)",
+        "border": "rgb(228, 228, 231)"
+      },
+      {
+        "color": "rgb(82, 82, 91)",
+        "background": "rgb(241, 241, 243)",
+        "border": "rgb(228, 228, 231)"
+      },
+      {
+        "color": "rgb(82, 82, 91)",
+        "background": "rgb(241, 241, 243)",
+        "border": "rgb(228, 228, 231)"
+      },
+      {
+        "color": "rgb(82, 82, 91)",
+        "background": "rgb(241, 241, 243)",
+        "border": "rgb(228, 228, 231)"
+      },
+      {
+        "color": "rgb(82, 82, 91)",
+        "background": "rgb(241, 241, 243)",
+        "border": "rgb(228, 228, 231)"
+      },
+      {
+        "color": "rgb(82, 82, 91)",
+        "background": "rgb(241, 241, 243)",
+        "border": "rgb(228, 228, 231)"
+      }
+    ],
+    "targets": {
+      "count": 30,
+      "small": []
+    }
+  },
+  "mobile_dark": {
+    "before": {
+      "text": "3/3",
+      "limitState": "limit",
+      "todayTitles": [
+        "Revisar proposta do cliente",
+        "Enviar relatório semanal",
+        "Planejar a próxima semana"
+      ],
+      "doingTitles": [
+        "Atualizar roadmap do mês"
+      ]
+    },
+    "theme": "dark",
+    "overflow": false,
+    "header": {
+      "x": 0,
+      "y": -1187,
+      "width": 390,
+      "height": 103,
+      "bottom": -1084
+    },
+    "filters": {
+      "x": 16,
+      "y": -1068,
+      "width": 358,
+      "height": 266,
+      "bottom": -802
+    },
+    "columns": {
+      "x": 16,
+      "y": -786,
+      "width": 358,
+      "height": 1640,
+      "bottom": 854
+    },
+    "footer": {
+      "x": 16,
+      "y": 872,
+      "width": 358,
+      "height": 37,
+      "bottom": 909
+    },
+    "columnGaps": [
+      -358,
+      -358,
+      -358
+    ],
+    "minColumnHeight": 302,
+    "columnCount": 4,
+    "columnNames": [
+      "Backlog",
+      "Hoje",
+      "Em andamento",
+      "Concluído"
+    ],
+    "counter": "2/3",
+    "limitState": "neutral",
+    "todayTitles": [
+      "Enviar relatório semanal",
+      "Planejar a próxima semana"
+    ],
+    "doingTitles": [
+      "Atualizar roadmap do mês",
+      "Revisar proposta do cliente"
+    ],
+    "backlogTimerBoxes": 0,
+    "doneTimerBoxes": 0,
+    "idleDoingTimer": true,
+    "activeTitle": "Revisar proposta do cliente",
+    "activeColumn": "doing",
+    "focusedTitle": "Revisar proposta do cliente",
+    "timerHeight": 56,
+    "timerButtonInRow": true,
+    "activeStripe": "2px",
+    "pillText": "Foco ativo • 18:42 Pausar",
+    "timerState": "running",
+    "cyclesText": "1 ciclo",
+    "labelColors": [
+      {
+        "color": "rgb(161, 161, 170)",
+        "background": "rgb(17, 17, 20)",
+        "border": "rgb(39, 39, 42)"
+      },
+      {
+        "color": "rgb(161, 161, 170)",
+        "background": "rgb(17, 17, 20)",
+        "border": "rgb(39, 39, 42)"
+      },
+      {
+        "color": "rgb(161, 161, 170)",
+        "background": "rgb(17, 17, 20)",
+        "border": "rgb(39, 39, 42)"
+      },
+      {
+        "color": "rgb(161, 161, 170)",
+        "background": "rgb(17, 17, 20)",
+        "border": "rgb(39, 39, 42)"
+      },
+      {
+        "color": "rgb(161, 161, 170)",
+        "background": "rgb(17, 17, 20)",
+        "border": "rgb(39, 39, 42)"
+      },
+      {
+        "color": "rgb(161, 161, 170)",
+        "background": "rgb(17, 17, 20)",
+        "border": "rgb(39, 39, 42)"
+      },
+      {
+        "color": "rgb(161, 161, 170)",
+        "background": "rgb(17, 17, 20)",
+        "border": "rgb(39, 39, 42)"
+      },
+      {
+        "color": "rgb(161, 161, 170)",
+        "background": "rgb(17, 17, 20)",
+        "border": "rgb(39, 39, 42)"
+      }
+    ],
+    "targets": {
+      "count": 30,
+      "small": []
+    }
+  }
+}
