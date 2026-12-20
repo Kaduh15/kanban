@@ -65,3 +65,21 @@ User = {id,name,email,theme}. Task = {id,title,column}. Erros {error:{code,messa
 - QA com duas contas e dois navegadores, acessos cruzados negados, sessão após reinício, logout offline, falhas e repetição de importação, ordem e identidade, teclado, arraste e recarga. Após aprovar cada PR, QA avisa diretamente o Tech Lead.
 
 ## Perguntas Abertas
+
+# Fatia 2 | Limite de Hoje (#25)
+
+Decisão aprovada pelo usuário em 19/12/2026. Ver [ADR 0006](adr/0006-hoje.md). Mantêm-se stack, schema e contratos da Fatia 1 com a seguinte extensão.
+
+### Movimento e concorrência
+Em PATCH /api/tasks/:id com {operationId,column}, boardStore.mutate mantém o bloqueio da conta até o commit. Após conferir sessão e recibo, moveTask localiza a tarefa da conta (404 se ausente). Mesma coluna continua 200 sem reordenar. Apenas para transição de outra coluna a today, consultar em comando separado, sob o bloqueio já adquirido, a quantidade em today da mesma conta. Com menos de três, gravar e devolver 200 {task}. Com três ou mais, rollback sem alteração de posição nem recibo de sucesso. Responder 409:
+
+    {"error":{"code":"TODAY_LIMIT_REACHED","message":"Hoje atingiu o limite de 3 tarefas. Mova ou conclua uma tarefa antes de adicionar outra."}}
+
+Repetir um sucesso com o mesmo operationId e conteúdo devolve o recibo antes de contar. OPERATION_CONFLICT permanece distinto. Saídas sempre permitidas. Criação permanece no Backlog. POST /api/tasks/import continua atômico e isento, preservando todas as tarefas e colunas válidas. Nenhuma normalização retroativa.
+
+### Interface e aceite
+Derivar n/3 das tarefas confirmadas, sem truncar nem mostrar zero antes da carga. Arraste e menu compartilham a regra. Com n ≥ 3, impedir entrada local, explicar conforme Spec 12–18, manter origem e foco, atualizar silenciosamente para detectar vaga remota. Em 409 TODAY_LIMIT_REACHED descartar tentativa pendente, preservar card, anunciar aviso acessível e reler quadro sem repetir movimento. Preservar aviso na releitura e ignorar respostas antigas. Manter fluxos de 401 e falhas transitórias. Abaixo de três, liberar automaticamente.
+
+Testar PostgreSQL real com duas sessões da mesma conta em 2/3 disputando destinos today com cards diferentes (um 200, um 409, três persistidos), isolamento, repetição, mesma coluna, importação e redução 5→4→3→2. Validar teclado, arraste, mobile 390, quatro estados, duas abas e recarga no navegador com API real.
+
+## Perguntas Abertas
