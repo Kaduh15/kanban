@@ -131,7 +131,18 @@ async function refreshFromServer(page: Page) {
 }
 
 async function dragCardToColumn(page: Page, title: string, column: "today" | "backlog") {
-  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.evaluate((cardTitle) => {
+    const card = [...document.querySelectorAll(".task-card")].find(
+      (item) => item.querySelector(".task-title")?.textContent === cardTitle,
+    );
+    const handle = card?.querySelector(".drag-handle");
+    if (!handle) {
+      return;
+    }
+    const rect = handle.getBoundingClientRect();
+    const centerY = rect.top + window.scrollY + rect.height / 2;
+    window.scrollTo(0, Math.max(0, centerY - 600));
+  }, title);
   const source = await cardByTitle(page, title).locator(".drag-handle").boundingBox();
   const target = await page.locator(`section[data-column="${column}"]`).boundingBox();
   if (!source || !target) {
