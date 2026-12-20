@@ -24,44 +24,20 @@ Arraste nativo e Mover para acionam move. Menu mostra só os três outros destin
 3. Movimento com testes dos dois caminhos, cancelamento e recarga.
 Cada PR exige execução real pelo QA no escopo entregue. Na integração cobrir os quatro estados e criação seguida de ambos os movimentos e recarga. Sem regras ou acabamento de outras fatias.
 
-## Perguntas Abertas
+## Fatia 2 | Limite de Hoje (#25)
 
-# Fatia 1 | Contas isoladas (#7)
+Decisão aprovada pelo usuário em 19/12/2026. Ver [ADR 0006](adr/0006-hoje.md). Mantêm-se stack, schema e contratos da Fatia 1 com a seguinte extensão.
 
-[Servidor local](adr/0003-servidor.md) · [Sessão por navegador](adr/0004-sessao.md) · [Quadro por conta](adr/0005-sincronizacao.md) · [Spec v0](02-ui-flows.md)
+### Movimento e concorrência
+Em PATCH /api/tasks/:id com {operationId,column}, boardStore.mutate mantém o bloqueio da conta até o commit. Após conferir sessão e recibo, moveTask localiza a tarefa da conta (404 se ausente). Mesma coluna continua 200 sem reordenar. Apenas para transição de outra coluna a today, consultar em comando separado, sob o bloqueio já adquirido, a quantidade em today da mesma conta. Com menos de três, gravar e devolver 200 {task}. Com três ou mais, rollback sem alteração de posição nem recibo de sucesso. Responder 409:
 
-As decisões abaixo substituem a persistência ativa do ADR 0002. A seção anterior é histórica.
+    {"error":{"code":"TODAY_LIMIT_REACHED","message":"Hoje atingiu o limite de 3 tarefas. Mova ou conclua uma tarefa antes de adicionar outra."}}
 
-## Execução local
-Aplicação modular. React → /api via proxy Vite → Fastify → PostgreSQL. Só loopback, mesma origem estável da Fatia 0 para enxergar os dados antigos. Outro endereço ou navegador não acessa aquela chave. Dois contextos Playwright simulam clientes distintos, sem exposição em rede. Node 24, TypeScript 5.9, Fastify 5, pg 8, PostgreSQL 17 com volume Compose. README e .env.example sem segredos. npm ci, docker compose up -d db, npm run db:migrate, npm run dev:api e npm run dev em terminais separados. CI mantém verificações anteriores, usa banco descartável, aplica migrações e executa integração real e E2E.
+Repetir um sucesso com o mesmo operationId e conteúdo devolve o recibo antes de contar. OPERATION_CONFLICT permanece distinto. Saídas sempre permitidas. Criação permanece no Backlog. POST /api/tasks/import continua atômico e isento, preservando todas as tarefas e colunas válidas. Nenhuma normalização retroativa.
 
-## Persistência
-Migrações SQL numeradas em server/migrations, transacionais, registrar versões aplicadas. Sem seed real. Todos os campos obrigatórios exceto onde indicado.
-- users(id UUID PK, name text aparado não vazio, email text único normalizado trim + minúsculas, password_hash text, theme text nulo ou light/dark). Sem seletor de tema.
-- sessions(token_hash PK, user_id FK users, created_at timestamptz). Um registro por entrada. Índice por usuário.
-- tasks(id UUID PK gerado pelo servidor, user_id FK users, title text aparado não vazio, column_key text entre backlog/today/doing/done, position bigint). Índice único (user_id,column_key,position). Quadro vazio = zero linhas.
-- operations(user_id FK users, operation_id UUID, request_hash, result JSONB, PK composta usuário + operação). Mesmo ID e conteúdo devolvem recibo anterior, conteúdo distinto retorna 409. Serializar gravações por usuário com bloqueio da linha users em transação. Gravar recibo e mudança juntos. Nunca aceitar proprietário do cliente. Consultas, inclusive movimentos, filtram pelo usuário autenticado.
+### Interface e aceite
+Derivar n/3 das tarefas confirmadas, sem truncar nem mostrar zero antes da carga. Arraste e menu compartilham a regra. Com n ≥ 3, impedir entrada local, explicar conforme Spec 12–18, manter origem e foco, atualizar silenciosamente para detectar vaga remota. Em 409 TODAY_LIMIT_REACHED descartar tentativa pendente, preservar card, anunciar aviso acessível e reler quadro sem repetir movimento. Preservar aviso na releitura e ignorar respostas antigas. Manter fluxos de 401 e falhas transitórias. Abaixo de três, liberar automaticamente.
 
-## Segurança e sessão
-Senhas de cadastro com 15–128 pontos de código Unicode, inclusive espaços, sem trim ou truncamento. Argon2id com salt aleatório por senha via biblioteca mantida (mínimo 19 MiB, 2 iterações, paralelismo 1). Mesmo caminho de verificação com hash fictício para conta ausente. Limitar tentativas por IP e e-mail, inclusive cadastro. Sem logs de senha, cookie ou conteúdo das tarefas.
-Token aleatório de 32 bytes por sessão, guardar apenas SHA-256 do token. Cookie host-only HttpOnly, SameSite=Lax, Path=/, persistente com renovação de 365 dias ao validar sessão, sujeito à expiração do navegador. Secure em HTTPS, exceção HTTP apenas em localhost. Validar Origin exata em mutações, aceitar apenas JSON, sem CORS aberto. Cache-Control: no-store. SQL parametrizado.
-Referências [OWASP senhas](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html) e [sessões](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html).
-
-## API JSON /api
-User = {id,name,email,theme}. Task = {id,title,column}. Erros {error:{code,message,field?}}. 400 VALIDATION, 401 SESSION_REQUIRED, 403 ORIGIN_DENIED, 404 TASK_NOT_FOUND inclusive tarefa alheia, 409 OPERATION_CONFLICT, 429 RATE_LIMITED, 500 INTERNAL, 503 UNAVAILABLE. Não expor detalhes internos.
-- POST /auth/register {name,email,password} → 201 {user} e cookie. Validar formato e unicidade do e-mail, 409 EMAIL_IN_USE.
-- POST /auth/login {email,password} → 200 {user} e cookie. 401 INVALID_CREDENTIALS com mesma mensagem para senha incorreta e e-mail desconhecido.
-- GET /auth/session → 200 {user} ou 401. POST /auth/logout {} → 204 idempotente, revogar sessão atual e expirar cookie.
-- GET /tasks → 200 {tasks:Task[]} por coluna e posição. Mutações abaixo exigem operationId UUID estável por intenção, repetido em retry. Após confirmação, reler quadro.
-- POST /tasks {operationId,title} → 201 {task}, fim de Backlog.
-- PATCH /tasks/:id {operationId,column} → 200 {task}, fim do destino, mesma coluna não altera ordem. Último movimento confirmado prevalece.
-- POST /tasks/import {operationId,tasks:[{id,title,column}]} → 200 {imported:number}. Validar lote inteiro no formato legado v1, manter ordem por coluna e atribuir novos IDs. Transação integral, sem alterar cards preexistentes. Em falha, rollback.
-
-## Cliente e testes de aceite
-- src/features/auth e src/api. Verificar sessão antes de montar quadro. Sem visitante. Estados loading, empty, error, success conforme pranchas 04–11. Preservar campos exceto senha em erro, foco no inválido. Cadastro entra em quadro vazio com orientação. Separar nome e e-mail no cabeçalho.
-- Sair limpa tela, memória e requisições pendentes imediatamente. Ignorar respostas antigas por geração de sessão. Avisar outras abas. Marcar saída pendente no navegador antes da requisição, impedir restauração e nova entrada até 204. Em falha oferecer nova tentativa sem mostrar dados. Revogação remota depende de conexão. Em 401 limpar dados. Revalidar sessão ao voltar à aba antes de operações.
-- src/features/board mantém criação e movimento acessível. Recarregar ao abrir, atualizar ou voltar ao foco. Nunca exibir dados da conta anterior. Em falha preservar rascunho em memória da sessão, permitir repetir sem duplicar, só anunciar sucesso após confirmação. Sem gravar quadro autenticado localmente.
-- Importação após autenticação se kanban.board.v1 válido e não vazio. Exibir quantidade, sem enviar títulos antes de consentimento. Agora não suprime na sessão atual sem apagar. Persistir identificador da operação associado à conta e ao resumo do lote antes do envio. Reutilizar se resposta perdida. Só remover chave após sucesso confirmado e se conteúdo ainda for idêntico. Se limpeza falhar, avisar e não reenviar lote confirmado. Nunca importar automaticamente.
-- QA com duas contas e dois navegadores, acessos cruzados negados, sessão após reinício, logout offline, falhas e repetição de importação, ordem e identidade, teclado, arraste e recarga. Após aprovar cada PR, QA avisa diretamente o Tech Lead.
+Testar PostgreSQL real com duas sessões da mesma conta em 2/3 disputando destinos today com cards diferentes (um 200, um 409, três persistidos), isolamento, repetição, mesma coluna, importação e redução 5→4→3→2. Validar teclado, arraste, mobile 390, quatro estados, duas abas e recarga no navegador com API real.
 
 ## Perguntas Abertas
