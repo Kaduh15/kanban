@@ -51,7 +51,7 @@
 
 | Área / Elemento | Tipo | Regra / Comportamento |
 | :--- | :--- | :--- |
-| Timer do card | estado local no cliente | Modo `Foco` (`25:00`) ou `Pausa curta` (`05:00`); apenas 1 card ativo por vez em todo o quadro. |
+| Timer do card | estado por conta no servidor, contagem visual local | Modo `Foco` (`25:00`) ou `Pausa curta` (`05:00`); apenas 1 card ativo por vez em todo o quadro. |
 | `Iniciar` / `Pausar` / `Retomar` / `Zerar` | botões no card | Controlam a contagem regressiva. `Zerar` volta para `25:00` (ou `05:00`) sem apagar ciclos já concluídos. |
 | Contador de ciclos concluídos | inteiro persistido no servidor | Incrementa `+1` somente ao concluir um ciclo de **Foco** (`25:00` → `00:00`). Cards antigos iniciam em `0`. |
 | Controle de som suave | alternância global na barra superior | `Som suave: Ligado` / `Silenciado`. Se o navegador bloquear áudio, exibe aviso discreto sem quebrar o alerta visual. |
