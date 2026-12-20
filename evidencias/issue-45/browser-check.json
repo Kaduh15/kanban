@@ -1,0 +1,137 @@
+{
+  "initial": {
+    "soundToggle": "Som suave: Silenciado",
+    "soundPressed": "false",
+    "cardA": {
+      "mode": "FOCO",
+      "clock": "25:00",
+      "cycles": "2 ciclos",
+      "controls": [
+        "Iniciar"
+      ]
+    },
+    "cardC": {
+      "clock": "25:00",
+      "cycles": "0 ciclos"
+    }
+  },
+  "finish": {
+    "alert": "Foco concluído em “Orçamento da casa”. +1 ciclo salvo (1 ciclo no total). Inicie a pausa curta no card ou um novo foco.\n\nDispensar alerta de fim de ciclo",
+    "clock": "00:00",
+    "cycles": "1 ciclo",
+    "controls": [
+      "Iniciar pausa curta",
+      "Iniciar novo foco",
+      "Zerar"
+    ],
+    "serverCycles": 1
+  },
+  "switchNotice": {
+    "text": "A tarefa “Revisar orçamento mensal” foi pausada para manter um timer ativo por vez.\n\nDispensar aviso do timer",
+    "cardAState": "paused",
+    "cardAClock": "18:42",
+    "cardBState": "running"
+  },
+  "boardStates": {
+    "cardA": {
+      "state": "running",
+      "clock": "18:42",
+      "cycles": "2 ciclos",
+      "controls": [
+        "Pausar",
+        "Zerar"
+      ]
+    },
+    "cardB": {
+      "state": "paused",
+      "clock": "12:15",
+      "cycles": "0 ciclos",
+      "controls": [
+        "Retomar",
+        "Zerar"
+      ]
+    },
+    "cardC": {
+      "state": "idle",
+      "clock": "25:00",
+      "cycles": "0 ciclos",
+      "controls": [
+        "Iniciar"
+      ]
+    },
+    "cardD": {
+      "state": "finished",
+      "clock": "00:00",
+      "cycles": "1 ciclo",
+      "controls": [
+        "Iniciar pausa curta",
+        "Iniciar novo foco",
+        "Zerar"
+      ]
+    }
+  },
+  "switchAgain": {
+    "notice": "A tarefa “Revisar orçamento mensal” foi pausada para manter um timer ativo por vez.\n\nDispensar aviso do timer",
+    "cardAState": "paused",
+    "cardAClock": "18:42",
+    "cardCState": "running"
+  },
+  "hiddenTimer": {
+    "bar": "Timer ativo oculto pelo filtro: “Planejar viagem de férias” · Foco 25:00 · 0 ciclos.\n\nPausar\nVoltar ao card",
+    "filterEmpty": "Nenhuma tarefa encontrada para “xyz”.",
+    "todayCounter": "2/3",
+    "todayFilterHelp": "Mostrando 0 de 2 tarefas salvas em Hoje (filtro ativo)."
+  },
+  "returnToCard": {
+    "filterValue": "",
+    "activeTaskId": "ee637454-c0b5-4b64-bf65-8047f98a8760",
+    "cardCVisible": true,
+    "hiddenBarCount": 0
+  },
+  "deleteDialog": {
+    "text": "Confirmação necessária\n\nExcluir esta tarefa?\n\n“Planejar viagem de férias”\n\nColuna atual: Backlog · Prioridade: Média · Etiqueta: #Pessoal\n\nEsta ação remove a tarefa permanentemente da sua conta após confirmação do servidor. O timer desta tarefa será encerrado com segurança e não poderá ser retomado.\n\nCancelar\nConfirmar exclusão"
+  },
+  "requestSummary": {
+    "pomodoroPosts": 7,
+    "pomodoroGets": 4,
+    "deleteCalls": 0
+  },
+  "completeError": {
+    "alert": "Não foi possível salvar o ciclo concluído. O contador segue em 00:00 e o ciclo ainda não foi creditado.\n\nTentar novamente",
+    "clock": "00:00",
+    "cycles": "0 ciclos",
+    "serverCycles": 1,
+    "completeCalls": 1
+  },
+  "completeRetry": {
+    "alert": "Foco concluído em “Ciclo com falha”. +1 ciclo salvo (1 ciclo no total). Inicie a pausa curta no card ou um novo foco.\n\nDispensar alerta de fim de ciclo",
+    "clock": "00:00",
+    "cycles": "1 ciclo",
+    "serverCycles": 1,
+    "completeCalls": 2,
+    "sameOperationId": true,
+    "sameRevision": true,
+    "errorCount": 0
+  },
+  "audio": {
+    "toggle": "Som suave: Ligado",
+    "pressed": "true",
+    "warning": "O navegador bloqueou o som suave. O alerta visual continua ativo.\n\nTentar ligar o som",
+    "alert": "Foco concluído em “Ciclo com som”. +1 ciclo salvo (1 ciclo no total). Inicie a pausa curta no card ou um novo foco.\n\nDispensar alerta de fim de ciclo",
+    "warningAfterRetry": "O navegador bloqueou o som suave. O alerta visual continua ativo.\n\nTentar ligar o som",
+    "cycles": "1 ciclo"
+  },
+  "mobile": {
+    "clock": "18:42",
+    "controls": [
+      "Pausar",
+      "Zerar"
+    ],
+    "overflowRunning": true,
+    "hiddenBar": "Timer ativo oculto pelo filtro: “Tarefa A” · Foco 18:42 · 0 ciclos.\n\nPausar\nVoltar ao card",
+    "overflowHidden": true,
+    "finishAlert": "Foco concluído em “Tarefa A”. +1 ciclo salvo (1 ciclo no total). Inicie a pausa curta no card ou um novo foco.\n\nDispensar alerta de fim de ciclo",
+    "cycles": "1 ciclo",
+    "overflowFinish": true
+  }
+}
