@@ -1209,3 +1209,151 @@ button:focus-visible {
     justify-content: flex-end;
   }
 }
+
+/* Fatia 3 (skeleton): barra de busca, filtros locais e nenhum resultado */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.board-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+  margin-top: 16px;
+  padding: 12px;
+  border: 1px solid #d8d5cd;
+  border-radius: 6px;
+  background: #ffffff;
+}
+
+.filter-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.filter-field label {
+  color: #344054;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.filter-search-field {
+  flex: 1 1 260px;
+}
+
+.filter-search-field input,
+.filter-select-field select {
+  min-height: 48px;
+  padding: 10px 14px;
+  border: 1px solid #98a2b3;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #1d2939;
+  font: inherit;
+}
+
+.filter-search-field input {
+  width: 100%;
+}
+
+.filter-search-field input:focus-visible,
+.filter-select-field select:focus-visible,
+.board-filters .filter-clear:focus-visible {
+  outline: 3px solid #1f5eff;
+  outline-offset: 2px;
+}
+
+.filter-status {
+  align-self: center;
+  padding: 4px 10px;
+  border: 1px solid #1f5eff;
+  border-radius: 999px;
+  background: #eef3ff;
+  color: #194ed6;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.board-filters .filter-clear {
+  min-width: 0;
+  margin-left: auto;
+}
+
+.board-filter-banner {
+  margin-top: 12px;
+  border-color: #f79009;
+  background: #fffaeb;
+  color: #93370d;
+}
+
+.board-filter-banner p {
+  margin: 0;
+}
+
+.filter-empty {
+  margin-top: 20px;
+  padding: 20px;
+  border: 1px solid #d8d5cd;
+  border-radius: 6px;
+  background: #ffffff;
+  text-align: center;
+}
+
+.filter-empty-title {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.filter-empty-help {
+  margin: 6px 0 14px;
+  color: #52606d;
+}
+
+.filter-empty .filter-clear-empty {
+  min-width: 0;
+}
+
+.today-filter-help {
+  margin: 8px 0 0;
+  color: #93370d;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+@media (max-width: 560px) {
+  .board-filters {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .filter-search-field,
+  .filter-select-field {
+    flex: 1 1 auto;
+  }
+
+  .filter-select-field select {
+    width: 100%;
+  }
+
+  .filter-status {
+    align-self: flex-start;
+  }
+
+  .board-filters .filter-clear {
+    width: 100%;
+    margin-left: 0;
+  }
+}
