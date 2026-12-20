@@ -1245,6 +1245,170 @@ describe("Board conectado à API", () => {
     );
   });
 
+  it("exclusão em Hoje acima do limite: 5→4 e 4→3 seguem bloqueando, 3→2 libera e cancelar nunca envia DELETE", async () => {
+    let tasks: Task[] = [
+      { id: "t1", title: "Hoje 1", column: "today" },
+      { id: "t2", title: "Hoje 2", column: "today" },
+      { id: "t3", title: "Hoje 3", column: "today" },
+      { id: "t4", title: "Hoje 4", column: "today" },
+      { id: "t5", title: "Hoje 5", column: "today" },
+      { id: "b1", title: "Esperando vaga", column: "backlog" },
+    ];
+    let deleteCalls = 0;
+    mockFetch((url, init) => {
+      if (url === "/api/tasks" && (init?.method ?? "GET") === "GET") {
+        return jsonResponse({ tasks });
+      }
+      const deleteMatch = /^\/api\/tasks\/(t\d)$/u.exec(url);
+      if (deleteMatch && init?.method === "DELETE") {
+        deleteCalls += 1;
+        const id = deleteMatch[1] as string;
+        tasks = tasks.filter((task) => task.id !== id);
+        return jsonResponse({ deletedId: id });
+      }
+      if (url === "/api/tasks/b1" && init?.method === "PATCH") {
+        const current = tasks.find((task) => task.id === "b1") as Task;
+        const moved: Task = { ...current, column: "today" };
+        tasks = tasks.map((task) => (task.id === "b1" ? moved : task));
+        return jsonResponse({ task: moved });
+      }
+      throw new Error(`URL inesperada: ${url}`);
+    });
+
+    await renderBoard();
+    await flush();
+    const counter = () =>
+      container?.querySelector('[data-column="today"] .today-counter')?.textContent;
+    const todayState = () =>
+      container
+        ?.querySelector('[data-column="today"] .today-counter')
+        ?.getAttribute("data-limit-state");
+    const dialog = () => container?.querySelector<HTMLElement>("dialog.delete-dialog") ?? null;
+    const openDelete = async (id: string) => {
+      const card = container?.querySelector<HTMLElement>(`[data-task-id="${id}"]`);
+      await act(async () => {
+        buttonByText(card as HTMLElement, "Excluir")?.click();
+      });
+    };
+    const todayOptionText = async () => {
+      const backlogCard = container?.querySelector<HTMLElement>('[data-task-id="b1"]');
+      await act(async () => {
+        buttonByText(backlogCard as HTMLElement, "Mover para")?.click();
+      });
+      return menuItemByText(backlogCard as HTMLElement, "Hoje")?.textContent ?? "";
+    };
+
+    expect(counter()).toBe("5/3");
+    expect(todayState()).toBe("over");
+
+    // 5 → 4: continua acima do limite, nenhuma vaga prometida.
+    await openDelete("t1");
+    expect(dialog()?.textContent).toContain("Coluna atual: Hoje (5/3)");
+    expect(dialog()?.textContent).toContain("cairá de 5/3 para 4/3");
+    expect(dialog()?.textContent).toContain("ainda é 3 ou mais");
+    expect(dialog()?.textContent).toContain("novas entradas em Hoje continuarão bloqueadas");
+    expect(dialog()?.textContent).not.toContain("nova entrada em Hoje será liberada");
+    expect(dialog()?.textContent).not.toContain("nova vaga");
+    await act(async () => {
+      buttonByText(dialog() as HTMLElement, "Cancelar")?.click();
+    });
+    await flush();
+    expect(dialog()).toBeNull();
+    expect(deleteCalls).toBe(0);
+    expect(container?.querySelector('[data-task-id="t1"]')).not.toBeNull();
+    expect(counter()).toBe("5/3");
+
+    await openDelete("t1");
+    await act(async () => {
+      buttonByText(dialog() as HTMLElement, "Confirmar exclusão")?.click();
+    });
+    await flush();
+    expect(deleteCalls).toBe(1);
+    expect(dialog()).toBeNull();
+    expect(container?.querySelector('[data-task-id="t1"]')).toBeNull();
+    expect(counter()).toBe("4/3");
+    expect(todayState()).toBe("over");
+    expect(await todayOptionText()).toContain("4/3 · bloqueado");
+    await act(async () => {
+      buttonByText(container as HTMLElement, "Mover para")?.click();
+    });
+
+    // 4 → 3: atinge o limite, novas entradas seguem bloqueadas.
+    await openDelete("t2");
+    expect(dialog()?.textContent).toContain("Coluna atual: Hoje (4/3)");
+    expect(dialog()?.textContent).toContain("cairá de 4/3 para 3/3");
+    expect(dialog()?.textContent).toContain("ainda é 3 ou mais");
+    expect(dialog()?.textContent).toContain("novas entradas em Hoje continuarão bloqueadas");
+    expect(dialog()?.textContent).not.toContain("nova entrada em Hoje será liberada");
+    expect(dialog()?.textContent).not.toContain("nova vaga");
+    await act(async () => {
+      buttonByText(dialog() as HTMLElement, "Cancelar")?.click();
+    });
+    await flush();
+    expect(dialog()).toBeNull();
+    expect(deleteCalls).toBe(1);
+    expect(container?.querySelector('[data-task-id="t2"]')).not.toBeNull();
+    expect(counter()).toBe("4/3");
+
+    await openDelete("t2");
+    await act(async () => {
+      buttonByText(dialog() as HTMLElement, "Confirmar exclusão")?.click();
+    });
+    await flush();
+    expect(deleteCalls).toBe(2);
+    expect(dialog()).toBeNull();
+    expect(container?.querySelector('[data-task-id="t2"]')).toBeNull();
+    expect(counter()).toBe("3/3");
+    expect(todayState()).toBe("limit");
+    expect(await todayOptionText()).toContain("3/3 · bloqueado");
+    await act(async () => {
+      buttonByText(container as HTMLElement, "Mover para")?.click();
+    });
+
+    // 3 → 2: abaixo do limite, nova entrada é liberada.
+    await openDelete("t3");
+    expect(dialog()?.textContent).toContain("Coluna atual: Hoje (3/3)");
+    expect(dialog()?.textContent).toContain("cairá de 3/3 para 2/3");
+    expect(dialog()?.textContent).toContain("nova entrada em Hoje será liberada");
+    expect(dialog()?.textContent).not.toContain("continuarão bloqueadas");
+    await act(async () => {
+      buttonByText(dialog() as HTMLElement, "Cancelar")?.click();
+    });
+    await flush();
+    expect(dialog()).toBeNull();
+    expect(deleteCalls).toBe(2);
+    expect(container?.querySelector('[data-task-id="t3"]')).not.toBeNull();
+    expect(counter()).toBe("3/3");
+
+    await openDelete("t3");
+    await act(async () => {
+      buttonByText(dialog() as HTMLElement, "Confirmar exclusão")?.click();
+    });
+    await flush();
+    expect(deleteCalls).toBe(3);
+    expect(dialog()).toBeNull();
+    expect(container?.querySelector('[data-task-id="t3"]')).toBeNull();
+    expect(counter()).toBe("2/3");
+    expect(todayState()).toBe("neutral");
+    const optionText = await todayOptionText();
+    expect(optionText).not.toContain("bloqueado");
+    const option = menuItemByText(
+      container?.querySelector<HTMLElement>('[data-task-id="b1"]') as HTMLElement,
+      "Hoje",
+    );
+    await act(async () => {
+      option?.click();
+    });
+    await flush(10);
+    expect(counter()).toBe("3/3");
+    expect(
+      container
+        ?.querySelector('[data-task-id="b1"]')
+        ?.closest("section")
+        ?.getAttribute("data-column"),
+    ).toBe("today");
+  });
+
   it("exclui somente após confirmação, preserva em falha com retry e libera Hoje 3/3 → 2/3", async () => {
     let tasks: Task[] = [
       { id: "t1", title: "Hoje 1", column: "today" },

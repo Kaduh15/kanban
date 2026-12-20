@@ -71,9 +71,12 @@ export function DeleteConfirmDialog({
   if (task.label !== null && task.label !== undefined && task.label.trim().length > 0) {
     metaParts.push(`Etiqueta: #${task.label}`);
   }
+  const nextTodayCount = Math.max(todayCount - 1, 0);
   const explanation =
     task.column === "today"
-      ? `Esta ação remove a tarefa permanentemente da sua conta após confirmação do servidor. Se ela estava em Hoje, o contador cairá para ${Math.max(todayCount - 1, 0)}/3 e uma nova vaga será liberada.`
+      ? nextTodayCount >= 3
+        ? `Esta ação remove a tarefa permanentemente da sua conta após confirmação do servidor. O contador de Hoje cairá de ${todayCount}/3 para ${nextTodayCount}/3; como o resultado ainda é 3 ou mais, novas entradas em Hoje continuarão bloqueadas.`
+        : `Esta ação remove a tarefa permanentemente da sua conta após confirmação do servidor. O contador de Hoje cairá de ${todayCount}/3 para ${nextTodayCount}/3 e, como o resultado fica abaixo de 3, uma nova entrada em Hoje será liberada.`
       : "Esta ação remove a tarefa permanentemente da sua conta após confirmação do servidor.";
 
   return (

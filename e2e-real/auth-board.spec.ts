@@ -744,3 +744,174 @@ test("cards completos reais: criar com opcionais e sugestão, editar legado, Esc
   await dialog.getByRole("button", { name: "Cancelar" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
+
+test("exclusão real em Hoje acima do limite: 5→4 e 4→3 seguem bloqueando, 3→2 libera e cancelar não envia DELETE", async ({
+  page,
+}) => {
+  const email = uniqueEmail("exclusao-limite");
+  const legacy = JSON.stringify({
+    version: 1,
+    tasks: [
+      { id: "del-h1", title: "Hoje 1", column: "today" },
+      { id: "del-h2", title: "Hoje 2", column: "today" },
+      { id: "del-h3", title: "Hoje 3", column: "today" },
+      { id: "del-h4", title: "Hoje 4", column: "today" },
+      { id: "del-h5", title: "Hoje 5", column: "today" },
+      { id: "del-b1", title: "Aguardando vaga", column: "backlog" },
+    ],
+  });
+  let deleteRequests = 0;
+  page.on("request", (request) => {
+    if (request.method() === "DELETE") {
+      deleteRequests += 1;
+    }
+  });
+
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 2, name: "Entrar" })).toBeVisible();
+  await page.evaluate(({ key, value }) => localStorage.setItem(key, value), {
+    key: "kanban.board.v1",
+    value: legacy,
+  });
+  await registerThroughUi(page, "Ana Souza", email);
+
+  const offer = page.getByRole("dialog");
+  await expect(offer).toBeVisible();
+  await offer.getByRole("button", { name: "Importar para minha conta" }).click();
+  await expect(
+    offer
+      .getByRole("status")
+      .filter({ hasText: "6 tarefas importadas e sincronizadas com sua conta." }),
+  ).toBeVisible();
+  await offer.getByRole("button", { name: "Ver meu quadro" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+
+  const todaySection = page.locator('section[data-column="today"]');
+  const counter = todaySection.locator(".today-counter");
+  const waitingCard = cardByTitle(page, "Aguardando vaga");
+  const openTodayOption = async () => {
+    await waitingCard.getByRole("button", { name: "Mover para" }).click();
+    const option = waitingCard.getByRole("menuitem", { name: /Hoje/ });
+    await expect(option).toBeVisible();
+    return option;
+  };
+  await expect(counter).toHaveText("5/3");
+  await expect(counter).toHaveAttribute("data-limit-state", "over");
+
+  // 5 → 4: cancelar mantém; confirmar remove e novas entradas continuam bloqueadas.
+  let card = cardByTitle(page, "Hoje 5");
+  await card.getByRole("button", { name: "Excluir" }).click();
+  let dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("Coluna atual: Hoje (5/3)");
+  await expect(dialog).toContainText("cairá de 5/3 para 4/3");
+  await expect(dialog).toContainText("ainda é 3 ou mais");
+  await expect(dialog).toContainText("novas entradas em Hoje continuarão bloqueadas");
+  await expect(dialog).not.toContainText("nova entrada em Hoje será liberada");
+  await expect(dialog).not.toContainText("nova vaga");
+  await dialog.getByRole("button", { name: "Cancelar" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(card).toHaveCount(1);
+  await expect(counter).toHaveText("5/3");
+  expect(deleteRequests).toBe(0);
+
+  await card.getByRole("button", { name: "Excluir" }).click();
+  dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "Confirmar exclusão" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(card).toHaveCount(0);
+  await expect(counter).toHaveText("4/3");
+  await expect(counter).toHaveAttribute("data-limit-state", "over");
+  await expect(page.locator(".board-limit-banner")).toBeVisible();
+  expect(deleteRequests).toBe(1);
+  let option = await openTodayOption();
+  await expect(option).toContainText("4/3 · bloqueado");
+  await option.click();
+  await expect(page.locator(".board-limit-notice")).toContainText(
+    "Hoje já tem 4 tarefas (4/3). Para adicionar outra, mova ou conclua uma tarefa que já está em Hoje.",
+  );
+  await expect(waitingCard).toHaveCount(1);
+  await expect(counter).toHaveText("4/3");
+
+  // 4 → 3: Esc não envia; confirmar atinge o limite e ainda bloqueia.
+  card = cardByTitle(page, "Hoje 4");
+  await card.getByRole("button", { name: "Excluir" }).click();
+  dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("Coluna atual: Hoje (4/3)");
+  await expect(dialog).toContainText("cairá de 4/3 para 3/3");
+  await expect(dialog).toContainText("ainda é 3 ou mais");
+  await expect(dialog).toContainText("novas entradas em Hoje continuarão bloqueadas");
+  await expect(dialog).not.toContainText("nova entrada em Hoje será liberada");
+  await expect(dialog).not.toContainText("nova vaga");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(card).toHaveCount(1);
+  await expect(counter).toHaveText("4/3");
+  expect(deleteRequests).toBe(1);
+
+  await card.getByRole("button", { name: "Excluir" }).click();
+  dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "Confirmar exclusão" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(card).toHaveCount(0);
+  await expect(counter).toHaveText("3/3");
+  await expect(counter).toHaveAttribute("data-limit-state", "limit");
+  await expect(page.locator(".board-limit-banner")).toHaveCount(0);
+  await expect(todaySection.locator(".today-help")).toHaveText(
+    "Limite atingido · libere espaço em Hoje",
+  );
+  expect(deleteRequests).toBe(2);
+  option = await openTodayOption();
+  await expect(option).toContainText("3/3 · bloqueado");
+  await option.click();
+  await expect(page.locator(".board-limit-notice")).toContainText(
+    "Hoje já tem 3 tarefas (3/3). Para adicionar outra, mova ou conclua uma tarefa que já está em Hoje.",
+  );
+  await expect(waitingCard).toHaveCount(1);
+  await expect(counter).toHaveText("3/3");
+
+  // 3 → 2: cancelar mantém; confirmar libera a nova entrada.
+  card = cardByTitle(page, "Hoje 3");
+  await card.getByRole("button", { name: "Excluir" }).click();
+  dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("Coluna atual: Hoje (3/3)");
+  await expect(dialog).toContainText("cairá de 3/3 para 2/3");
+  await expect(dialog).toContainText("uma nova entrada em Hoje será liberada");
+  await expect(dialog).not.toContainText("continuarão bloqueadas");
+  await expect(dialog).not.toContainText("nova vaga");
+  await dialog.getByRole("button", { name: "Cancelar" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(card).toHaveCount(1);
+  await expect(counter).toHaveText("3/3");
+  expect(deleteRequests).toBe(2);
+
+  await card.getByRole("button", { name: "Excluir" }).click();
+  dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "Confirmar exclusão" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(card).toHaveCount(0);
+  await expect(counter).toHaveText("2/3");
+  await expect(counter).toHaveAttribute("data-limit-state", "neutral");
+  await expect(todaySection.locator(".today-help")).toHaveCount(0);
+  expect(deleteRequests).toBe(3);
+  option = await openTodayOption();
+  await expect(option).not.toContainText("bloqueado");
+  await option.click();
+  await expect(counter).toHaveText("3/3");
+  await expect(todaySection.locator(".task-title")).toHaveText([
+    "Hoje 1",
+    "Hoje 2",
+    "Aguardando vaga",
+  ]);
+  await expect(page.locator(".board-alert-error")).toHaveCount(0);
+
+  await page.reload();
+  await expect(page.locator(READY_STATE)).toBeVisible();
+  await expect(counter).toHaveText("3/3");
+  await expect(todaySection.locator(".task-title")).toHaveText([
+    "Hoje 1",
+    "Hoje 2",
+    "Aguardando vaga",
+  ]);
+  await expect(page.locator(BACKLOG)).toHaveCount(0);
+  expect(deleteRequests).toBe(3);
+});
