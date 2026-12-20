@@ -130,6 +130,26 @@ async function refreshFromServer(page: Page) {
   });
 }
 
+async function dragCardToColumn(page: Page, title: string, column: "today" | "backlog") {
+  await page.evaluate(() => window.scrollTo(0, 0));
+  const source = await cardByTitle(page, title).locator(".drag-handle").boundingBox();
+  const target = await page.locator(`section[data-column="${column}"]`).boundingBox();
+  if (!source || !target) {
+    throw new Error(
+      `Não foi possível localizar o card ${title} ou a coluna ${column} para arrastar.`,
+    );
+  }
+  const startX = source.x + source.width / 2;
+  const startY = source.y + source.height / 2;
+  const endX = target.x + target.width / 2;
+  const endY = target.y + 30;
+  await page.mouse.move(startX, startY);
+  await page.mouse.down();
+  await page.mouse.move(startX + 8, startY + 8, { steps: 4 });
+  await page.mouse.move(endX, endY, { steps: 12 });
+  await page.mouse.up();
+}
+
 async function createTaskThroughUi(page: Page, title: string) {
   await page.getByLabel("Título da tarefa").fill(title);
   await page.getByRole("button", { name: "Criar tarefa" }).click();
@@ -510,7 +530,7 @@ test("limite de Hoje real: contador, menu, arraste, teclado, 409 entre abas, mob
   await expect(keyboardCard.locator(".task-title")).toHaveText("Disputa teclado");
   await expect(counter).toHaveText("3/3");
 
-  await menuCard.locator(".drag-handle").dragTo(todaySection, { targetPosition: { x: 24, y: 24 } });
+  await dragCardToColumn(page, "Disputa aba B", "today");
   await expect(menuCard).toBeFocused();
   await expect(menuCard.locator(".task-title")).toHaveText("Disputa aba B");
   await expect(counter).toHaveText("3/3");
@@ -522,7 +542,7 @@ test("limite de Hoje real: contador, menu, arraste, teclado, 409 entre abas, mob
   await expect(todaySection.locator(".today-help")).toHaveCount(0);
   await expect(page.locator(".board-limit-notice")).toHaveCount(0);
 
-  await menuCard.locator(".drag-handle").dragTo(todaySection, { targetPosition: { x: 24, y: 24 } });
+  await dragCardToColumn(page, "Disputa aba B", "today");
   await expect(counter).toHaveText("3/3");
   await expect(todaySection.locator(".task-title")).toHaveText([
     "Hoje 1",
@@ -1094,9 +1114,7 @@ test("busca e filtros reais: 1 visível de 3 em Hoje bloqueia quarta entrada, ed
   await expect(counter).toHaveText("3/3");
   await expect(todaySection.locator(".task-title")).toHaveText(["Revisar orçamento mensal"]);
 
-  await backlogCard
-    .locator(".drag-handle")
-    .dragTo(todaySection, { targetPosition: { x: 24, y: 24 } });
+  await dragCardToColumn(page, "Orçamento da casa", "today");
   await expect(page.locator(".board-limit-notice")).toHaveText(
     "Hoje já tem 3 tarefas (3/3). Para adicionar outra, mova ou conclua uma tarefa que já está em Hoje.",
   );

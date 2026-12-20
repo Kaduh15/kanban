@@ -141,8 +141,10 @@ interface CardFocusRequest {
   readonly nonce: number;
 }
 
+type BoardHeader = ReactNode | ((soundControl: ReactNode) => ReactNode);
+
 interface BoardProps {
-  header?: ReactNode;
+  header?: BoardHeader;
   userId?: string;
   refreshToken?: number;
   onSessionExpired?: () => void;
@@ -795,9 +797,22 @@ export function Board({
     openMenuTaskId === null ? undefined : tasks.find((task) => task.id === openMenuTaskId);
   const openMenuColumn = openMenuTask?.column ?? null;
 
+  const soundControl =
+    phase === "ready" ? (
+      <button
+        type="button"
+        className="sound-toggle"
+        aria-pressed={pomodoro.soundEnabled}
+        onClick={pomodoro.toggleSound}
+      >
+        {pomodoro.soundEnabled ? "Som suave: Ligado" : "Som suave: Silenciado"}
+      </button>
+    ) : null;
+  const renderedHeader = typeof header === "function" ? header(soundControl) : header;
+
   return (
     <div className="app-shell">
-      {header ?? (
+      {renderedHeader ?? (
         <header className="app-header">
           <div className="brand">
             <span className="brand-mark" aria-hidden="true">
@@ -810,6 +825,7 @@ export function Board({
               </p>
             </div>
           </div>
+          <div className="account-area">{soundControl}</div>
         </header>
       )}
 
@@ -838,17 +854,6 @@ export function Board({
 
         {phase === "ready" && (
           <>
-            <div className="board-toolbar">
-              <button
-                type="button"
-                className="sound-toggle"
-                aria-pressed={pomodoro.soundEnabled}
-                onClick={pomodoro.toggleSound}
-              >
-                {pomodoro.soundEnabled ? "Som suave: Ligado" : "Som suave: Silenciado"}
-              </button>
-            </div>
-
             {pomodoro.audioWarning !== null && (
               <div className="board-alert board-alert-warning pomodoro-audio-warning" role="status">
                 <p>{pomodoro.audioWarning}</p>

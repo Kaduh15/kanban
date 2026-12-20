@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { getSession, logout } from "../../api/auth";
 import type { User } from "../../api/types";
 import { Board } from "../board/Board";
@@ -326,7 +326,13 @@ export function App() {
       key={state.user.id}
       userId={state.user.id}
       refreshToken={refreshToken}
-      header={<AuthenticatedHeader user={state.user} onLogout={handleLogout} />}
+      header={(soundControl) => (
+        <AuthenticatedHeader
+          user={state.user}
+          onLogout={handleLogout}
+          soundControl={soundControl}
+        />
+      )}
       onSessionExpired={handleSessionExpired}
       onLogout={handleLogout}
     />
@@ -374,9 +380,11 @@ function SessionCheckError({ onRetry }: { readonly onRetry: () => void }) {
 function AuthenticatedHeader({
   user,
   onLogout,
+  soundControl,
 }: {
   readonly user: User;
   readonly onLogout: () => void;
+  readonly soundControl?: ReactNode;
 }) {
   return (
     <header className="app-header authenticated-header">
@@ -390,6 +398,7 @@ function AuthenticatedHeader({
         </div>
       </div>
       <div className="account-area">
+        {soundControl}
         <span className="session-dot" aria-hidden="true" />
         <div className="account-identity">
           <span className="account-name">{user.name}</span>

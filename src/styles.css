@@ -1360,21 +1360,14 @@ button:focus-visible {
 }
 
 /* Fatia 4 (skeleton): timer Pomodoro no card, alerta e barra de timer oculto */
-.board-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 8px;
-  margin-bottom: 12px;
-}
-
 .sound-toggle {
-  min-height: 44px;
-  padding: 8px 14px;
+  min-height: 40px;
+  padding: 6px 12px;
   border: 1px solid #98a2b3;
   border-radius: 999px;
   background: #ffffff;
   color: #1d2939;
+  font-size: 0.85rem;
   font-weight: 700;
   cursor: pointer;
 }
@@ -1521,14 +1514,6 @@ button:focus-visible {
 }
 
 @media (max-width: 560px) {
-  .board-toolbar {
-    justify-content: stretch;
-  }
-
-  .sound-toggle {
-    width: 100%;
-  }
-
   .task-timer-actions {
     width: 100%;
     margin-left: 0;
