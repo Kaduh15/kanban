@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { MoveMenu } from "./MoveMenu";
-import type { Column, Task } from "./model";
+import { type Column, PRIORITY_LABELS, type Task } from "./model";
 
 export const TASK_DRAG_TYPE = "application/x-kanban-task-id";
 
@@ -14,6 +14,8 @@ interface CardProps {
   onOpenMenu: (id: string) => void;
   onCloseMenu: () => void;
   onMove: (id: string, column: Column) => void;
+  onEdit: (id: string) => void;
+  onDelete: (id: string) => void;
   onDragStart: (id: string) => void;
   onDragEnd: () => void;
 }
@@ -28,10 +30,15 @@ export function Card({
   onOpenMenu,
   onCloseMenu,
   onMove,
+  onEdit,
+  onDelete,
   onDragStart,
   onDragEnd,
 }: CardProps) {
   const cardRef = useRef<HTMLLIElement>(null);
+  const description = task.description ?? null;
+  const priority = task.priority ?? null;
+  const label = task.label ?? null;
 
   useEffect(() => {
     if (focusRequest > 0) {
@@ -68,17 +75,54 @@ export function Card({
         >
           <span aria-hidden="true">⋮⋮</span>
         </span>
-        <p className="task-title">{task.title}</p>
+        <div className="task-card-content">
+          <p className="task-title">{task.title}</p>
+          {description !== null && description.trim().length > 0 && (
+            <p className="task-description">{description}</p>
+          )}
+          {(priority !== null || (label !== null && label.trim().length > 0)) && (
+            <div className="task-meta">
+              {priority !== null && (
+                <span className={`task-priority task-priority-${priority}`}>
+                  {PRIORITY_LABELS[priority]}
+                </span>
+              )}
+              {label !== null && label.trim().length > 0 && (
+                <span className="task-label">#{label}</span>
+              )}
+            </div>
+          )}
+        </div>
       </div>
-      <MoveMenu
-        currentColumn={task.column}
-        todayCount={todayCount}
-        open={menuOpen}
-        disabled={busy}
-        onOpen={() => onOpenMenu(task.id)}
-        onClose={onCloseMenu}
-        onMove={(column) => onMove(task.id, column)}
-      />
+      <div className="task-card-actions">
+        <MoveMenu
+          currentColumn={task.column}
+          todayCount={todayCount}
+          open={menuOpen}
+          disabled={busy}
+          onOpen={() => onOpenMenu(task.id)}
+          onClose={onCloseMenu}
+          onMove={(column) => onMove(task.id, column)}
+        />
+        <div className="task-actions-secondary">
+          <button
+            type="button"
+            className="card-action edit-task"
+            disabled={busy}
+            onClick={() => onEdit(task.id)}
+          >
+            Editar
+          </button>
+          <button
+            type="button"
+            className="card-action delete-task"
+            disabled={busy}
+            onClick={() => onDelete(task.id)}
+          >
+            Excluir
+          </button>
+        </div>
+      </div>
     </li>
   );
 }

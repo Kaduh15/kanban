@@ -2,11 +2,15 @@ import { randomBytes, randomUUID } from "node:crypto";
 import type { BrowserContext, Route } from "@playwright/test";
 
 export type MockColumn = "backlog" | "today" | "doing" | "done";
+export type MockPriority = "low" | "medium" | "high";
 
 export interface MockTask {
   readonly id: string;
   readonly title: string;
   readonly column: MockColumn;
+  readonly description?: string | null;
+  readonly priority?: MockPriority | null;
+  readonly label?: string | null;
 }
 
 export interface MockAccount {
@@ -58,8 +62,13 @@ export function mockTask(
   title: string,
   column: MockColumn = "backlog",
   id = randomUUID(),
+  details: {
+    readonly description?: string | null;
+    readonly priority?: MockPriority | null;
+    readonly label?: string | null;
+  } = {},
 ): MockTask {
-  return { id, title, column };
+  return { id, title, column, ...details };
 }
 
 export function setAccountTasks(
@@ -182,6 +191,70 @@ function isTitle(value: unknown): value is string {
     value.isWellFormed() &&
     !value.includes("\0")
   );
+}
+function optionalText(value: unknown, limit: number): string | null | undefined {
+  if (value === null) {
+    return null;
+  }
+  if (typeof value !== "string" || !value.isWellFormed() || value.includes("\0")) {
+    return undefined;
+  }
+  const trimmed = value.trim();
+  return [...trimmed].length <= limit ? trimmed || null : undefined;
+}
+
+interface MockDetails {
+  readonly title: string;
+  readonly description: string | null;
+  readonly priority: MockPriority | null;
+  readonly label: string | null;
+}
+
+function parseTaskDetails(fields: Record<string, unknown>, complete: boolean): MockDetails | null {
+  if (!isTitle(fields.title)) {
+    return null;
+  }
+  let description: string | null = null;
+  if ("description" in fields || complete) {
+    const parsed = optionalText(fields.description ?? null, 500);
+    if (parsed === undefined) {
+      return null;
+    }
+    description = parsed;
+  }
+  let priority: MockPriority | null = null;
+  if ("priority" in fields || complete) {
+    const candidate = fields.priority ?? null;
+    if (
+      candidate !== null &&
+      candidate !== "low" &&
+      candidate !== "medium" &&
+      candidate !== "high"
+    ) {
+      return null;
+    }
+    priority = candidate;
+  }
+  let label: string | null = null;
+  if ("label" in fields || complete) {
+    const parsed = optionalText(fields.label ?? null, 30);
+    if (parsed === undefined) {
+      return null;
+    }
+    label = parsed;
+  }
+  return { title: fields.title.trim(), description, priority, label };
+}
+
+function publicTask(task: MockTask) {
+  return {
+    id: task.id,
+    title: task.title,
+    column: task.column,
+    description: task.description ?? null,
+    priority: task.priority ?? null,
+    label: task.label ?? null,
+  };
 }
 
 async function json(route: Route, status: number, body: unknown, cookie?: string) {
@@ -466,7 +539,7 @@ export async function installMockAuthApi(
         (left, right) => COLUMNS.indexOf(left.column) - COLUMNS.indexOf(right.column),
       );
       await json(route, 200, {
-        tasks: tasks.map(({ id, title, column }) => ({ id, title, column })),
+        tasks: tasks.map(publicTask),
       });
       return;
     }
@@ -480,12 +553,22 @@ export async function installMockAuthApi(
       if (!account) {
         return;
       }
-      const { operationId, title } = fields;
-      if (!isUuid(operationId) || !isTitle(title) || Object.keys(fields).length !== 2) {
+      const { operationId } = fields;
+      const allowedKeys = ["operationId", "title", "description", "priority", "label"];
+      if (!isUuid(operationId) || Object.keys(fields).some((key) => !allowedKeys.includes(key))) {
         await json(route, 400, errorBody("VALIDATION", "Dados inválidos."));
         return;
       }
-      const requestHash = JSON.stringify({ kind: "create", title });
+      const details = parseTaskDetails(fields, false);
+      if (!details) {
+        await json(route, 400, errorBody("VALIDATION", "Dados inválidos."));
+        return;
+      }
+      const simple =
+        details.description === null && details.priority === null && details.label === null;
+      const requestHash = JSON.stringify(
+        simple ? { kind: "create", title: details.title } : { kind: "create", ...details },
+      );
       const operationKey = `${account.id}:${operationId}`;
       const previous = state.operations.get(operationKey);
       if (previous) {
@@ -506,9 +589,9 @@ export async function installMockAuthApi(
       if (await applyMutationFailure(route, false)) {
         return;
       }
-      const task: MockTask = { id: randomUUID(), title: title.trim(), column: "backlog" };
+      const task: MockTask = { id: randomUUID(), ...details, column: "backlog" };
       state.boards.set(account.id, [...(state.boards.get(account.id) ?? []), task]);
-      const result = { task: { ...task } };
+      const result = { task: publicTask(task) };
       state.operations.set(operationKey, { requestHash, result });
       if (await applyMutationFailure(route, true)) {
         return;
@@ -556,7 +639,14 @@ export async function installMockAuthApi(
       for (const column of COLUMNS) {
         for (const task of tasks) {
           if (task.column === column) {
-            imported.push({ id: randomUUID(), title: task.title.trim(), column });
+            imported.push({
+              id: randomUUID(),
+              title: task.title.trim(),
+              column,
+              description: null,
+              priority: null,
+              label: null,
+            });
           }
         }
       }
@@ -570,7 +660,138 @@ export async function installMockAuthApi(
       return;
     }
 
+    const detailsMatch = /^\/api\/tasks\/([^/]+)\/details$/u.exec(path);
+    if (detailsMatch && method === "PUT") {
+      const mutationGate = api.mutationGate;
+      if (mutationGate) {
+        await mutationGate.promise;
+      }
+      const account = await authorizedAccount(route, cookieToken);
+      if (!account) {
+        return;
+      }
+      const id = decodeURIComponent(detailsMatch[1] ?? "").toLowerCase();
+      const { operationId } = fields;
+      if (
+        !isUuid(operationId) ||
+        Object.keys(fields).length !== 5 ||
+        Object.keys(fields).some(
+          (key) => !["operationId", "title", "description", "priority", "label"].includes(key),
+        )
+      ) {
+        await json(route, 400, errorBody("VALIDATION", "Dados inválidos."));
+        return;
+      }
+      if (!isUuid(id)) {
+        await json(route, 404, errorBody("TASK_NOT_FOUND", "Tarefa não encontrada."));
+        return;
+      }
+      const details = parseTaskDetails(fields, true);
+      if (!details) {
+        await json(route, 400, errorBody("VALIDATION", "Dados inválidos."));
+        return;
+      }
+      const requestHash = JSON.stringify({ kind: "edit", id, ...details });
+      const operationKey = `${account.id}:${operationId}`;
+      const previous = state.operations.get(operationKey);
+      if (previous) {
+        if (previous.requestHash !== requestHash) {
+          await json(
+            route,
+            409,
+            errorBody("OPERATION_CONFLICT", "Esta operação já foi usada com outros dados."),
+          );
+          return;
+        }
+        if (await applyMutationFailure(route, true)) {
+          return;
+        }
+        await json(route, 200, previous.result);
+        return;
+      }
+      if (await applyMutationFailure(route, false)) {
+        return;
+      }
+      const board = state.boards.get(account.id) ?? [];
+      const current = board.find((task) => task.id.toLowerCase() === id);
+      if (!current) {
+        await json(route, 404, errorBody("TASK_NOT_FOUND", "Tarefa não encontrada."));
+        return;
+      }
+      const updated: MockTask = { ...current, ...details };
+      state.boards.set(
+        account.id,
+        board.map((task) => (task.id === current.id ? updated : task)),
+      );
+      const result = { task: publicTask(updated) };
+      state.operations.set(operationKey, { requestHash, result });
+      if (await applyMutationFailure(route, true)) {
+        return;
+      }
+      await json(route, 200, result);
+      return;
+    }
+
     const taskMatch = /^\/api\/tasks\/([^/]+)$/u.exec(path);
+    if (taskMatch && method === "DELETE") {
+      const mutationGate = api.mutationGate;
+      if (mutationGate) {
+        await mutationGate.promise;
+      }
+      const account = await authorizedAccount(route, cookieToken);
+      if (!account) {
+        return;
+      }
+      const id = decodeURIComponent(taskMatch[1] ?? "").toLowerCase();
+      const { operationId } = fields;
+      if (!isUuid(operationId) || Object.keys(fields).length !== 1) {
+        await json(route, 400, errorBody("VALIDATION", "Dados inválidos."));
+        return;
+      }
+      if (!isUuid(id)) {
+        await json(route, 404, errorBody("TASK_NOT_FOUND", "Tarefa não encontrada."));
+        return;
+      }
+      const requestHash = JSON.stringify({ kind: "delete", id });
+      const operationKey = `${account.id}:${operationId}`;
+      const previous = state.operations.get(operationKey);
+      if (previous) {
+        if (previous.requestHash !== requestHash) {
+          await json(
+            route,
+            409,
+            errorBody("OPERATION_CONFLICT", "Esta operação já foi usada com outros dados."),
+          );
+          return;
+        }
+        if (await applyMutationFailure(route, true)) {
+          return;
+        }
+        await json(route, 200, previous.result);
+        return;
+      }
+      if (await applyMutationFailure(route, false)) {
+        return;
+      }
+      const board = state.boards.get(account.id) ?? [];
+      const current = board.find((task) => task.id.toLowerCase() === id);
+      if (!current) {
+        await json(route, 404, errorBody("TASK_NOT_FOUND", "Tarefa não encontrada."));
+        return;
+      }
+      state.boards.set(
+        account.id,
+        board.filter((task) => task.id !== current.id),
+      );
+      const result = { deletedId: current.id };
+      state.operations.set(operationKey, { requestHash, result });
+      if (await applyMutationFailure(route, true)) {
+        return;
+      }
+      await json(route, 200, result);
+      return;
+    }
+
     if (taskMatch && method === "PATCH") {
       const mutationGate = api.mutationGate;
       if (mutationGate) {
@@ -639,7 +860,7 @@ export async function installMockAuthApi(
           ? board
           : [...board.filter((task) => task.id !== current.id), moved],
       );
-      const result = { task: { ...moved } };
+      const result = { task: publicTask(moved) };
       state.operations.set(operationKey, { requestHash, result });
       if (await applyMutationFailure(route, true)) {
         return;

@@ -81,6 +81,12 @@ function setInputValue(input: HTMLInputElement, value: string) {
   input.dispatchEvent(new Event("input", { bubbles: true }));
 }
 
+function setTextareaValue(textarea: HTMLTextAreaElement, value: string) {
+  const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set;
+  setter?.call(textarea, value);
+  textarea.dispatchEvent(new Event("input", { bubbles: true }));
+}
+
 function buttonByText(scope: ParentNode, text: string): HTMLButtonElement | undefined {
   return [...scope.querySelectorAll("button")].find(
     (button) => button.textContent?.trim() === text,
@@ -971,5 +977,543 @@ describe("Board conectado à API", () => {
     expect(onSessionExpired).toHaveBeenCalledTimes(1);
     expect(container?.querySelector(".task-card")).toBeNull();
     expect(container?.querySelector(".board-limit-notice")).toBeNull();
+  });
+
+  it("cria card com descrição, prioridade e etiqueta sugerida da conta", async () => {
+    let tasks: Task[] = [
+      {
+        id: "t0",
+        title: "Existente",
+        column: "doing",
+        description: null,
+        priority: null,
+        label: "Casa",
+      },
+    ];
+    const fetchSpy = mockFetch((url, init) => {
+      if (url === "/api/tasks" && (init?.method ?? "GET") === "GET") {
+        return jsonResponse({ tasks });
+      }
+      if (url === "/api/tasks" && init?.method === "POST") {
+        const body = JSON.parse(String(init.body)) as {
+          title: string;
+          description: string | null;
+          priority: "low" | "medium" | "high" | null;
+          label: string | null;
+        };
+        const created: Task = {
+          id: "t1",
+          title: body.title,
+          column: "backlog",
+          description: body.description,
+          priority: body.priority,
+          label: body.label,
+        };
+        tasks = [...tasks, created];
+        return jsonResponse({ task: created }, 201);
+      }
+      throw new Error(`URL inesperada: ${url}`);
+    });
+
+    await renderBoard();
+    await flush();
+
+    await act(async () => {
+      buttonByText(container as HTMLElement, "+ Mais detalhes")?.click();
+    });
+    expect(container?.querySelector("#create-task-description")).not.toBeNull();
+    expect(container?.querySelector(".label-suggestions")?.textContent).toContain("#Casa");
+
+    await act(async () => {
+      setInputValue(createInput(), "Nova completa");
+      setTextareaValue(
+        container?.querySelector<HTMLTextAreaElement>(
+          "#create-task-description",
+        ) as HTMLTextAreaElement,
+        "Levar documentos",
+      );
+      buttonByText(container as HTMLElement, "Alta")?.click();
+    });
+    await act(async () => {
+      buttonByText(container as HTMLElement, "#Casa")?.click();
+    });
+    expect(container?.querySelector<HTMLInputElement>("#create-task-label")?.value).toBe("Casa");
+
+    await act(async () => {
+      buttonByText(container as HTMLElement, "Criar tarefa")?.click();
+    });
+    await flush();
+
+    const postBody = JSON.parse(
+      String(fetchSpy.mock.calls.find(([, init]) => init?.method === "POST")?.[1]?.body),
+    ) as Record<string, unknown>;
+    expect(postBody).toMatchObject({
+      title: "Nova completa",
+      description: "Levar documentos",
+      priority: "high",
+      label: "Casa",
+    });
+    const card = container?.querySelector<HTMLElement>('[data-task-id="t1"]');
+    expect(card?.querySelector(".task-title")?.textContent).toBe("Nova completa");
+    expect(card?.querySelector(".task-description")?.textContent).toBe("Levar documentos");
+    expect(card?.querySelector(".task-priority")?.textContent).toBe("Alta");
+    expect(card?.querySelector(".task-label")?.textContent).toBe("#Casa");
+    expect(createInput().value).toBe("");
+    expect(container?.querySelector("#create-task-description")).toBeNull();
+  });
+
+  it("preserva campos opcionais em erro de título e nos limites de 500/30", async () => {
+    const fetchSpy = mockFetch((url, init) => {
+      if (url === "/api/tasks" && (init?.method ?? "GET") === "GET") {
+        return jsonResponse({ tasks: [] });
+      }
+      throw new Error(`URL inesperada: ${url}`);
+    });
+
+    await renderBoard();
+    await flush();
+    await act(async () => {
+      buttonByText(container as HTMLElement, "+ Mais detalhes")?.click();
+    });
+    const description = container?.querySelector<HTMLTextAreaElement>(
+      "#create-task-description",
+    ) as HTMLTextAreaElement;
+    const label = container?.querySelector<HTMLInputElement>(
+      "#create-task-label",
+    ) as HTMLInputElement;
+    await act(async () => {
+      setTextareaValue(description, "Descrição preservada");
+      setInputValue(label, "Casa");
+      buttonByText(container as HTMLElement, "Média")?.click();
+    });
+    await act(async () => {
+      buttonByText(container as HTMLElement, "Criar tarefa")?.click();
+    });
+    await flush();
+
+    expect(container?.querySelector("#task-title-error")?.textContent).toBe(
+      "Informe um título para criar a tarefa.",
+    );
+    expect(document.activeElement).toBe(createInput());
+    expect(container?.querySelector<HTMLTextAreaElement>("#create-task-description")?.value).toBe(
+      "Descrição preservada",
+    );
+    expect(label.value).toBe("Casa");
+    expect(buttonByText(container as HTMLElement, "Média")?.getAttribute("aria-pressed")).toBe(
+      "true",
+    );
+    expect(fetchSpy.mock.calls.filter(([, init]) => init?.method === "POST")).toHaveLength(0);
+
+    await act(async () => {
+      setInputValue(createInput(), "Limites");
+      setTextareaValue(description, "a".repeat(501));
+    });
+    await act(async () => {
+      buttonByText(container as HTMLElement, "Criar tarefa")?.click();
+    });
+    await flush();
+    expect(container?.querySelector("[id$='-description-error']")?.textContent).toContain(
+      "500 caracteres",
+    );
+    expect(document.activeElement).toBe(description);
+    expect(label.value).toBe("Casa");
+    expect(fetchSpy.mock.calls.filter(([, init]) => init?.method === "POST")).toHaveLength(0);
+
+    await act(async () => {
+      setTextareaValue(description, "a".repeat(500));
+      setInputValue(label, "b".repeat(31));
+    });
+    await act(async () => {
+      buttonByText(container as HTMLElement, "Criar tarefa")?.click();
+    });
+    await flush();
+    expect(container?.querySelector("[id$='-label-error']")?.textContent).toContain(
+      "30 caracteres",
+    );
+    expect(document.activeElement).toBe(label);
+    expect(fetchSpy.mock.calls.filter(([, init]) => init?.method === "POST")).toHaveLength(0);
+  });
+
+  it("edita card legado, cancela sem PUT e em falha preserva o formulário com retry do mesmo operationId", async () => {
+    let tasks: Task[] = [{ id: "t1", title: "Legado", column: "backlog" }];
+    let putCalls = 0;
+    const fetchSpy = mockFetch((url, init) => {
+      if (url === "/api/tasks" && (init?.method ?? "GET") === "GET") {
+        return jsonResponse({ tasks });
+      }
+      if (url === "/api/tasks/t1/details" && init?.method === "PUT") {
+        putCalls += 1;
+        if (putCalls === 1) {
+          return jsonResponse({ error: { code: "UNAVAILABLE", message: "Indisponível." } }, 503);
+        }
+        const body = JSON.parse(String(init.body)) as {
+          title: string;
+          description: string | null;
+          priority: "low" | "medium" | "high" | null;
+          label: string | null;
+        };
+        const edited: Task = {
+          id: "t1",
+          title: body.title,
+          column: "backlog",
+          description: body.description,
+          priority: body.priority,
+          label: body.label,
+        };
+        tasks = [edited];
+        return jsonResponse({ task: edited });
+      }
+      throw new Error(`URL inesperada: ${url}`);
+    });
+
+    await renderBoard();
+    await flush();
+    const openEditor = async () => {
+      const card = container?.querySelector<HTMLElement>('[data-task-id="t1"]');
+      await act(async () => {
+        buttonByText(card as HTMLElement, "Editar")?.click();
+      });
+    };
+    const dialog = () => container?.querySelector<HTMLElement>("dialog.task-dialog") ?? null;
+
+    await openEditor();
+    expect(dialog()?.textContent).toContain("Editar tarefa");
+    expect(dialog()?.querySelector<HTMLInputElement>('input[name="title"]')?.value).toBe("Legado");
+    expect(
+      dialog()?.querySelector<HTMLTextAreaElement>('textarea[name="description"]')?.value,
+    ).toBe("");
+    await act(async () => {
+      buttonByText(dialog() as HTMLElement, "Cancelar")?.click();
+    });
+    await flush();
+    expect(dialog()).toBeNull();
+    expect(putCalls).toBe(0);
+
+    await openEditor();
+    const titleInput = dialog()?.querySelector<HTMLInputElement>('input[name="title"]');
+    const descInput = dialog()?.querySelector<HTMLTextAreaElement>('textarea[name="description"]');
+    const labelInput = dialog()?.querySelector<HTMLInputElement>('input[name="label"]');
+    await act(async () => {
+      setInputValue(titleInput as HTMLInputElement, "Editado");
+      setTextareaValue(descInput as HTMLTextAreaElement, "Nova descrição");
+      setInputValue(labelInput as HTMLInputElement, "Casa");
+      buttonByText(dialog() as HTMLElement, "Alta")?.click();
+    });
+    await act(async () => {
+      buttonByText(dialog() as HTMLElement, "Salvar tarefa")?.click();
+    });
+    await flush();
+
+    expect(dialog()).not.toBeNull();
+    expect(dialog()?.querySelector("[role='alert']")?.textContent).toContain(
+      "Não foi possível salvar as alterações da tarefa.",
+    );
+    expect(dialog()?.querySelector<HTMLInputElement>('input[name="title"]')?.value).toBe("Editado");
+    expect(
+      dialog()?.querySelector<HTMLTextAreaElement>('textarea[name="description"]')?.value,
+    ).toBe("Nova descrição");
+    expect(container?.querySelector('[data-task-id="t1"] .task-title')?.textContent).toBe("Legado");
+
+    await act(async () => {
+      buttonByText(
+        dialog()?.querySelector("[role='alert']") as HTMLElement,
+        "Tentar novamente",
+      )?.click();
+    });
+    await flush();
+
+    expect(dialog()).toBeNull();
+    const putBodies = fetchSpy.mock.calls
+      .filter(([, init]) => init?.method === "PUT")
+      .map(([, init]) => JSON.parse(String(init?.body)) as Record<string, unknown>);
+    expect(putBodies).toHaveLength(2);
+    expect(putBodies[1]).toEqual(putBodies[0]);
+    expect(putBodies[0]).toMatchObject({
+      title: "Editado",
+      description: "Nova descrição",
+      priority: "high",
+      label: "Casa",
+    });
+    const card = container?.querySelector<HTMLElement>('[data-task-id="t1"]');
+    expect(card?.querySelector(".task-title")?.textContent).toBe("Editado");
+    expect(card?.querySelector(".task-description")?.textContent).toBe("Nova descrição");
+    expect(card?.querySelector(".task-priority")?.textContent).toBe("Alta");
+    expect(card?.querySelector(".task-label")?.textContent).toBe("#Casa");
+    expect(card?.querySelector(".task-card")?.parentElement).not.toBeNull();
+    expect(container?.querySelector(".board-success")?.textContent).toBe(
+      "Tarefa atualizada e sincronizada com sua conta.",
+    );
+  });
+
+  it("exclusão em Hoje acima do limite: 5→4 e 4→3 seguem bloqueando, 3→2 libera e cancelar nunca envia DELETE", async () => {
+    let tasks: Task[] = [
+      { id: "t1", title: "Hoje 1", column: "today" },
+      { id: "t2", title: "Hoje 2", column: "today" },
+      { id: "t3", title: "Hoje 3", column: "today" },
+      { id: "t4", title: "Hoje 4", column: "today" },
+      { id: "t5", title: "Hoje 5", column: "today" },
+      { id: "b1", title: "Esperando vaga", column: "backlog" },
+    ];
+    let deleteCalls = 0;
+    mockFetch((url, init) => {
+      if (url === "/api/tasks" && (init?.method ?? "GET") === "GET") {
+        return jsonResponse({ tasks });
+      }
+      const deleteMatch = /^\/api\/tasks\/(t\d)$/u.exec(url);
+      if (deleteMatch && init?.method === "DELETE") {
+        deleteCalls += 1;
+        const id = deleteMatch[1] as string;
+        tasks = tasks.filter((task) => task.id !== id);
+        return jsonResponse({ deletedId: id });
+      }
+      if (url === "/api/tasks/b1" && init?.method === "PATCH") {
+        const current = tasks.find((task) => task.id === "b1") as Task;
+        const moved: Task = { ...current, column: "today" };
+        tasks = tasks.map((task) => (task.id === "b1" ? moved : task));
+        return jsonResponse({ task: moved });
+      }
+      throw new Error(`URL inesperada: ${url}`);
+    });
+
+    await renderBoard();
+    await flush();
+    const counter = () =>
+      container?.querySelector('[data-column="today"] .today-counter')?.textContent;
+    const todayState = () =>
+      container
+        ?.querySelector('[data-column="today"] .today-counter')
+        ?.getAttribute("data-limit-state");
+    const dialog = () => container?.querySelector<HTMLElement>("dialog.delete-dialog") ?? null;
+    const openDelete = async (id: string) => {
+      const card = container?.querySelector<HTMLElement>(`[data-task-id="${id}"]`);
+      await act(async () => {
+        buttonByText(card as HTMLElement, "Excluir")?.click();
+      });
+    };
+    const todayOptionText = async () => {
+      const backlogCard = container?.querySelector<HTMLElement>('[data-task-id="b1"]');
+      await act(async () => {
+        buttonByText(backlogCard as HTMLElement, "Mover para")?.click();
+      });
+      return menuItemByText(backlogCard as HTMLElement, "Hoje")?.textContent ?? "";
+    };
+
+    expect(counter()).toBe("5/3");
+    expect(todayState()).toBe("over");
+
+    // 5 → 4: continua acima do limite, nenhuma vaga prometida.
+    await openDelete("t1");
+    expect(dialog()?.textContent).toContain("Coluna atual: Hoje (5/3)");
+    expect(dialog()?.textContent).toContain("cairá de 5/3 para 4/3");
+    expect(dialog()?.textContent).toContain("ainda é 3 ou mais");
+    expect(dialog()?.textContent).toContain("novas entradas em Hoje continuarão bloqueadas");
+    expect(dialog()?.textContent).not.toContain("nova entrada em Hoje será liberada");
+    expect(dialog()?.textContent).not.toContain("nova vaga");
+    await act(async () => {
+      buttonByText(dialog() as HTMLElement, "Cancelar")?.click();
+    });
+    await flush();
+    expect(dialog()).toBeNull();
+    expect(deleteCalls).toBe(0);
+    expect(container?.querySelector('[data-task-id="t1"]')).not.toBeNull();
+    expect(counter()).toBe("5/3");
+
+    await openDelete("t1");
+    await act(async () => {
+      buttonByText(dialog() as HTMLElement, "Confirmar exclusão")?.click();
+    });
+    await flush();
+    expect(deleteCalls).toBe(1);
+    expect(dialog()).toBeNull();
+    expect(container?.querySelector('[data-task-id="t1"]')).toBeNull();
+    expect(counter()).toBe("4/3");
+    expect(todayState()).toBe("over");
+    expect(await todayOptionText()).toContain("4/3 · bloqueado");
+    await act(async () => {
+      buttonByText(container as HTMLElement, "Mover para")?.click();
+    });
+
+    // 4 → 3: atinge o limite, novas entradas seguem bloqueadas.
+    await openDelete("t2");
+    expect(dialog()?.textContent).toContain("Coluna atual: Hoje (4/3)");
+    expect(dialog()?.textContent).toContain("cairá de 4/3 para 3/3");
+    expect(dialog()?.textContent).toContain("ainda é 3 ou mais");
+    expect(dialog()?.textContent).toContain("novas entradas em Hoje continuarão bloqueadas");
+    expect(dialog()?.textContent).not.toContain("nova entrada em Hoje será liberada");
+    expect(dialog()?.textContent).not.toContain("nova vaga");
+    await act(async () => {
+      buttonByText(dialog() as HTMLElement, "Cancelar")?.click();
+    });
+    await flush();
+    expect(dialog()).toBeNull();
+    expect(deleteCalls).toBe(1);
+    expect(container?.querySelector('[data-task-id="t2"]')).not.toBeNull();
+    expect(counter()).toBe("4/3");
+
+    await openDelete("t2");
+    await act(async () => {
+      buttonByText(dialog() as HTMLElement, "Confirmar exclusão")?.click();
+    });
+    await flush();
+    expect(deleteCalls).toBe(2);
+    expect(dialog()).toBeNull();
+    expect(container?.querySelector('[data-task-id="t2"]')).toBeNull();
+    expect(counter()).toBe("3/3");
+    expect(todayState()).toBe("limit");
+    expect(await todayOptionText()).toContain("3/3 · bloqueado");
+    await act(async () => {
+      buttonByText(container as HTMLElement, "Mover para")?.click();
+    });
+
+    // 3 → 2: abaixo do limite, nova entrada é liberada.
+    await openDelete("t3");
+    expect(dialog()?.textContent).toContain("Coluna atual: Hoje (3/3)");
+    expect(dialog()?.textContent).toContain("cairá de 3/3 para 2/3");
+    expect(dialog()?.textContent).toContain("nova entrada em Hoje será liberada");
+    expect(dialog()?.textContent).not.toContain("continuarão bloqueadas");
+    await act(async () => {
+      buttonByText(dialog() as HTMLElement, "Cancelar")?.click();
+    });
+    await flush();
+    expect(dialog()).toBeNull();
+    expect(deleteCalls).toBe(2);
+    expect(container?.querySelector('[data-task-id="t3"]')).not.toBeNull();
+    expect(counter()).toBe("3/3");
+
+    await openDelete("t3");
+    await act(async () => {
+      buttonByText(dialog() as HTMLElement, "Confirmar exclusão")?.click();
+    });
+    await flush();
+    expect(deleteCalls).toBe(3);
+    expect(dialog()).toBeNull();
+    expect(container?.querySelector('[data-task-id="t3"]')).toBeNull();
+    expect(counter()).toBe("2/3");
+    expect(todayState()).toBe("neutral");
+    const optionText = await todayOptionText();
+    expect(optionText).not.toContain("bloqueado");
+    const option = menuItemByText(
+      container?.querySelector<HTMLElement>('[data-task-id="b1"]') as HTMLElement,
+      "Hoje",
+    );
+    await act(async () => {
+      option?.click();
+    });
+    await flush(10);
+    expect(counter()).toBe("3/3");
+    expect(
+      container
+        ?.querySelector('[data-task-id="b1"]')
+        ?.closest("section")
+        ?.getAttribute("data-column"),
+    ).toBe("today");
+  });
+
+  it("exclui somente após confirmação, preserva em falha com retry e libera Hoje 3/3 → 2/3", async () => {
+    let tasks: Task[] = [
+      { id: "t1", title: "Hoje 1", column: "today" },
+      { id: "t2", title: "Hoje 2", column: "today" },
+      { id: "t3", title: "Hoje 3", column: "today" },
+      { id: "t4", title: "Nova", column: "backlog" },
+    ];
+    let deleteCalls = 0;
+    const fetchSpy = mockFetch((url, init) => {
+      if (url === "/api/tasks" && (init?.method ?? "GET") === "GET") {
+        return jsonResponse({ tasks });
+      }
+      if (url === "/api/tasks/t1" && init?.method === "DELETE") {
+        deleteCalls += 1;
+        if (deleteCalls === 1) {
+          return jsonResponse({ error: { code: "UNAVAILABLE", message: "Indisponível." } }, 503);
+        }
+        tasks = tasks.filter((task) => task.id !== "t1");
+        return jsonResponse({ deletedId: "t1" });
+      }
+      if (url === "/api/tasks/t4" && init?.method === "PATCH") {
+        const current = tasks.find((task) => task.id === "t4") as Task;
+        const moved: Task = { ...current, column: "today" };
+        tasks = [...tasks.filter((task) => task.id !== "t4"), moved];
+        return jsonResponse({ task: moved });
+      }
+      throw new Error(`URL inesperada: ${url}`);
+    });
+
+    await renderBoard();
+    await flush();
+    const counter = () =>
+      container?.querySelector('[data-column="today"] .today-counter')?.textContent;
+    expect(counter()).toBe("3/3");
+    const openDelete = async () => {
+      const card = container?.querySelector<HTMLElement>('[data-task-id="t1"]');
+      await act(async () => {
+        buttonByText(card as HTMLElement, "Excluir")?.click();
+      });
+    };
+    const dialog = () => container?.querySelector<HTMLElement>("dialog.delete-dialog") ?? null;
+
+    await openDelete();
+    expect(dialog()?.textContent).toContain("Excluir esta tarefa?");
+    expect(dialog()?.textContent).toContain("3/3");
+    await act(async () => {
+      buttonByText(dialog() as HTMLElement, "Cancelar")?.click();
+    });
+    await flush();
+    expect(dialog()).toBeNull();
+    expect(deleteCalls).toBe(0);
+    expect(container?.querySelector('[data-task-id="t1"]')).not.toBeNull();
+
+    await openDelete();
+    await act(async () => {
+      buttonByText(dialog() as HTMLElement, "Confirmar exclusão")?.click();
+    });
+    await flush();
+    expect(dialog()).not.toBeNull();
+    expect(dialog()?.querySelector("[role='alert']")?.textContent).toContain(
+      "Não foi possível excluir a tarefa.",
+    );
+    expect(container?.querySelector('[data-task-id="t1"]')).not.toBeNull();
+    expect(counter()).toBe("3/3");
+
+    await act(async () => {
+      buttonByText(
+        dialog()?.querySelector("[role='alert']") as HTMLElement,
+        "Tentar novamente",
+      )?.click();
+    });
+    await flush();
+    expect(dialog()).toBeNull();
+    expect(container?.querySelector('[data-task-id="t1"]')).toBeNull();
+    expect(counter()).toBe("2/3");
+    expect(container?.querySelector(".board-limit-notice")).toBeNull();
+    expect(container?.querySelector(".today-help")).toBeNull();
+    expect(container?.querySelector(".board-success")?.textContent).toBe(
+      "Tarefa excluída e sincronizada com sua conta.",
+    );
+    const deleteBodies = fetchSpy.mock.calls
+      .filter(([, init]) => init?.method === "DELETE")
+      .map(([, init]) => JSON.parse(String(init?.body)) as Record<string, unknown>);
+    expect(deleteBodies).toHaveLength(2);
+    expect(deleteBodies[1]).toEqual(deleteBodies[0]);
+    expect(container?.querySelectorAll('[data-column="today"] .task-card')).toHaveLength(2);
+
+    const moveCard = container?.querySelector<HTMLElement>('[data-task-id="t4"]');
+    await act(async () => {
+      buttonByText(moveCard as HTMLElement, "Mover para")?.click();
+    });
+    const todayItem = [
+      ...(moveCard?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]') ?? []),
+    ].find((item) => item.textContent?.includes("Hoje"));
+    expect(todayItem?.textContent).not.toContain("bloqueado");
+    await act(async () => {
+      todayItem?.click();
+    });
+    await flush(10);
+    expect(counter()).toBe("3/3");
+    expect(
+      container
+        ?.querySelector('[data-task-id="t4"]')
+        ?.closest("section")
+        ?.getAttribute("data-column"),
+    ).toBe("today");
   });
 });

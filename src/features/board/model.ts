@@ -9,10 +9,180 @@ export const COLUMN_LABELS: Readonly<Record<Column, string>> = {
   done: "Concluído",
 };
 
+export const PRIORITIES = ["low", "medium", "high"] as const;
+
+export type Priority = (typeof PRIORITIES)[number];
+
+export const PRIORITY_LABELS: Readonly<Record<Priority, string>> = {
+  low: "Baixa",
+  medium: "Média",
+  high: "Alta",
+};
+
+export const FIELD_PRIORITY_OPTIONS: readonly {
+  readonly value: Priority | null;
+  readonly label: string;
+}[] = [
+  { value: null, label: "Sem prioridade" },
+  { value: "low", label: "Baixa" },
+  { value: "medium", label: "Média" },
+  { value: "high", label: "Alta" },
+];
+
 export interface Task {
   readonly id: string;
   readonly title: string;
   readonly column: Column;
+  readonly description?: string | null;
+  readonly priority?: Priority | null;
+  readonly label?: string | null;
+}
+
+export interface TaskDetails {
+  readonly title: string;
+  readonly description: string | null;
+  readonly priority: Priority | null;
+  readonly label: string | null;
+}
+
+export interface TaskDraft {
+  readonly title: string;
+  readonly description: string;
+  readonly priority: Priority | null;
+  readonly label: string;
+}
+
+export type TaskField = "title" | "description" | "label";
+
+export interface TaskFieldErrors {
+  readonly title?: string;
+  readonly description?: string;
+  readonly label?: string;
+}
+
+export interface FieldFocusRequest {
+  readonly field: TaskField;
+  readonly nonce: number;
+}
+
+export const DESCRIPTION_MAX = 500;
+export const LABEL_MAX = 30;
+export const TITLE_REQUIRED_CREATE = "Informe um título para criar a tarefa.";
+export const TITLE_REQUIRED_SAVE = "Informe um título para salvar a tarefa.";
+export const DESCRIPTION_TOO_LONG = `A descrição curta deve ter no máximo ${DESCRIPTION_MAX} caracteres.`;
+export const LABEL_TOO_LONG = `A etiqueta deve ter no máximo ${LABEL_MAX} caracteres.`;
+export const DESCRIPTION_INVALID = "A descrição curta contém caracteres inválidos.";
+export const LABEL_INVALID = "A etiqueta contém caracteres inválidos.";
+
+export function isPriority(value: unknown): value is Priority {
+  return typeof value === "string" && (PRIORITIES as readonly string[]).includes(value);
+}
+
+export function normalizeLabelKey(value: string): string {
+  return value.trim().normalize("NFC").toLocaleLowerCase("pt-BR");
+}
+
+export function getLabelSuggestions(tasks: readonly Task[]): readonly string[] {
+  const seen = new Set<string>();
+  const suggestions: string[] = [];
+  for (const task of tasks) {
+    const label = task.label;
+    if (typeof label !== "string") {
+      continue;
+    }
+    const trimmed = label.trim();
+    if (trimmed.length === 0) {
+      continue;
+    }
+    const key = normalizeLabelKey(trimmed);
+    if (seen.has(key)) {
+      continue;
+    }
+    seen.add(key);
+    suggestions.push(trimmed);
+  }
+  return suggestions;
+}
+
+function isWellFormedOptional(value: string): boolean {
+  return value.isWellFormed() && !value.includes("\0");
+}
+
+export function validateTaskDraft(
+  draft: TaskDraft,
+  titleMessage: string,
+):
+  | { readonly ok: true; readonly details: TaskDetails }
+  | {
+      readonly ok: false;
+      readonly errors: TaskFieldErrors;
+      readonly firstField: TaskField;
+    } {
+  const errors: Record<TaskField, string | undefined> = {
+    title: undefined,
+    description: undefined,
+    label: undefined,
+  };
+  const title = draft.title.trim();
+  if (title.length === 0) {
+    errors.title = titleMessage;
+  } else if (!isWellFormedOptional(draft.title)) {
+    errors.title = "O título contém caracteres inválidos.";
+  }
+  const description = draft.description.trim();
+  if (!isWellFormedOptional(draft.description)) {
+    errors.description = DESCRIPTION_INVALID;
+  } else if ([...description].length > DESCRIPTION_MAX) {
+    errors.description = DESCRIPTION_TOO_LONG;
+  }
+  const label = draft.label.trim();
+  if (!isWellFormedOptional(draft.label)) {
+    errors.label = LABEL_INVALID;
+  } else if ([...label].length > LABEL_MAX) {
+    errors.label = LABEL_TOO_LONG;
+  }
+  const firstField = (["title", "description", "label"] as const).find(
+    (field) => errors[field] !== undefined,
+  );
+  if (firstField !== undefined) {
+    const cleaned: TaskFieldErrors = {
+      ...(errors.title !== undefined ? { title: errors.title } : {}),
+      ...(errors.description !== undefined ? { description: errors.description } : {}),
+      ...(errors.label !== undefined ? { label: errors.label } : {}),
+    };
+    return { ok: false, errors: cleaned, firstField };
+  }
+  return {
+    ok: true,
+    details: {
+      title,
+      description: description.length > 0 ? description : null,
+      priority: draft.priority,
+      label: label.length > 0 ? label : null,
+    },
+  };
+}
+
+export function sameTaskDetails(left: TaskDetails, right: TaskDetails): boolean {
+  return (
+    left.title === right.title &&
+    left.description === right.description &&
+    left.priority === right.priority &&
+    left.label === right.label
+  );
+}
+
+export function emptyTaskDraft(): TaskDraft {
+  return { title: "", description: "", priority: null, label: "" };
+}
+
+export function taskDraftFromTask(task: Task): TaskDraft {
+  return {
+    title: task.title,
+    description: task.description ?? "",
+    priority: task.priority ?? null,
+    label: task.label ?? "",
+  };
 }
 
 export type BoardErrorCode =
@@ -85,6 +255,33 @@ export function isValidTaskList(value: unknown): value is readonly Task[] {
     const candidate = item as Record<string, unknown>;
     if (!isValidId(candidate.id) || !isValidTitle(candidate.title) || !isColumn(candidate.column)) {
       return false;
+    }
+    if (candidate.description !== undefined && candidate.description !== null) {
+      if (
+        typeof candidate.description !== "string" ||
+        !isWellFormedOptional(candidate.description) ||
+        candidate.description.trim().length === 0 ||
+        [...candidate.description.trim()].length > DESCRIPTION_MAX
+      ) {
+        return false;
+      }
+    }
+    if (
+      candidate.priority !== undefined &&
+      candidate.priority !== null &&
+      !isPriority(candidate.priority)
+    ) {
+      return false;
+    }
+    if (candidate.label !== undefined && candidate.label !== null) {
+      if (
+        typeof candidate.label !== "string" ||
+        !isWellFormedOptional(candidate.label) ||
+        candidate.label.trim().length === 0 ||
+        [...candidate.label.trim()].length > LABEL_MAX
+      ) {
+        return false;
+      }
     }
     if (seenIds.has(candidate.id)) {
       return false;

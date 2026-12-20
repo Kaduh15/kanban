@@ -846,3 +846,366 @@ button:focus-visible {
     flex: 1;
   }
 }
+
+/* Fatia 3 (skeleton): detalhes, edição e exclusão de cards */
+.task-form textarea,
+.task-dialog textarea,
+.task-dialog input {
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 14px;
+  border: 1px solid #98a2b3;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #1d2939;
+  font: inherit;
+}
+
+.task-form textarea,
+.task-dialog textarea {
+  resize: vertical;
+}
+
+.task-form textarea[aria-invalid="true"],
+.task-dialog textarea[aria-invalid="true"],
+.task-dialog input[aria-invalid="true"] {
+  border: 2px solid #b42318;
+  background: #fff6f5;
+}
+
+.task-form textarea:focus-visible,
+.task-dialog textarea:focus-visible,
+.task-dialog input:focus-visible {
+  outline: 3px solid #1f5eff;
+  outline-offset: 2px;
+}
+
+.details-toggle {
+  min-width: 170px;
+}
+
+.optional-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid #e4e2dc;
+}
+
+.field-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.priority-fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.priority-fieldset legend {
+  padding: 0;
+}
+
+.field-group label,
+.field-label {
+  font-weight: 700;
+}
+
+.field-group .field-help,
+.field-group .field-error {
+  margin: 0;
+}
+
+.priority-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.priority-option {
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid #98a2b3;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #344054;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.priority-option-selected {
+  border-color: #1f5eff;
+  background: #eef3ff;
+  color: #194ed6;
+  outline: 2px solid #1f5eff;
+  outline-offset: -2px;
+}
+
+.label-suggestions {
+  padding: 10px;
+  border: 1px solid #d8d5cd;
+  border-radius: 6px;
+  background: #f8f7f4;
+}
+
+.label-suggestions-title {
+  margin: 0 0 8px;
+  color: #52606d;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.label-suggestion-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.label-suggestion {
+  min-height: 40px;
+  padding: 6px 12px;
+  border: 1px solid #b8c4e0;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #1f5eff;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.label-suggestion:hover {
+  background: #eef3ff;
+}
+
+.drag-handle {
+  display: inline-flex;
+  justify-content: center;
+  width: 24px;
+  min-width: 24px;
+  min-height: 28px;
+}
+
+.task-card-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.task-description {
+  margin: 4px 0 0;
+  color: #52606d;
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+
+.task-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.task-priority,
+.task-label {
+  padding: 2px 8px;
+  border: 1px solid #98a2b3;
+  border-radius: 999px;
+  background: #ffffff;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.task-priority-low {
+  border-color: #2e7d32;
+  color: #1b5e20;
+}
+
+.task-priority-medium {
+  border-color: #b54708;
+  color: #93370d;
+}
+
+.task-priority-high {
+  border-color: #b42318;
+  color: #912018;
+}
+
+.task-label {
+  border-color: #84adff;
+  color: #1849a9;
+}
+
+.task-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid #e4e2dc;
+}
+
+.task-card-actions .move-menu {
+  flex: 1 1 120px;
+  margin-top: 0;
+  padding-top: 0;
+  border-top: none;
+}
+
+.task-card-actions .move-trigger {
+  width: auto;
+  padding-left: 6px;
+  padding-right: 6px;
+}
+
+.task-actions-secondary {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.card-action {
+  min-height: 44px;
+  padding: 6px 8px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: #344054;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.card-action:hover {
+  background: #f4f3ef;
+}
+
+.card-action.delete-task {
+  color: #b42318;
+}
+
+.card-action:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.task-dialog {
+  width: min(620px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  padding: 0;
+  border: 1px solid #d8d5cd;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #1d2939;
+  overflow: auto;
+}
+
+.task-dialog::backdrop {
+  background: rgba(16, 24, 40, 0.45);
+}
+
+.task-dialog-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 24px;
+}
+
+.task-dialog-form h2 {
+  margin: 0;
+  font-size: 1.35rem;
+}
+
+.task-dialog-form > p {
+  margin: 0;
+}
+
+.dialog-badge {
+  align-self: flex-start;
+  padding: 4px 10px;
+  border: 1px solid #d92d20;
+  border-radius: 999px;
+  background: #fef3f2;
+  color: #912018;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.delete-preview {
+  padding: 12px 14px;
+  border: 1px solid #d8d5cd;
+  border-radius: 6px;
+  background: #f8f7f4;
+}
+
+.delete-preview-title {
+  margin: 0;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.delete-preview-meta {
+  margin: 4px 0 0;
+  color: #52606d;
+  font-size: 0.85rem;
+}
+
+.task-dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.danger-button {
+  min-height: 48px;
+  padding: 10px 20px;
+  border: 1px solid #b42318;
+  border-radius: 6px;
+  background: #b42318;
+  color: #ffffff;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.danger-button:hover {
+  background: #912018;
+}
+
+.danger-button:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.task-dialog-error {
+  margin-top: 0;
+}
+
+@media (max-width: 560px) {
+  .task-form-row .details-toggle,
+  .task-dialog-actions .secondary-button,
+  .task-dialog-actions .primary-button,
+  .task-dialog-actions .danger-button {
+    width: 100%;
+  }
+
+  .task-dialog-actions {
+    flex-direction: column-reverse;
+  }
+
+  .task-dialog-form {
+    padding: 18px;
+  }
+
+  .task-card-actions {
+    align-items: stretch;
+  }
+
+  .task-actions-secondary {
+    justify-content: flex-end;
+  }
+}

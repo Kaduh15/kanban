@@ -1,14 +1,35 @@
-import { isValidTaskList, type Column, type Task } from "../features/board/model";
+import {
+  type Column,
+  isValidTaskList,
+  type Priority,
+  type Task,
+  type TaskDetails,
+} from "../features/board/model";
 import { type ApiRequestOptions, type ApiResult, apiRequest } from "./client";
 
 export interface CreateTaskInput {
   readonly operationId: string;
   readonly title: string;
+  readonly description?: string | null;
+  readonly priority?: Priority | null;
+  readonly label?: string | null;
 }
 
 export interface MoveTaskInput {
   readonly operationId: string;
   readonly column: Column;
+}
+
+export interface EditTaskInput extends TaskDetails {
+  readonly operationId: string;
+}
+
+export interface DeleteTaskInput {
+  readonly operationId: string;
+}
+
+export interface DeletePayload {
+  readonly deletedId: string;
 }
 
 export interface TasksPayload {
@@ -34,6 +55,17 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+function normalizeTask(task: Task): Task {
+  return {
+    id: task.id,
+    title: task.title,
+    column: task.column,
+    description: task.description ?? null,
+    priority: task.priority ?? null,
+    label: task.label ?? null,
+  };
+}
+
 function withTasks(result: ApiResult<unknown>): ApiResult<TasksPayload> {
   if (!result.ok) {
     return result;
@@ -44,7 +76,7 @@ function withTasks(result: ApiResult<unknown>): ApiResult<TasksPayload> {
   return {
     ok: true,
     status: result.status,
-    data: { tasks: result.data.tasks.map(({ id, title, column }) => ({ id, title, column })) },
+    data: { tasks: result.data.tasks.map(normalizeTask) },
   };
 }
 
@@ -63,7 +95,25 @@ function withTask(result: ApiResult<unknown>): ApiResult<TaskPayload> {
   return {
     ok: true,
     status: result.status,
-    data: { task: { id: validated.id, title: validated.title, column: validated.column } },
+    data: { task: normalizeTask(validated) },
+  };
+}
+
+function withDeleted(result: ApiResult<unknown>): ApiResult<DeletePayload> {
+  if (!result.ok) {
+    return result;
+  }
+  if (
+    !isRecord(result.data) ||
+    typeof result.data.deletedId !== "string" ||
+    result.data.deletedId.trim().length === 0
+  ) {
+    return invalidResponse(result.status);
+  }
+  return {
+    ok: true,
+    status: result.status,
+    data: { deletedId: result.data.deletedId },
   };
 }
 
@@ -110,8 +160,52 @@ export async function createTask(
   input: CreateTaskInput,
   signal?: AbortSignal,
 ): Promise<ApiResult<TaskPayload>> {
-  const options: ApiRequestOptions = { method: "POST", body: input, signal };
+  const body: Record<string, unknown> = {
+    operationId: input.operationId,
+    title: input.title,
+  };
+  if (input.description !== undefined) {
+    body.description = input.description;
+  }
+  if (input.priority !== undefined) {
+    body.priority = input.priority;
+  }
+  if (input.label !== undefined) {
+    body.label = input.label;
+  }
+  const options: ApiRequestOptions = { method: "POST", body, signal };
   return withTask(await apiRequest<unknown>("/api/tasks", options));
+}
+
+export async function editTaskDetails(
+  id: string,
+  input: EditTaskInput,
+  signal?: AbortSignal,
+): Promise<ApiResult<TaskPayload>> {
+  const body: Record<string, unknown> = {
+    operationId: input.operationId,
+    title: input.title,
+    description: input.description,
+    priority: input.priority,
+    label: input.label,
+  };
+  const options: ApiRequestOptions = { method: "PUT", body, signal };
+  return withTask(
+    await apiRequest<unknown>(`/api/tasks/${encodeURIComponent(id)}/details`, options),
+  );
+}
+
+export async function deleteTask(
+  id: string,
+  input: DeleteTaskInput,
+  signal?: AbortSignal,
+): Promise<ApiResult<DeletePayload>> {
+  const options: ApiRequestOptions = {
+    method: "DELETE",
+    body: { operationId: input.operationId },
+    signal,
+  };
+  return withDeleted(await apiRequest<unknown>(`/api/tasks/${encodeURIComponent(id)}`, options));
 }
 
 export async function moveTask(
