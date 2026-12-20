@@ -337,6 +337,32 @@ export function Board({
     }
   }, [expireSession]);
 
+  const handleStartFocusResult = useCallback(
+    (serverTask: Task | null, taskId: string) => {
+      // Leituras antigas do quadro não podem sobrescrever a coluna devolvida pelo startFocus.
+      loadSeqRef.current += 1;
+      loadAbortRef.current?.abort();
+      loadAbortRef.current = null;
+      if (serverTask === null) {
+        setTasks((previous) => previous.filter((task) => task.id !== taskId));
+      } else {
+        setTasks((previous) => {
+          if (!previous.some((task) => task.id === serverTask.id)) {
+            return previous;
+          }
+          return [...previous.filter((task) => task.id !== serverTask.id), serverTask];
+        });
+        setCardFocusRequest((previous) => ({
+          id: serverTask.id,
+          nonce: (previous?.nonce ?? 0) + 1,
+        }));
+      }
+      void refreshAfterMutation();
+      pomodoroReconcileRef.current();
+    },
+    [refreshAfterMutation],
+  );
+
   const taskTitle = useCallback(
     (id: string) => tasks.find((task) => task.id === id)?.title,
     [tasks],
@@ -350,6 +376,7 @@ export function Board({
       void refreshAfterMutation();
     },
     taskTitle,
+    onStartFocusResult: handleStartFocusResult,
   });
   pomodoroReconcileRef.current = pomodoro.reconcile;
 

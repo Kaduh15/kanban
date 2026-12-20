@@ -96,17 +96,21 @@ test("iniciar em outro card pausa o anterior, preserva o tempo e avisa qual tare
   page,
   context,
 }) => {
-  const { state, account } = await openBoard(page, context, tasks);
+  const boardTasks = [mockTask("Tarefa A", "today"), mockTask("Tarefa B", "doing")];
+  const { state, account } = await openBoard(page, context, boardTasks);
   const cardA = cardByTitle(page, "Tarefa A");
   const cardB = cardByTitle(page, "Tarefa B");
 
   await cardA.getByRole("button", { name: "Iniciar", exact: true }).click();
   await expect(cardA.locator(".task-timer")).toHaveAttribute("data-timer-state", "running");
-  setMockTimerRemaining(state, account, tasks[0]?.id ?? "", 45_000);
+  await expect(
+    page.locator('section[data-column="doing"] .task-title', { hasText: "Tarefa A" }),
+  ).toHaveCount(1);
+  setMockTimerRemaining(state, account, boardTasks[0]?.id ?? "", 45_000);
   await refreshFromServer(page);
   await expect(cardA.locator(".timer-display")).toHaveText("00:45");
 
-  await clickCardMenuAction(cardB, "Iniciar foco");
+  await cardB.getByRole("button", { name: "Iniciar", exact: true }).click();
   await expect(page.locator(".pomodoro-notice")).toContainText(
     "A tarefa “Tarefa A” foi pausada para manter um timer ativo por vez.",
   );
@@ -318,10 +322,11 @@ test("mover preserva o timer no card e excluir com timer encerra o timer com seg
   page,
   context,
 }) => {
-  const { state, account } = await openBoard(page, context, tasks);
-  const taskId = tasks[1]?.id ?? "";
+  const boardTasks = [mockTask("Tarefa A", "today"), mockTask("Tarefa B", "doing")];
+  const { state, account } = await openBoard(page, context, boardTasks);
+  const taskId = boardTasks[1]?.id ?? "";
   const card = cardByTitle(page, "Tarefa B");
-  await clickCardMenuAction(card, "Iniciar foco");
+  await card.getByRole("button", { name: "Iniciar", exact: true }).click();
   await expect(card.locator(".task-timer")).toHaveAttribute("data-timer-state", "running");
 
   await card.getByRole("button", { name: "Mover para" }).click();
@@ -390,7 +395,8 @@ test("recarga e troca de conta: timer persiste no servidor e preferência de som
   const cardB = cardByTitle(page, "Tarefa B");
   await expect(cardB.locator(".task-timer")).toHaveCount(0);
   await openCardMenu(cardB);
-  await expect(cardB.getByRole("menuitem", { name: "Iniciar foco" })).toBeVisible();
+  await expect(cardB.getByRole("menuitem")).toHaveText(["Editar", "Excluir"]);
+  await expect(cardB.getByRole("menuitem", { name: "Iniciar foco" })).toHaveCount(0);
   await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: "Som suave: Silenciado" })).toBeVisible();
   expect(accountPomodoro(state, accountA).timers.size).toBe(1);
@@ -431,4 +437,137 @@ test("mobile 390: timer, controles, barra oculta e fim de ciclo sem overflow hor
   await expect(cardA.locator(".focus-cycles")).toHaveText("1 ciclo");
   expect(await noOverflow()).toBe(true);
   await context.close();
+});
+
+test("iniciar em Hoje 3/3 só move após confirmação, libera vaga, permanece em Em andamento e limpa Backlog/Concluído", async ({
+  page,
+  context,
+}) => {
+  const boardTasks = [
+    mockTask("Backlog limpo", "backlog"),
+    mockTask("Concluído limpo", "done"),
+    mockTask("Hoje 1", "today"),
+    mockTask("Hoje 2", "today"),
+    mockTask("Hoje 3", "today"),
+  ];
+  const { state, account, api } = await openBoard(page, context, boardTasks);
+  const counter = page.locator(".today-counter");
+  const card3 = cardByTitle(page, "Hoje 3");
+  const gate = createGate();
+  api.pomodoroGate = gate;
+
+  await expect(counter).toHaveText("3/3");
+  await expect(counter).toHaveAttribute("data-limit-state", "limit");
+  await expect(cardByTitle(page, "Backlog limpo").locator(".task-timer")).toHaveCount(0);
+  await expect(cardByTitle(page, "Concluído limpo").locator(".task-timer")).toHaveCount(0);
+  await openCardMenu(cardByTitle(page, "Backlog limpo"));
+  await expect(cardByTitle(page, "Backlog limpo").getByRole("menuitem")).toHaveText([
+    "Editar",
+    "Excluir",
+  ]);
+  await page.keyboard.press("Escape");
+
+  await card3.getByRole("button", { name: "Iniciar", exact: true }).click();
+  // Enquanto o servidor não responde, nada se move nem o contador muda.
+  await expect(counter).toHaveText("3/3");
+  await expect(card3).toBeVisible();
+  expect(accountTasks(state, account).find((task) => task.title === "Hoje 3")?.column).toBe(
+    "today",
+  );
+  gate.open();
+
+  const doingSection = page.locator('section[data-column="doing"]');
+  await expect(doingSection.locator(".task-title")).toHaveText(["Hoje 3"]);
+  await expect(counter).toHaveText("2/3");
+  await expect(counter).toHaveAttribute("data-limit-state", "neutral");
+  await expect(card3.locator(".task-timer")).toHaveAttribute("data-timer-state", "running");
+  await expect(card3).toHaveClass(/task-card-timer-active/);
+  await expect(card3).toBeFocused();
+  await expect(page.locator(".board-timer-pill")).toContainText("Foco ativo");
+  expect(accountTasks(state, account).find((task) => task.title === "Hoje 3")?.column).toBe(
+    "doing",
+  );
+
+  await card3.getByRole("button", { name: "Pausar", exact: true }).click();
+  await expect(card3.locator(".task-timer")).toHaveAttribute("data-timer-state", "paused");
+  await expect(doingSection.locator(".task-title")).toHaveText(["Hoje 3"]);
+  await clickCardMenuAction(card3, "Zerar");
+  await expect(card3.locator(".task-timer")).toHaveAttribute("data-timer-state", "paused");
+  await expect(card3.locator(".timer-display")).toHaveText("25:00");
+  await card3.getByRole("button", { name: "Iniciar", exact: true }).click();
+  await expect(card3.locator(".task-timer")).toHaveAttribute("data-timer-state", "running");
+  await expect(doingSection.locator(".task-title")).toHaveText(["Hoje 3"]);
+  const task3 = accountTasks(state, account).find((task) => task.title === "Hoje 3");
+  expireMockTimer(state, account, task3?.id ?? "");
+  await refreshFromServer(page);
+  await expect(page.locator(".pomodoro-finish-alert")).toContainText(
+    "Foco concluído em “Hoje 3”. +1 ciclo salvo (1 ciclo no total).",
+  );
+  await expect(doingSection.locator(".task-title")).toHaveText(["Hoje 3"]);
+  await expect(card3.locator(".focus-cycles")).toHaveText("1 ciclo");
+  expect(accountTasks(state, account).find((task) => task.title === "Hoje 3")?.column).toBe(
+    "doing",
+  );
+});
+
+test("falha incerta ao iniciar em Hoje avisa, reconcilia e reutiliza operationId; TIMER_STALE devolve o card sem timer", async ({
+  page,
+  context,
+}) => {
+  const boardTasks = [mockTask("Foco incerto", "today"), mockTask("Foco antigo", "today")];
+  const { state, account, api } = await openBoard(page, context, boardTasks);
+  const doingSection = page.locator('section[data-column="doing"]');
+
+  api.pomodoroAfterCommitFailuresRemaining = 1;
+  await cardByTitle(page, "Foco incerto")
+    .getByRole("button", { name: "Iniciar", exact: true })
+    .click();
+  const error = page.locator(".pomodoro-error");
+  await expect(error).toContainText("Não foi possível iniciar o foco.");
+  await expect(error).toContainText("O quadro e o timer foram atualizados com o servidor.");
+  await expect(doingSection.locator(".task-title")).toHaveText(["Foco incerto"]);
+  await expect(cardByTitle(page, "Foco incerto").locator(".task-timer")).toHaveAttribute(
+    "data-timer-state",
+    "running",
+  );
+  await expect(page.locator(".today-counter")).toHaveText("1/3");
+
+  await error.getByRole("button", { name: "Tentar novamente" }).click();
+  await expect(error).toHaveCount(0);
+  const startCalls = api.requests
+    .filter(
+      (request) =>
+        request.method === "POST" &&
+        request.path === "/api/pomodoro" &&
+        (request.body as { action: string }).action === "startFocus" &&
+        (request.body as { taskId: string }).taskId === boardTasks[0]?.id,
+    )
+    .map((request) => request.body as { operationId: string });
+  expect(startCalls).toHaveLength(2);
+  expect(startCalls[1]?.operationId).toBe(startCalls[0]?.operationId);
+  await expect(doingSection.locator(".task-title")).toHaveText(["Foco incerto"]);
+  await expect(cardByTitle(page, "Foco incerto").locator(".task-timer")).toHaveAttribute(
+    "data-timer-state",
+    "running",
+  );
+
+  // Outro aparelho tirou o card de Hoje antes do clique: 409 TIMER_STALE reconcilia o quadro.
+  const oldTask = accountTasks(state, account).find((task) => task.title === "Foco antigo");
+  state.boards.set(
+    account.id,
+    (state.boards.get(account.id) ?? []).map((task) =>
+      task.id === oldTask?.id ? { ...task, column: "backlog" } : task,
+    ),
+  );
+  await cardByTitle(page, "Foco antigo")
+    .getByRole("button", { name: "Iniciar", exact: true })
+    .click();
+  await expect(page.locator(".pomodoro-notice")).toContainText(
+    "O timer mudou em outro aparelho. O estado foi atualizado.",
+  );
+  await expect(
+    page.locator('section[data-column="backlog"] .task-title', { hasText: "Foco antigo" }),
+  ).toHaveCount(1);
+  await expect(cardByTitle(page, "Foco antigo").locator(".task-timer")).toHaveCount(0);
+  expect(accountPomodoro(state, account).timers.has(oldTask?.id ?? "")).toBe(false);
 });

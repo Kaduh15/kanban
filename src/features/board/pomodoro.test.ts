@@ -139,35 +139,41 @@ describe("helpers do Pomodoro", () => {
     );
   });
 
-  it("apresenta timer compacto só quando pertinente, com faixa ativa e secundários no menu", () => {
+  it("apresenta timer compacto em Hoje/Em andamento e preserva ciclos ativos fora delas", () => {
     expect(
-      cardTimerPresentation(undefined, FOCUS_DURATION_MS, { inToday: false, cycles: 0 }),
+      cardTimerPresentation(undefined, FOCUS_DURATION_MS, { column: "backlog", cycles: 0 }),
     ).toEqual({
       visible: false,
       active: false,
       statusLabel: "Parado",
       primary: null,
-      secondary: [{ action: "startFocus", label: "Iniciar foco", primary: true }],
-    });
-    const idleToday = cardTimerPresentation(undefined, FOCUS_DURATION_MS, {
-      inToday: true,
-      cycles: 0,
-    });
-    expect(idleToday).toMatchObject({
-      visible: true,
-      active: false,
-      statusLabel: "Parado",
-      primary: { action: "startFocus", label: "Iniciar" },
       secondary: [],
     });
     expect(
-      cardTimerPresentation(undefined, FOCUS_DURATION_MS, { inToday: false, cycles: 2 }),
-    ).toMatchObject({ visible: true, statusLabel: "Parado", secondary: [] });
-
-    const running = cardTimerPresentation(timer(), 735_000, {
-      inToday: false,
-      cycles: 1,
+      cardTimerPresentation(undefined, FOCUS_DURATION_MS, { column: "backlog", cycles: 2 }),
+    ).toEqual({
+      visible: false,
+      active: false,
+      statusLabel: "Parado",
+      primary: null,
+      secondary: [],
     });
+    expect(
+      cardTimerPresentation(undefined, FOCUS_DURATION_MS, { column: "done", cycles: 1 }),
+    ).toMatchObject({ visible: false, primary: null, secondary: [] });
+
+    for (const column of ["today", "doing"] as const) {
+      const idle = cardTimerPresentation(undefined, FOCUS_DURATION_MS, { column, cycles: 0 });
+      expect(idle).toMatchObject({
+        visible: true,
+        active: false,
+        statusLabel: "Parado",
+        primary: { action: "startFocus", label: "Iniciar" },
+        secondary: [],
+      });
+    }
+
+    const running = cardTimerPresentation(timer(), 735_000, { column: "doing", cycles: 1 });
     expect(running).toMatchObject({
       visible: true,
       active: true,
@@ -175,21 +181,42 @@ describe("helpers do Pomodoro", () => {
       primary: { action: "pause", label: "Pausar" },
       secondary: [{ action: "reset", label: "Zerar" }],
     });
+    // Timer em execução/pausado movido manualmente para Backlog/Concluído não fica órfão.
+    expect(cardTimerPresentation(timer(), 735_000, { column: "backlog", cycles: 1 })).toMatchObject(
+      {
+        visible: true,
+        active: true,
+        statusLabel: "Foco",
+        primary: { action: "pause", label: "Pausar" },
+        secondary: [{ action: "reset", label: "Zerar" }],
+      },
+    );
     const paused = cardTimerPresentation(
       timer({ state: "paused", endsAt: null, remainingMs: 735_000 }),
       735_000,
-      { inToday: true, cycles: 1 },
+      { column: "today", cycles: 1 },
     );
     expect(paused).toMatchObject({
+      visible: true,
       active: true,
       statusLabel: "Foco",
       primary: { action: "resume", label: "Retomar" },
       secondary: [{ action: "reset", label: "Zerar" }],
     });
+    expect(
+      cardTimerPresentation(
+        timer({ state: "paused", endsAt: null, remainingMs: 735_000 }),
+        735_000,
+        {
+          column: "done",
+          cycles: 1,
+        },
+      ),
+    ).toMatchObject({ visible: true, active: true, primary: { action: "resume" } });
     const reset = cardTimerPresentation(
       timer({ state: "paused", endsAt: null, remainingMs: FOCUS_DURATION_MS }),
       FOCUS_DURATION_MS,
-      { inToday: true, cycles: 1 },
+      { column: "today", cycles: 1 },
     );
     expect(reset).toMatchObject({
       visible: true,
@@ -201,7 +228,7 @@ describe("helpers do Pomodoro", () => {
     const finishedFocus = cardTimerPresentation(
       timer({ state: "finished", endsAt: null, remainingMs: 0, focusCycles: 1 }),
       0,
-      { inToday: false, cycles: 1 },
+      { column: "doing", cycles: 1 },
     );
     expect(finishedFocus).toMatchObject({
       visible: true,
@@ -213,19 +240,35 @@ describe("helpers do Pomodoro", () => {
         { action: "reset", label: "Zerar" },
       ],
     });
+    // Fora de Hoje/Em andamento, ciclo concluído não vira caixa ociosa nem oferece novo foco.
+    expect(
+      cardTimerPresentation(
+        timer({ state: "finished", endsAt: null, remainingMs: 0, focusCycles: 1 }),
+        0,
+        { column: "backlog", cycles: 1 },
+      ),
+    ).toMatchObject({ visible: false, primary: null, secondary: [] });
     const finishedBreak = cardTimerPresentation(
       timer({ mode: "break", state: "finished", endsAt: null, remainingMs: 0 }),
       0,
-      { inToday: false, cycles: 1 },
+      { column: "doing", cycles: 1 },
     );
     expect(finishedBreak).toMatchObject({
+      visible: true,
       statusLabel: "Pausa concluída",
       primary: { action: "startFocus", label: "Iniciar novo foco" },
       secondary: [{ action: "reset", label: "Zerar" }],
     });
     expect(
+      cardTimerPresentation(
+        timer({ mode: "break", state: "finished", endsAt: null, remainingMs: 0 }),
+        0,
+        { column: "done", cycles: 1 },
+      ),
+    ).toMatchObject({ visible: false, primary: null, secondary: [] });
+    expect(
       cardTimerPresentation(timer({ mode: "break", remainingMs: 180_000 }), 180_000, {
-        inToday: true,
+        column: "today",
         cycles: 1,
       }),
     ).toMatchObject({ statusLabel: "Pausa curta", primary: { label: "Pausar" } });

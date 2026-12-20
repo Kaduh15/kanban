@@ -1,3 +1,4 @@
+import { isValidTaskList, type Task } from "../features/board/model";
 import { type ApiRequestOptions, type ApiResult, apiRequest } from "./client";
 
 export const POMODORO_MODES = ["focus", "break"] as const;
@@ -30,6 +31,7 @@ export interface PomodoroSnapshot {
   readonly serverNow: string;
   readonly timers: readonly PomodoroTimer[];
   readonly pausedTaskId?: string;
+  readonly task?: Task | null;
 }
 
 export interface PomodoroActionInput {
@@ -111,11 +113,37 @@ function parseTimer(value: unknown): PomodoroTimer | null {
   return { taskId, mode, state, remainingMs, endsAt, focusCycles };
 }
 
+function normalizeTask(task: Task): Task {
+  const normalized: Task = {
+    id: task.id,
+    title: task.title,
+    column: task.column,
+    description: task.description ?? null,
+    priority: task.priority ?? null,
+    label: task.label ?? null,
+  };
+  const cycles = task.focusCycles;
+  if (typeof cycles === "number" && Number.isInteger(cycles) && cycles >= 0) {
+    return { ...normalized, focusCycles: cycles };
+  }
+  return normalized;
+}
+
+function parseTask(value: unknown): Task | null | undefined {
+  if (value === null) {
+    return null;
+  }
+  if (!isValidTaskList([value])) {
+    return undefined;
+  }
+  return normalizeTask(value as Task);
+}
+
 function parseSnapshot(value: unknown): PomodoroSnapshot | null {
   if (!isRecord(value)) {
     return null;
   }
-  const { revision, serverNow, timers, pausedTaskId } = value;
+  const { revision, serverNow, timers, pausedTaskId, task } = value;
   if (typeof revision !== "string" || !REVISION_FORMAT.test(revision)) {
     return null;
   }
@@ -135,6 +163,15 @@ function parseSnapshot(value: unknown): PomodoroSnapshot | null {
   if (pausedTaskId !== undefined && typeof pausedTaskId !== "string") {
     return null;
   }
+  if (task !== undefined) {
+    const parsedTask = parseTask(task);
+    if (parsedTask === undefined) {
+      return null;
+    }
+    return pausedTaskId === undefined
+      ? { revision, serverNow, timers: parsedTimers, task: parsedTask }
+      : { revision, serverNow, timers: parsedTimers, pausedTaskId, task: parsedTask };
+  }
   return pausedTaskId === undefined
     ? { revision, serverNow, timers: parsedTimers }
     : { revision, serverNow, timers: parsedTimers, pausedTaskId };
@@ -152,7 +189,11 @@ function withPomodoro(result: ApiResult<unknown>): ApiResult<PomodoroSnapshot> {
 }
 
 export async function getPomodoro(signal?: AbortSignal): Promise<ApiResult<PomodoroSnapshot>> {
-  return withPomodoro(await apiRequest<unknown>("/api/pomodoro", { signal }));
+  const result = withPomodoro(await apiRequest<unknown>("/api/pomodoro", { signal }));
+  if (result.ok && result.data.task !== undefined) {
+    return invalidResponse(result.status);
+  }
+  return result;
 }
 
 export async function sendPomodoroAction(
@@ -160,5 +201,20 @@ export async function sendPomodoroAction(
   signal?: AbortSignal,
 ): Promise<ApiResult<PomodoroSnapshot>> {
   const options: ApiRequestOptions = { method: "POST", body: input, signal };
-  return withPomodoro(await apiRequest<unknown>("/api/pomodoro", options));
+  const result = withPomodoro(await apiRequest<unknown>("/api/pomodoro", options));
+  if (!result.ok) {
+    return result;
+  }
+  const { task } = result.data;
+  if (input.action === "startFocus") {
+    if (
+      task === undefined ||
+      (task !== null && task.id.toLowerCase() !== input.taskId.toLowerCase())
+    ) {
+      return invalidResponse(result.status);
+    }
+  } else if (task !== undefined) {
+    return invalidResponse(result.status);
+  }
+  return result;
 }

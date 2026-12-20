@@ -10,7 +10,7 @@ import {
   seedSessionCookie,
   setAccountTasks,
 } from "./helpers/mockAuthApi";
-import { clickCardMenuAction, openCardMenu } from "./helpers/ui";
+import { openCardMenu } from "./helpers/ui";
 
 const READY_STATE = '[data-board-phase="ready"]';
 const SAVE_ERROR =
@@ -144,16 +144,18 @@ test.describe("polish v2 do quadro logado", () => {
       const maxCenter = Math.max(...metrics.filterChildCenters);
       expect(maxCenter - minCenter).toBeLessThanOrEqual(8);
 
-      // Fora de Hoje sem histórico: sem caixa de timer; Hoje mantém linha compacta.
+      // Backlog e Concluído sem caixa de timer; Hoje e Em andamento têm linha compacta.
       await expect(
         cardByTitle(page, "Revisar orçamento mensal").locator(".task-timer"),
-      ).toHaveCount(0);
-      await expect(
-        cardByTitle(page, "Atualizar roadmap do mês").locator(".task-timer"),
       ).toHaveCount(0);
       await expect(cardByTitle(page, "Publicar ata da reunião").locator(".task-timer")).toHaveCount(
         0,
       );
+      const idleDoing = cardByTitle(page, "Atualizar roadmap do mês").locator(".task-timer");
+      await expect(idleDoing).toBeVisible();
+      await expect(idleDoing.locator(".timer-mode")).toHaveText("Parado");
+      await expect(idleDoing.locator(".focus-cycles")).toHaveText("0 ciclos");
+      await expect(idleDoing.getByRole("button", { name: "Iniciar", exact: true })).toBeVisible();
       const idleToday = cardByTitle(page, "Enviar relatório semanal").locator(".task-timer");
       await expect(idleToday).toBeVisible();
       await expect(idleToday.locator(".timer-mode")).toHaveText("Parado");
@@ -167,6 +169,12 @@ test.describe("polish v2 do quadro logado", () => {
         "running",
       );
       await expect(activeCard).toHaveClass(/task-card-timer-active/);
+      await expect(
+        page.locator('section[data-column="doing"] .task-title', {
+          hasText: "Revisar proposta do cliente",
+        }),
+      ).toHaveCount(1);
+      await expect(page.locator(".today-counter")).toHaveText("1/3");
       const timerLayout = await activeCard.evaluate((card) => {
         const timer = card.querySelector(".task-timer") as HTMLElement;
         const button = timer.querySelector("button") as HTMLElement;
@@ -321,9 +329,14 @@ test.describe("polish v2 do quadro logado", () => {
     page,
     context,
   }) => {
-    const tasks = [mockTask("Backlog sem timer", "backlog"), mockTask("Hoje com timer", "today")];
+    const tasks = [
+      mockTask("Backlog sem timer", "backlog"),
+      mockTask("Andamento sem timer", "doing"),
+      mockTask("Hoje com timer", "today"),
+    ];
     await openBoard(page, context, tasks);
     const backlogCard = cardByTitle(page, "Backlog sem timer");
+    const doingCard = cardByTitle(page, "Andamento sem timer");
     const todayCard = cardByTitle(page, "Hoje com timer");
     const backlogTrigger = backlogCard.getByRole("button", { name: "Mais ações", exact: true });
 
@@ -333,17 +346,17 @@ test.describe("polish v2 do quadro logado", () => {
     await backlogTrigger.click();
     await expect(backlogTrigger).toHaveAttribute("aria-expanded", "true");
     const menu = backlogCard.getByRole("menu");
-    await expect(menu.getByRole("menuitem")).toHaveText(["Iniciar foco", "Editar", "Excluir"]);
-    await expect(menu.getByRole("menuitem", { name: "Iniciar foco" })).toBeFocused();
+    await expect(menu.getByRole("menuitem")).toHaveText(["Editar", "Excluir"]);
+    await expect(menu.getByRole("menuitem", { name: "Editar" })).toBeFocused();
 
     await page.keyboard.press("ArrowDown");
-    await expect(menu.getByRole("menuitem", { name: "Editar" })).toBeFocused();
-    await page.keyboard.press("ArrowDown");
     await expect(menu.getByRole("menuitem", { name: "Excluir" })).toBeFocused();
+    await page.keyboard.press("ArrowDown");
+    await expect(menu.getByRole("menuitem", { name: "Editar" })).toBeFocused();
     await page.keyboard.press("End");
     await expect(menu.getByRole("menuitem", { name: "Excluir" })).toBeFocused();
     await page.keyboard.press("Home");
-    await expect(menu.getByRole("menuitem", { name: "Iniciar foco" })).toBeFocused();
+    await expect(menu.getByRole("menuitem", { name: "Editar" })).toBeFocused();
     await page.keyboard.press("Escape");
     await expect(menu).toHaveCount(0);
     await expect(backlogTrigger).toBeFocused();
@@ -364,25 +377,28 @@ test.describe("polish v2 do quadro logado", () => {
     await expect(dialog).toHaveCount(0);
     await expect(backlogTrigger).toBeFocused();
 
-    await openCardMenu(backlogCard);
-    await backlogCard.getByRole("menuitem", { name: "Iniciar foco" }).click();
-    await expect(backlogCard.locator(".task-timer")).toHaveAttribute("data-timer-state", "running");
-    await expect(backlogCard.locator(".task-timer")).toBeVisible();
-    await expect(backlogCard).toHaveClass(/task-card-timer-active/);
-    await expect(backlogCard.getByRole("button", { name: "Pausar", exact: true })).toBeVisible();
+    // Em andamento inicia foco pelo controle compacto; o menu agrupa só os secundários.
+    await expect(doingCard.locator(".task-timer")).toBeVisible();
+    await doingCard.getByRole("button", { name: "Iniciar", exact: true }).click();
+    await expect(doingCard.locator(".task-timer")).toHaveAttribute("data-timer-state", "running");
+    await expect(doingCard).toHaveClass(/task-card-timer-active/);
+    await expect(doingCard.getByRole("button", { name: "Pausar", exact: true })).toBeVisible();
 
-    await openCardMenu(backlogCard);
-    await expect(backlogCard.getByRole("menuitem")).toHaveText(["Zerar", "Editar", "Excluir"]);
-    await backlogCard.getByRole("menuitem", { name: "Zerar" }).click();
-    await expect(backlogCard.locator(".task-timer")).toHaveAttribute("data-timer-state", "paused");
-    await expect(backlogCard.locator(".timer-display")).toHaveText("25:00");
-    await expect(backlogCard.locator(".timer-mode")).toHaveText("Parado");
-    await expect(backlogCard.getByRole("button", { name: "Iniciar", exact: true })).toBeVisible();
+    await openCardMenu(doingCard);
+    await expect(doingCard.getByRole("menuitem")).toHaveText(["Zerar", "Editar", "Excluir"]);
+    await doingCard.getByRole("menuitem", { name: "Zerar" }).click();
+    await expect(doingCard.locator(".task-timer")).toHaveAttribute("data-timer-state", "paused");
+    await expect(doingCard.locator(".timer-display")).toHaveText("25:00");
+    await expect(doingCard.locator(".timer-mode")).toHaveText("Parado");
+    await expect(doingCard.getByRole("button", { name: "Iniciar", exact: true })).toBeVisible();
 
     await todayCard.getByRole("button", { name: "Iniciar", exact: true }).click();
     await expect(todayCard).toHaveClass(/task-card-timer-active/);
-    await clickCardMenuAction(todayCard, "Zerar");
-    await expect(todayCard.locator(".task-timer")).toHaveAttribute("data-timer-state", "paused");
+    await expect(todayCard.locator(".task-timer")).toHaveAttribute("data-timer-state", "running");
+    await expect(page.locator(".today-counter")).toHaveText("0/3");
+    await expect(
+      page.locator('section[data-column="doing"] .task-title', { hasText: "Hoje com timer" }),
+    ).toHaveCount(1);
   });
 
   test("identidade compacta expansível, som e tema acessíveis no cabeçalho; 390px sem overflow", async ({

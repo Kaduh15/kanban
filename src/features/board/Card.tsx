@@ -55,7 +55,7 @@ export function Card({
   const label = task.label ?? null;
   const cycles = timer?.focusCycles ?? taskFocusCycles(task);
   const timerPresentation = cardTimerPresentation(timer, remainingMs ?? FOCUS_DURATION_MS, {
-    inToday: task.column === "today",
+    column: task.column,
     cycles,
   });
 

@@ -80,6 +80,15 @@
 - [x] Pranchas `00`–`25` preservadas; novas pranchas `26`–`31` adicionadas em `Telas e Fluxos` no arquivo Penpot `kanban`.
 - [x] PNGs `26-f4-*` a `28-f4-*` exportados em `exports/` e prontos para validação com o usuário via PO (pranchas `29`–`31` disponíveis no Penpot).
 
+### Refinamento pós-polish — Issue #57 (iniciar Pomodoro em `Hoje`)
+
+- **Iniciar em `Hoje` move para `Em andamento`:** o clique em **Iniciar** no timer de uma tarefa em `Hoje` só move o card para o **fim de `Em andamento`** depois que o servidor confirma (sem movimento antecipado); o timer começa rodando no card já na nova coluna e o foco vai para o destino.
+- **Contador de `Hoje`:** ao sair de `Hoje`, o contador `X/3` atualiza imediatamente (ex.: `3/3` → `2/3`, liberando vaga; com `4/3` → `3/3` o limite continua bloqueando novas entradas).
+- **Permanecer em `Em andamento`:** pausar, retomar, zerar, pausa curta e concluir o ciclo **não** devolvem o card para `Hoje` nem mudam sua coluna; só o usuário move manualmente.
+- **Colunas com timer compacto:** `Hoje` e `Em andamento` exibem o controle compacto e podem iniciar foco novo. `Backlog` e `Concluído` ficam limpos, sem caixa ociosa e sem `Iniciar foco` no menu. Se um timer em execução ou pausado for movido manualmente para essas colunas, seus controles (pausar/retomar/zerar) continuam visíveis para não deixar timer órfão; ao concluir, a caixa desaparece.
+- **Falha ao iniciar/mover:** erro incerto (rede/servidor) mostra aviso claro, reconcilia quadro e timers com o servidor e mantém `Tentar novamente` com o mesmo `operationId`; um replay não desfaz movimento manual posterior nem reinicia o relógio. `TIMER_STALE` (card saiu de `Hoje`/`Em andamento` em outro aparelho) reconcilia quadro e timers e avisa.
+- **Preservação:** timer único por conta, som acessível, pílula de foco ativo sob filtro, faixa índigo no card ativo, temas claro/escuro, contraste AA, teclado, alvos ≥ `44px` e 390px sem overflow seguem iguais ao v2 (`#55`/`#56`).
+
 ---
 
 ## Apêndice D — Spec v0 da Fatia 3 (Cards completos, busca e filtros, preservado)

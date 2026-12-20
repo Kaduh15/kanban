@@ -13,6 +13,7 @@ import {
   POMODORO_TICK_MS,
   remainingMsFor,
 } from "./pomodoro";
+import type { Task } from "./model";
 
 export interface PomodoroNotice {
   readonly kind: "paused" | "info";
@@ -49,6 +50,7 @@ export interface UsePomodoroOptions {
   readonly onSessionExpired: () => void;
   readonly onBoardRefresh: () => void;
   readonly taskTitle: (id: string) => string | undefined;
+  readonly onStartFocusResult?: (task: Task | null, taskId: string) => void;
 }
 
 export interface UsePomodoroResult {
@@ -80,6 +82,8 @@ const MISSING_MESSAGE = "A tarefa não existe mais na sua conta. O quadro foi at
 const COMPLETE_ERROR_MESSAGE =
   "Não foi possível salvar o ciclo concluído. O contador segue em 00:00 e o ciclo ainda não foi creditado.";
 const ACTION_ERROR_MESSAGE = "Não foi possível atualizar o timer. Tente novamente.";
+const START_ERROR_MESSAGE =
+  "Não foi possível iniciar o foco. O quadro e o timer foram atualizados com o servidor. Tente novamente.";
 
 function compareRevision(left: string, right: string): number {
   try {
@@ -118,6 +122,7 @@ export function usePomodoro({
   onSessionExpired,
   onBoardRefresh,
   taskTitle,
+  onStartFocusResult,
 }: UsePomodoroOptions): UsePomodoroResult {
   const [snapshot, setSnapshot] = useState<PomodoroSnapshot | null>(null);
   const [nowMono, setNowMono] = useState(() =>
@@ -140,6 +145,8 @@ export function usePomodoro({
   onBoardRefreshRef.current = onBoardRefresh;
   const taskTitleRef = useRef(taskTitle);
   taskTitleRef.current = taskTitle;
+  const onStartFocusResultRef = useRef(onStartFocusResult);
+  onStartFocusResultRef.current = onStartFocusResult;
 
   const generationRef = useRef(0);
   const revisionRef = useRef<string | null>(null);
@@ -151,6 +158,7 @@ export function usePomodoro({
   const inFlightRef = useRef(false);
   const completeAttemptRef = useRef<string | null>(null);
   const getInFlightRef = useRef(false);
+  const getSeqRef = useRef(0);
   const getAbortRef = useRef<AbortController | null>(null);
   const channelRef = useRef<BroadcastChannel | null>(null);
   const soundEnabledRef = useRef(false);
@@ -326,8 +334,15 @@ export function usePomodoro({
 
   const fetchSnapshot = useCallback(
     async (reason: "initial" | "poll" | "focus" | "reconcile" | "broadcast") => {
-      if (!enabledRef.current || getInFlightRef.current || inFlightRef.current) {
+      if (!enabledRef.current || inFlightRef.current) {
         return;
+      }
+      if (getInFlightRef.current) {
+        if (reason !== "focus" && reason !== "reconcile") {
+          return;
+        }
+        // Uma leitura explícita substitui a leitura silenciosa ainda em andamento.
+        getAbortRef.current?.abort();
       }
       if (
         reason === "poll" &&
@@ -337,6 +352,7 @@ export function usePomodoro({
         return;
       }
       const generation = generationRef.current;
+      const requestSeq = ++getSeqRef.current;
       getInFlightRef.current = true;
       const controller = new AbortController();
       getAbortRef.current = controller;
@@ -359,7 +375,7 @@ export function usePomodoro({
           onSessionExpiredRef.current();
         }
       } finally {
-        if (generation === generationRef.current) {
+        if (generation === generationRef.current && requestSeq === getSeqRef.current) {
           getInFlightRef.current = false;
         }
       }
@@ -403,6 +419,9 @@ export function usePomodoro({
         if (result.data.pausedTaskId !== undefined) {
           setNotice({ kind: "paused", taskId: result.data.pausedTaskId });
         }
+        if (intent.action === "startFocus") {
+          onStartFocusResultRef.current?.(result.data.task ?? null, intent.taskId);
+        }
         if (intent.action === "complete") {
           onBoardRefreshRef.current();
         }
@@ -421,6 +440,7 @@ export function usePomodoro({
         pendingRef.current = null;
         setError(null);
         setNotice({ kind: "info", message: STALE_MESSAGE });
+        onBoardRefreshRef.current();
         void fetchSnapshotRef.current("reconcile");
         return;
       }
@@ -428,6 +448,7 @@ export function usePomodoro({
         pendingRef.current = null;
         setError(null);
         setNotice({ kind: "info", message: STALE_MESSAGE });
+        onBoardRefreshRef.current();
         void fetchSnapshotRef.current("reconcile");
         return;
       }
@@ -436,6 +457,7 @@ export function usePomodoro({
         completeAttemptRef.current = null;
         setError(null);
         setNotice({ kind: "info", message: DUE_MESSAGE });
+        onBoardRefreshRef.current();
         void fetchSnapshotRef.current("reconcile");
         return;
       }
@@ -448,9 +470,18 @@ export function usePomodoro({
         return;
       }
       setError({
-        message: intent.action === "complete" ? COMPLETE_ERROR_MESSAGE : ACTION_ERROR_MESSAGE,
+        message:
+          intent.action === "complete"
+            ? COMPLETE_ERROR_MESSAGE
+            : intent.action === "startFocus"
+              ? START_ERROR_MESSAGE
+              : ACTION_ERROR_MESSAGE,
         canRetry: true,
       });
+      if (intent.action === "startFocus") {
+        onBoardRefreshRef.current();
+        void fetchSnapshotRef.current("reconcile");
+      }
     },
     [acceptSnapshot, broadcastChange],
   );
@@ -487,6 +518,7 @@ export function usePomodoro({
     generationRef.current += 1;
     getAbortRef.current?.abort();
     getAbortRef.current = null;
+    getSeqRef.current += 1;
     getInFlightRef.current = false;
     inFlightRef.current = false;
     revisionRef.current = null;
@@ -540,6 +572,7 @@ export function usePomodoro({
       generationRef.current += 1;
       getAbortRef.current?.abort();
       getAbortRef.current = null;
+      getSeqRef.current += 1;
       getInFlightRef.current = false;
       inFlightRef.current = false;
       window.clearInterval(pollId);
