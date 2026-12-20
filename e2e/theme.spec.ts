@@ -193,6 +193,63 @@ test.describe("tema claro/escuro e polish", () => {
     await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   });
 
+  test("revalidação A→B sem broadcast limpa prévia/erro/retry e ignora PUT atrasado de A", async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({ colorScheme: "light" });
+    const accountA = mockAccount("Ana Souza", "ana@exemplo.com");
+    accountA.theme = "light";
+    const accountB = mockAccount("Bia Lima", "bia@exemplo.com");
+    accountB.theme = "light";
+    const state = createMockAuthState([accountA, accountB]);
+    setAccountTasks(state, accountA, [mockTask("Tarefa da Ana", "today")]);
+    setAccountTasks(state, accountB, [mockTask("Tarefa da Bia", "backlog")]);
+    await seedSessionCookie(context, state, accountA);
+    const api = await installMockAuthApi(context, state);
+    const page = await context.newPage();
+    await page.goto("/");
+    await expect(page.locator(READY_STATE)).toBeVisible();
+    await expect(page.locator(".account-name")).toHaveText("Ana Souza");
+
+    api.themeFailuresRemaining = 1;
+    await themeButton(page).click();
+    await expect(page.getByRole("alert")).toContainText(THEME_SAVE_ERROR);
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+
+    const gate = createGate();
+    api.themeGate = gate;
+    await page.getByRole("alert").getByRole("button", { name: "Tentar novamente" }).click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    await expect(themeButton(page)).toBeDisabled();
+    expect(themePutRequests(api)).toHaveLength(2);
+
+    await context.clearCookies();
+    await seedSessionCookie(context, state, accountB);
+    await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+    await expect(page.locator(".account-name")).toHaveText("Bia Lima");
+    await expect(page.locator(".account-email")).toHaveText("bia@exemplo.com");
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+    await expect(themeButton(page)).toBeEnabled();
+    await expect(themeButton(page)).not.toHaveAttribute("aria-busy", "true");
+    await expect(themeButton(page)).toHaveAccessibleName("Tema: Claro. Alternar para Escuro");
+    await expect(page.getByRole("alert")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Tentar novamente" })).toHaveCount(0);
+
+    gate.open();
+    api.themeGate = null;
+    await page.waitForTimeout(250);
+    expect(accountA.theme).toBe("dark");
+    expect(accountB.theme).toBe("light");
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+    await expect(page.locator(".account-name")).toHaveText("Bia Lima");
+    await expect(themeButton(page)).toBeEnabled();
+    await expect(page.getByRole("alert")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Tentar novamente" })).toHaveCount(0);
+    await expect(themeButton(page)).toHaveAccessibleName("Tema: Claro. Alternar para Escuro");
+    expect(themePutRequests(api)).toHaveLength(2);
+    await context.close();
+  });
+
   test("layout em claro e escuro: nomes reais das colunas, desktop/tablet/390 sem overflow e alvos de toque", async ({
     browser,
   }) => {

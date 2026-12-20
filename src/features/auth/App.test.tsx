@@ -649,6 +649,7 @@ describe("App — tema claro/escuro por conta", () => {
 
   afterEach(() => {
     window.matchMedia = originalMatchMedia;
+    vi.unstubAllGlobals();
     document.documentElement.removeAttribute("data-theme");
     document.documentElement.style.colorScheme = "";
   });
@@ -846,5 +847,146 @@ describe("App — tema claro/escuro por conta", () => {
     expect(container?.querySelector("#auth-title")?.textContent).toBe("Entrar");
     expect(document.documentElement.dataset.theme).toBe("light");
     expect(themeToggle().getAttribute("aria-label")).toBe("Tema: Claro. Alternar para Escuro");
+  });
+
+  it.each([
+    ["erro", 503, { error: { code: "UNAVAILABLE", message: "Indisponível." } }],
+    ["sucesso", 200, { theme: "dark" }],
+  ])(
+    "revalidação A→B sem broadcast ignora PUT atrasado com %s e não herda prévia, erro ou retry",
+    async (_label, status, body) => {
+      setSystemTheme("light");
+      vi.stubGlobal("BroadcastChannel", undefined);
+      let sessionUser: User = { ...user, theme: "light" };
+      let putCalls = 0;
+      let pending: ReturnType<typeof deferred<Response>> | null = null;
+      mockFetch((url, init) => {
+        if (url === "/api/auth/session") {
+          return jsonResponse({ user: sessionUser });
+        }
+        if (url === "/api/tasks" && (init?.method ?? "GET") === "GET") {
+          return jsonResponse({ tasks: [] });
+        }
+        if (url === "/api/me/theme" && init?.method === "PUT") {
+          putCalls += 1;
+          if (putCalls === 1) {
+            return jsonResponse({ error: { code: "UNAVAILABLE", message: "Indisponível." } }, 503);
+          }
+          pending = deferred<Response>();
+          return pending.promise;
+        }
+        throw new Error(`URL inesperada: ${url}`);
+      });
+
+      await renderApp();
+      await flush();
+      expect(document.documentElement.dataset.theme).toBe("light");
+
+      // Cria erro anterior + retry visível para a conta A.
+      await act(async () => {
+        themeToggle().click();
+      });
+      await flush();
+      expect(container?.querySelector("[role='alert']")?.textContent).toContain(
+        MESSAGES.themeSaveError,
+      );
+      expect(buttonByText(container as HTMLElement, "Tentar novamente")).toBeDefined();
+
+      // Retry inicia PUT atrasado de A com prévia escura e mantém erro limpo.
+      await act(async () => {
+        buttonByText(container as HTMLElement, "Tentar novamente")?.click();
+      });
+      expect(document.documentElement.dataset.theme).toBe("dark");
+      expect(themeToggle().disabled).toBe(true);
+      expect(pending).not.toBeNull();
+
+      // Sem BroadcastChannel: foco revalida a sessão e recebe a conta B (tema claro).
+      sessionUser = {
+        id: "u2",
+        name: "Bruno Lima",
+        email: "bruno@exemplo.com",
+        theme: "light",
+      };
+      await act(async () => {
+        window.dispatchEvent(new Event("focus"));
+      });
+      await flush(6);
+
+      expect(container?.querySelector(".account-name")?.textContent).toBe("Bruno Lima");
+      expect(container?.querySelector(".account-email")?.textContent).toBe("bruno@exemplo.com");
+      expect(document.documentElement.dataset.theme).toBe("light");
+      expect(document.documentElement.style.colorScheme).toBe("light");
+      expect(themeToggle().disabled).toBe(false);
+      expect(themeToggle().getAttribute("aria-busy")).toBeNull();
+      expect(themeToggle().getAttribute("aria-label")).toBe("Tema: Claro. Alternar para Escuro");
+      expect(container?.querySelector("[role='alert']")).toBeNull();
+      expect(buttonByText(container as HTMLElement, "Tentar novamente")).toBeUndefined();
+
+      // Resposta atrasada de A não pode aplicar tema, erro nem retry sobre B.
+      await act(async () => {
+        pending?.resolve(jsonResponse(body, status));
+      });
+      await flush(6);
+
+      expect(document.documentElement.dataset.theme).toBe("light");
+      expect(themeToggle().getAttribute("aria-label")).toBe("Tema: Claro. Alternar para Escuro");
+      expect(themeToggle().disabled).toBe(false);
+      expect(container?.querySelector("[role='alert']")).toBeNull();
+      expect(container?.querySelector(".theme-error")).toBeNull();
+      expect(buttonByText(container as HTMLElement, "Tentar novamente")).toBeUndefined();
+      expect(container?.querySelector(".account-name")?.textContent).toBe("Bruno Lima");
+      expect(putCalls).toBe(2);
+    },
+  );
+
+  it("logout pendente detectado na revalidação invalida geração, limpa tema e ignora PUT atrasado", async () => {
+    setSystemTheme("light");
+    vi.stubGlobal("BroadcastChannel", undefined);
+    let pending: ReturnType<typeof deferred<Response>> | null = null;
+    mockFetch((url, init) => {
+      if (url === "/api/auth/session") {
+        return jsonResponse({ user: { ...user, theme: "light" } });
+      }
+      if (url === "/api/tasks" && (init?.method ?? "GET") === "GET") {
+        return jsonResponse({ tasks: [] });
+      }
+      if (url === "/api/me/theme" && init?.method === "PUT") {
+        pending = deferred<Response>();
+        return pending.promise;
+      }
+      throw new Error(`URL inesperada: ${url}`);
+    });
+
+    await renderApp();
+    await flush();
+
+    await act(async () => {
+      themeToggle().click();
+    });
+    expect(document.documentElement.dataset.theme).toBe("dark");
+    expect(pending).not.toBeNull();
+
+    window.localStorage.setItem(LOGOUT_PENDING_KEY, "1");
+    await act(async () => {
+      window.dispatchEvent(new Event("focus"));
+    });
+    await flush(6);
+
+    expect(container?.querySelector("#auth-title")?.textContent).toBe("Entrar");
+    expect(container?.textContent).toContain(MESSAGES.logoutError);
+    expect(document.documentElement.dataset.theme).toBe("light");
+    expect(document.documentElement.style.colorScheme).toBe("light");
+    expect(themeToggle().disabled).toBe(false);
+
+    await act(async () => {
+      pending?.resolve(jsonResponse({ theme: "dark" }));
+    });
+    await flush(6);
+
+    expect(container?.querySelector("#auth-title")?.textContent).toBe("Entrar");
+    expect(document.documentElement.dataset.theme).toBe("light");
+    expect(document.documentElement.style.colorScheme).toBe("light");
+    expect(container?.querySelector(".theme-error")).toBeNull();
+    expect(container?.querySelector(".account-name")).toBeNull();
   });
 });

@@ -217,12 +217,14 @@ export function App() {
         return;
       }
       if (isLogoutPending()) {
+        generationRef.current += 1;
+        resetThemeOverride();
         setState(loggedOutState({ pendingLogout: true, logoutError: MESSAGES.logoutError }));
         return;
       }
       void runSessionCheck();
     },
-    [handleRemoteLogout, runSessionCheck],
+    [handleRemoteLogout, resetThemeOverride, runSessionCheck],
   );
 
   const revalidateSession = useCallback(async () => {
@@ -232,6 +234,7 @@ export function App() {
     if (isLogoutPending()) {
       generationRef.current += 1;
       checkAbortRef.current?.abort();
+      resetThemeOverride();
       setState(loggedOutState({ pendingLogout: true, logoutError: MESSAGES.logoutError }));
       return;
     }
@@ -250,8 +253,14 @@ export function App() {
     if (result.ok) {
       setRefreshToken((value) => value + 1);
       const next = result.data.user;
+      if (next.id !== latest.user.id) {
+        generationRef.current += 1;
+        checkAbortRef.current?.abort();
+        resetThemeOverride();
+        setState({ kind: "authenticated", user: next });
+        return;
+      }
       if (
-        next.id !== latest.user.id ||
         next.name !== latest.user.name ||
         next.email !== latest.user.email ||
         next.theme !== latest.user.theme
@@ -292,6 +301,7 @@ export function App() {
         return;
       }
       const generation = generationRef.current;
+      const userId = stateRef.current.user.id;
       themeSavingRef.current = true;
       themeAbortRef.current?.abort();
       const controller = new AbortController();
@@ -303,6 +313,10 @@ export function App() {
 
       const result = await saveTheme(target, controller.signal);
       if (!mountedRef.current || generation !== generationRef.current) {
+        return;
+      }
+      const latest = stateRef.current;
+      if (latest.kind !== "authenticated" || latest.user.id !== userId) {
         return;
       }
       if (!result.ok && result.aborted) {
@@ -318,7 +332,7 @@ export function App() {
         setThemeRetry(null);
         const confirmed = result.data.theme;
         setState((previous) =>
-          previous.kind === "authenticated"
+          previous.kind === "authenticated" && previous.user.id === userId
             ? { kind: "authenticated", user: { ...previous.user, theme: confirmed } }
             : previous,
         );
