@@ -10,8 +10,16 @@ import {
   moveTask,
   type TaskPayload,
 } from "../../api/tasks";
+import { BoardFilters } from "./BoardFilters";
 import { Card, TASK_DRAG_TYPE } from "./Card";
 import { DeleteConfirmDialog } from "./DeleteConfirmDialog";
+import {
+  describeActiveFilters,
+  EMPTY_FILTERS,
+  filterTasks,
+  hasActiveFilters,
+  type TaskFilters,
+} from "./filters";
 import { ImportOffer } from "./import/ImportOffer";
 import {
   COLUMN_LABELS,
@@ -56,6 +64,8 @@ const TODAY_LIMIT = 3;
 const TODAY_LIMIT_CODE = "TODAY_LIMIT_REACHED";
 const EMPTY_FOOTER =
   "Sincronizado com sua conta · suas tarefas ficam disponíveis em qualquer aparelho conectado";
+const FILTER_FOOTER =
+  "Busca compara título e descrição (sem diferenciar maiúsculas/minúsculas). Clique em Limpar filtros para voltar ao quadro completo.";
 
 type TodayLimitState = "neutral" | "limit" | "over";
 
@@ -161,6 +171,7 @@ export function Board({
   const [draggingTaskId, setDraggingTaskId] = useState<string | null>(null);
   const [cardFocusRequest, setCardFocusRequest] = useState<CardFocusRequest | null>(null);
   const [limitNotice, setLimitNotice] = useState(false);
+  const [filters, setFilters] = useState<TaskFilters>(EMPTY_FILTERS);
   const mobileLayout = useMobileLayout();
 
   const mountedRef = useRef(true);
@@ -174,6 +185,7 @@ export function Board({
   const startedRef = useRef(false);
   const onSessionExpiredRef = useRef(onSessionExpired);
   onSessionExpiredRef.current = onSessionExpired;
+  const previousUserIdRef = useRef(userId);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -185,9 +197,20 @@ export function Board({
     };
   }, []);
 
+  useEffect(() => {
+    if (previousUserIdRef.current !== userId) {
+      previousUserIdRef.current = userId;
+      setFilters(EMPTY_FILTERS);
+    }
+  }, [userId]);
+
   const todayCount = tasks.filter((task) => task.column === "today").length;
   const todayState = todayLimitState(todayCount);
   const labelSuggestions = getLabelSuggestions(tasks);
+  const filtersActive = hasActiveFilters(filters);
+  const filteredTasks = filterTasks(tasks, filters);
+  const activeFilterDescription = describeActiveFilters(filters);
+  const noFilteredResults = tasks.length > 0 && filtersActive && filteredTasks.length === 0;
   const editingTask =
     editingTaskId === null ? undefined : tasks.find((task) => task.id === editingTaskId);
   const deletingTask =
@@ -218,6 +241,7 @@ export function Board({
     setMutationError(null);
     setSuccess(null);
     setLimitNotice(false);
+    setFilters(EMPTY_FILTERS);
     setOpenMenuTaskId(null);
     setDraggingTaskId(null);
     handleSessionExpired();
@@ -507,6 +531,22 @@ export function Board({
     }
   };
 
+  const handleFilterQueryChange = (query: string) => {
+    setFilters((previous) => ({ ...previous, query }));
+  };
+
+  const handleFilterPriorityChange = (priority: Priority | null) => {
+    setFilters((previous) => ({ ...previous, priority }));
+  };
+
+  const handleFilterLabelChange = (label: string | null) => {
+    setFilters((previous) => ({ ...previous, label }));
+  };
+
+  const handleClearFilters = () => {
+    setFilters(EMPTY_FILTERS);
+  };
+
   const handleToggleDetails = () => {
     if (savingRef.current) {
       return;
@@ -765,6 +805,24 @@ export function Board({
               onSubmit={handleSubmit}
             />
 
+            <BoardFilters
+              filters={filters}
+              labelSuggestions={labelSuggestions}
+              showClear={!noFilteredResults}
+              onQueryChange={handleFilterQueryChange}
+              onPriorityChange={handleFilterPriorityChange}
+              onLabelChange={handleFilterLabelChange}
+              onClear={handleClearFilters}
+            />
+
+            {filtersActive && (
+              <div className="board-alert board-filter-banner" role="status">
+                <p>
+                  {`Filtro ativo: mostrando ${filteredTasks.length} de ${tasks.length} tarefas. O contador de Hoje (${todayCount}/3) continua exibindo o total real salvo na conta (não apenas os cards filtrados).`}
+                </p>
+              </div>
+            )}
+
             {limitNotice && (
               <div className="board-alert board-alert-warning board-limit-notice" role="alert">
                 <p>{todayBlockWarning(Math.max(todayCount, TODAY_LIMIT), mobileLayout)}</p>
@@ -801,8 +859,28 @@ export function Board({
 
             {tasks.length === 0 && <p className="empty-banner">{EMPTY_MESSAGE}</p>}
 
+            {noFilteredResults && (
+              <section className="filter-empty" role="status" aria-live="polite">
+                <p className="filter-empty-title">
+                  Nenhuma tarefa encontrada para {activeFilterDescription}.
+                </p>
+                <p className="filter-empty-help">
+                  Tente outro termo de busca ou limpe os filtros para ver todo o quadro novamente.
+                </p>
+                <button
+                  type="button"
+                  className="primary-button filter-clear-empty"
+                  onClick={handleClearFilters}
+                >
+                  Limpar filtros
+                </button>
+              </section>
+            )}
+
             <BoardColumns
-              tasks={tasks}
+              tasks={filteredTasks}
+              hasBoardTasks={tasks.length > 0}
+              filterActive={filtersActive}
               todayCount={todayCount}
               todayState={todayState}
               openMenuTaskId={openMenuTaskId}
@@ -824,7 +902,9 @@ export function Board({
             <p className="board-footer">
               {todayState === "over"
                 ? `Acima do limite (${todayCount}/3) · todas as tarefas seguem visíveis · nada é movido ou apagado · novas entradas bloqueadas até Hoje cair abaixo de 3.`
-                : EMPTY_FOOTER}
+                : filtersActive
+                  ? FILTER_FOOTER
+                  : EMPTY_FOOTER}
             </p>
 
             {editingTask !== undefined && (
@@ -888,6 +968,8 @@ function LoadingBoard() {
 
 interface BoardColumnsProps {
   tasks: readonly Task[];
+  hasBoardTasks: boolean;
+  filterActive: boolean;
   todayCount: number;
   todayState: TodayLimitState;
   openMenuTaskId: string | null;
@@ -908,6 +990,8 @@ interface BoardColumnsProps {
 
 function BoardColumns({
   tasks,
+  hasBoardTasks,
+  filterActive,
   todayCount,
   todayState,
   openMenuTaskId,
@@ -965,7 +1049,11 @@ function BoardColumns({
               </p>
             )}
             {columnTasks.length === 0 ? (
-              <p className="column-empty">{EMPTY_COLUMN_MESSAGES[column]}</p>
+              <p className="column-empty">
+                {filterActive && hasBoardTasks
+                  ? `Nenhum resultado em ${label}`
+                  : EMPTY_COLUMN_MESSAGES[column]}
+              </p>
             ) : (
               <ul className="task-list" aria-label={`Tarefas em ${label}`}>
                 {columnTasks.map((task) => (
@@ -987,6 +1075,12 @@ function BoardColumns({
                   />
                 ))}
               </ul>
+            )}
+            {column === "today" && filterActive && (
+              <p className="today-filter-help">
+                Mostrando {columnTasks.length} de {todayCount} tarefas salvas em Hoje (filtro
+                ativo).
+              </p>
             )}
           </section>
         );

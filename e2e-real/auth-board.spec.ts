@@ -543,6 +543,30 @@ test("importação real acima do limite 5/3 mantém tudo visível, bloqueia entr
     "Acima do limite (5/3) · todas as tarefas seguem visíveis · nada é movido ou apagado · novas entradas bloqueadas até Hoje cair abaixo de 3.",
   );
 
+  const filterSearch = page.getByLabel("Buscar por texto");
+  await filterSearch.fill("Legado Hoje 5");
+  await expect(page.locator('section[data-column="today"] .task-title')).toHaveText([
+    "Legado Hoje 5",
+  ]);
+  await expect(counter).toHaveText("5/3");
+  await expect(counter).toHaveAttribute("data-limit-state", "over");
+  await expect(todaySection.locator(".today-filter-help")).toHaveText(
+    "Mostrando 1 de 5 tarefas salvas em Hoje (filtro ativo).",
+  );
+  await expect(page.locator(".board-filter-banner")).toContainText(
+    "Filtro ativo: mostrando 1 de 6 tarefas. O contador de Hoje (5/3) continua exibindo o total real salvo na conta (não apenas os cards filtrados).",
+  );
+  await page.getByRole("button", { name: "Limpar filtros" }).click();
+  await expect(filterSearch).toHaveValue("");
+  await expect(page.locator(".board-filter-banner")).toHaveCount(0);
+  await expect(todaySection.locator(".task-title")).toHaveText([
+    "Legado Hoje 1",
+    "Legado Hoje 2",
+    "Legado Hoje 3",
+    "Legado Hoje 4",
+    "Legado Hoje 5",
+  ]);
+
   const backlogCard = cardByTitle(page, "Legado Backlog");
   await backlogCard.getByRole("button", { name: "Mover para" }).click();
   const blockedToday = backlogCard.getByRole("menuitem", { name: /Hoje/ });
@@ -914,4 +938,202 @@ test("exclusão real em Hoje acima do limite: 5→4 e 4→3 seguem bloqueando, 3
   ]);
   await expect(page.locator(BACKLOG)).toHaveCount(0);
   expect(deleteRequests).toBe(3);
+});
+
+test("busca e filtros reais: 1 visível de 3 em Hoje bloqueia quarta entrada, editar/excluir sob filtro e Limpar filtros restauram", async ({
+  page,
+}) => {
+  const email = uniqueEmail("filtros");
+  await registerThroughUi(page, "Ana Souza", email);
+  const created = page.getByRole("status").filter({
+    hasText: "Tarefa criada e sincronizada com sua conta.",
+  });
+
+  await page.getByRole("button", { name: "+ Mais detalhes" }).click();
+  await page.getByLabel("Título da tarefa").fill("Revisar orçamento mensal");
+  await page.getByLabel("Descrição curta (opcional)").fill("Conferir despesas fixas do mês");
+  await page.getByRole("button", { name: "Alta" }).click();
+  await page.getByLabel("Etiqueta (até 1, opcional · texto livre)").fill("Casa");
+  await page.getByRole("button", { name: "Criar tarefa" }).click();
+  await expect(created).toBeVisible();
+
+  await page.getByRole("button", { name: "+ Mais detalhes" }).click();
+  await page.getByLabel("Título da tarefa").fill("Responder e-mails da escola");
+  await page.getByLabel("Descrição curta (opcional)").fill("Confirmar reunião de quinta");
+  await page.getByRole("button", { name: "Baixa" }).click();
+  await page.getByLabel("Etiqueta (até 1, opcional · texto livre)").fill("Família");
+  await page.getByRole("button", { name: "Criar tarefa" }).click();
+  await expect(created).toBeVisible();
+
+  await createTaskThroughUi(page, "Fazer compras da semana");
+
+  await page.getByRole("button", { name: "+ Mais detalhes" }).click();
+  await page.getByLabel("Título da tarefa").fill("Orçamento da casa");
+  await page.getByLabel("Descrição curta (opcional)").fill("Revisar contas do mês");
+  await page.getByRole("button", { name: "Alta" }).click();
+  await page.getByLabel("Etiqueta (até 1, opcional · texto livre)").fill("Casa");
+  await page.getByRole("button", { name: "Criar tarefa" }).click();
+  await expect(created).toBeVisible();
+
+  await page.getByRole("button", { name: "+ Mais detalhes" }).click();
+  await page.getByLabel("Título da tarefa").fill("Planejar viagem de férias");
+  await page.getByLabel("Descrição curta (opcional)").fill("Listar datas e orçamento estimado");
+  await page.getByRole("button", { name: "Média" }).click();
+  await page.getByLabel("Etiqueta (até 1, opcional · texto livre)").fill("Pessoal");
+  await page.getByRole("button", { name: "Criar tarefa" }).click();
+  await expect(created).toBeVisible();
+  await expect(page.locator(".task-card")).toHaveCount(5);
+
+  await moveThroughMenu(page, "Revisar orçamento mensal", "Hoje");
+  await moveThroughMenu(page, "Responder e-mails da escola", "Hoje");
+  await moveThroughMenu(page, "Fazer compras da semana", "Hoje");
+  const todaySection = page.locator('section[data-column="today"]');
+  const counter = todaySection.locator(".today-counter");
+  const search = page.getByLabel("Buscar por texto");
+  const priority = page.getByLabel("Prioridade");
+  const label = page.getByLabel("Etiqueta");
+  const visibleTitles = page.locator(".task-card .task-title");
+  await expect(counter).toHaveText("3/3");
+  await expect(counter).toHaveAttribute("data-limit-state", "limit");
+
+  await search.fill("ORÇAMENTO");
+  await priority.selectOption("high");
+  await label.selectOption("Casa");
+  await expect(visibleTitles).toHaveText(["Orçamento da casa", "Revisar orçamento mensal"]);
+  await expect(counter).toHaveText("3/3");
+  await expect(todaySection.locator(".today-filter-help")).toHaveText(
+    "Mostrando 1 de 3 tarefas salvas em Hoje (filtro ativo).",
+  );
+  await expect(page.locator(".board-filter-banner")).toHaveText(
+    "Filtro ativo: mostrando 2 de 5 tarefas. O contador de Hoje (3/3) continua exibindo o total real salvo na conta (não apenas os cards filtrados).",
+  );
+  await expect(page.locator(".filter-status")).toHaveText("Filtro ativo · 3 critérios");
+
+  const backlogCard = cardByTitle(page, "Orçamento da casa");
+  await backlogCard.getByRole("button", { name: "Mover para" }).click();
+  const blocked = backlogCard.getByRole("menuitem", { name: /Hoje/ });
+  await expect(blocked).toContainText("3/3 · bloqueado");
+  await blocked.click();
+  await expect(page.locator(".board-limit-notice")).toHaveText(
+    "Hoje já tem 3 tarefas (3/3). Para adicionar outra, mova ou conclua uma tarefa que já está em Hoje.",
+  );
+  await expect(backlogCard.locator(".task-title")).toHaveText("Orçamento da casa");
+  await expect(counter).toHaveText("3/3");
+  await expect(todaySection.locator(".task-title")).toHaveText(["Revisar orçamento mensal"]);
+
+  await backlogCard.locator(".drag-handle").dragTo(todaySection);
+  await expect(page.locator(".board-limit-notice")).toHaveText(
+    "Hoje já tem 3 tarefas (3/3). Para adicionar outra, mova ou conclua uma tarefa que já está em Hoje.",
+  );
+  await expect(backlogCard.locator(".task-title")).toHaveText("Orçamento da casa");
+  await expect(counter).toHaveText("3/3");
+  await expect(search).toHaveValue("ORÇAMENTO");
+  await expect(priority).toHaveValue("high");
+  await expect(label).toHaveValue("Casa");
+
+  await search.fill("não existe");
+  const emptyResult = page.locator(".filter-empty");
+  await expect(emptyResult).toBeVisible();
+  await expect(emptyResult.locator(".filter-empty-title")).toHaveText(
+    "Nenhuma tarefa encontrada para “não existe” + Alta + #Casa.",
+  );
+  await expect(counter).toHaveText("3/3");
+  await expect(todaySection.locator(".today-filter-help")).toHaveText(
+    "Mostrando 0 de 3 tarefas salvas em Hoje (filtro ativo).",
+  );
+  await expect(page.locator(".board-filter-banner")).toContainText("mostrando 0 de 5 tarefas");
+  await expect(page.getByRole("button", { name: "Limpar filtros" })).toHaveCount(1);
+  await emptyResult.getByRole("button", { name: "Limpar filtros" }).click();
+  await expect(search).toHaveValue("");
+  await expect(priority).toHaveValue("");
+  await expect(label).toHaveValue("");
+  await expect(visibleTitles).toHaveCount(5);
+  await expect(counter).toHaveText("3/3");
+
+  await search.fill("orçamento");
+  await priority.selectOption("high");
+  await label.selectOption("Casa");
+  const todayCard = cardByTitle(page, "Revisar orçamento mensal");
+  await todayCard.getByRole("button", { name: "Editar" }).click();
+  let dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Título *").fill("Revisar orçamento anual");
+  await dialog.getByRole("button", { name: "Salvar tarefa" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  const editedCard = cardByTitle(page, "Revisar orçamento anual");
+  await expect(editedCard.locator(".task-title")).toHaveText("Revisar orçamento anual");
+  await expect(editedCard).toBeFocused();
+  await expect(search).toHaveValue("orçamento");
+  await expect(priority).toHaveValue("high");
+  await expect(label).toHaveValue("Casa");
+  await expect(visibleTitles).toHaveText(["Orçamento da casa", "Revisar orçamento anual"]);
+
+  await editedCard.getByRole("button", { name: "Excluir" }).click();
+  dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("Coluna atual: Hoje (3/3)");
+  await expect(dialog).toContainText("cairá de 3/3 para 2/3");
+  await expect(dialog).toContainText("uma nova entrada em Hoje será liberada");
+  await dialog.getByRole("button", { name: "Confirmar exclusão" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(editedCard).toHaveCount(0);
+  await expect(visibleTitles).toHaveText(["Orçamento da casa"]);
+  await expect(counter).toHaveText("2/3");
+  await expect(counter).toHaveAttribute("data-limit-state", "neutral");
+  await expect(todaySection.locator(".today-filter-help")).toHaveText(
+    "Mostrando 0 de 2 tarefas salvas em Hoje (filtro ativo).",
+  );
+  await expect(page.locator(".board-filter-banner")).toContainText(
+    "mostrando 1 de 4 tarefas. O contador de Hoje (2/3)",
+  );
+  await expect(search).toHaveValue("orçamento");
+
+  await page.getByRole("button", { name: "Limpar filtros" }).click();
+  await expect(visibleTitles).toHaveText([
+    "Orçamento da casa",
+    "Planejar viagem de férias",
+    "Responder e-mails da escola",
+    "Fazer compras da semana",
+  ]);
+  await expect(search).toHaveValue("");
+  await expect(priority).toHaveValue("");
+  await expect(label).toHaveValue("");
+  await expect(page.locator(".board-filter-banner")).toHaveCount(0);
+  await expect(counter).toHaveText("2/3");
+
+  await moveThroughMenu(page, "Orçamento da casa", "Hoje");
+  await expect(counter).toHaveText("3/3");
+  await expect(counter).toHaveAttribute("data-limit-state", "limit");
+  await expect(todaySection.locator(".task-title")).toHaveText([
+    "Responder e-mails da escola",
+    "Fazer compras da semana",
+    "Orçamento da casa",
+  ]);
+
+  await page.reload();
+  await expect(page.locator(READY_STATE)).toBeVisible();
+  await expect(counter).toHaveText("3/3");
+  await expect(search).toHaveValue("");
+  await expect(priority).toHaveValue("");
+  await expect(label).toHaveValue("");
+  await expect(page.locator(".board-filter-banner")).toHaveCount(0);
+  await expect(visibleTitles).toHaveText([
+    "Planejar viagem de férias",
+    "Responder e-mails da escola",
+    "Fazer compras da semana",
+    "Orçamento da casa",
+  ]);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
+    true,
+  );
+  await search.fill("orçamento");
+  await expect(visibleTitles).toHaveText(["Orçamento da casa"]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
+    true,
+  );
+  await page.getByRole("button", { name: "Limpar filtros" }).click();
+  await expect(visibleTitles).toHaveCount(4);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
+    true,
+  );
 });

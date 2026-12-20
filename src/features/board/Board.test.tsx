@@ -81,6 +81,12 @@ function setInputValue(input: HTMLInputElement, value: string) {
   input.dispatchEvent(new Event("input", { bubbles: true }));
 }
 
+function setSelectValue(select: HTMLSelectElement, value: string) {
+  const setter = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value")?.set;
+  setter?.call(select, value);
+  select.dispatchEvent(new Event("change", { bubbles: true }));
+}
+
 function setTextareaValue(textarea: HTMLTextAreaElement, value: string) {
   const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set;
   setter?.call(textarea, value);
@@ -1515,5 +1521,438 @@ describe("Board conectado à API", () => {
         ?.closest("section")
         ?.getAttribute("data-column"),
     ).toBe("today");
+  });
+
+  it("filtra por busca, prioridade e etiqueta combinadas, mantém o total real de Hoje e mostra nenhum resultado com Limpar filtros", async () => {
+    const tasks: Task[] = [
+      {
+        id: "t1",
+        title: "Revisar orçamento mensal",
+        column: "today",
+        description: "Conferir despesas fixas do mês",
+        priority: "high",
+        label: "Casa",
+      },
+      {
+        id: "t2",
+        title: "Responder e-mails da escola",
+        column: "today",
+        description: "Confirmar reunião de quinta",
+        priority: "low",
+        label: "Família",
+      },
+      { id: "t3", title: "Fazer compras da semana", column: "today" },
+      {
+        id: "t4",
+        title: "Planejar viagem de férias",
+        column: "backlog",
+        description: "Listar datas e orçamento estimado",
+        priority: "medium",
+        label: "Pessoal",
+      },
+      {
+        id: "t5",
+        title: "Orçamento da casa",
+        column: "backlog",
+        description: "Revisar contas",
+        priority: "high",
+        label: "Trabalho",
+      },
+      { id: "t6", title: "Trocar lâmpada", column: "done" },
+    ];
+    mockFetch((url, init) => {
+      if (url === "/api/tasks" && (init?.method ?? "GET") === "GET") {
+        return jsonResponse({ tasks });
+      }
+      throw new Error(`URL inesperada: ${url}`);
+    });
+
+    await renderBoard();
+    await flush();
+    const search = () => container?.querySelector<HTMLInputElement>("#board-filter-search");
+    const priorityFilter = () =>
+      container?.querySelector<HTMLSelectElement>("#board-filter-priority");
+    const labelFilter = () => container?.querySelector<HTMLSelectElement>("#board-filter-label");
+    const counter = () =>
+      container?.querySelector('[data-column="today"] .today-counter')?.textContent;
+    const cardTitles = () =>
+      [...(container?.querySelectorAll(".task-card .task-title") ?? [])].map(
+        (title) => title.textContent,
+      );
+    const changeSearch = async (value: string) => {
+      await act(async () => {
+        setInputValue(search() as HTMLInputElement, value);
+      });
+    };
+    const changePriority = async (value: string) => {
+      await act(async () => {
+        setSelectValue(priorityFilter() as HTMLSelectElement, value);
+      });
+    };
+    const changeLabel = async (value: string) => {
+      await act(async () => {
+        setSelectValue(labelFilter() as HTMLSelectElement, value);
+      });
+    };
+
+    expect(search()).not.toBeNull();
+    expect(priorityFilter()?.value).toBe("");
+    expect(labelFilter()?.value).toBe("");
+    expect([...(labelFilter()?.options ?? [])].map((option) => option.textContent)).toEqual([
+      "Todas",
+      "#Casa",
+      "#Família",
+      "#Pessoal",
+      "#Trabalho",
+    ]);
+    expect(container?.querySelector(".board-filters")?.textContent).not.toContain("Limpar filtros");
+    expect(container?.querySelector(".board-filter-banner")).toBeNull();
+    expect(container?.querySelector(".today-filter-help")).toBeNull();
+    expect(counter()).toBe("3/3");
+    expect(cardTitles()).toEqual([
+      "Planejar viagem de férias",
+      "Orçamento da casa",
+      "Revisar orçamento mensal",
+      "Responder e-mails da escola",
+      "Fazer compras da semana",
+      "Trocar lâmpada",
+    ]);
+
+    await changeSearch("ORÇAMENTO");
+    expect(cardTitles()).toEqual([
+      "Planejar viagem de férias",
+      "Orçamento da casa",
+      "Revisar orçamento mensal",
+    ]);
+    expect(counter()).toBe("3/3");
+    expect(
+      container
+        ?.querySelector('[data-column="today"] .today-counter')
+        ?.getAttribute("data-limit-state"),
+    ).toBe("limit");
+    expect(container?.querySelector(".today-filter-help")?.textContent).toBe(
+      "Mostrando 1 de 3 tarefas salvas em Hoje (filtro ativo).",
+    );
+    expect(container?.querySelector(".board-filter-banner")?.textContent).toBe(
+      "Filtro ativo: mostrando 3 de 6 tarefas. O contador de Hoje (3/3) continua exibindo o total real salvo na conta (não apenas os cards filtrados).",
+    );
+    expect(container?.querySelector(".filter-status")?.textContent).toBe(
+      "Filtro ativo · 1 critério",
+    );
+
+    await changePriority("high");
+    expect(cardTitles()).toEqual(["Orçamento da casa", "Revisar orçamento mensal"]);
+    expect(container?.querySelector(".filter-status")?.textContent).toBe(
+      "Filtro ativo · 2 critérios",
+    );
+    expect(container?.querySelector(".board-filter-banner")?.textContent).toContain(
+      "mostrando 2 de 6 tarefas",
+    );
+
+    await changeLabel("Casa");
+    expect(cardTitles()).toEqual(["Revisar orçamento mensal"]);
+    expect(counter()).toBe("3/3");
+    expect(container?.querySelector(".filter-status")?.textContent).toBe(
+      "Filtro ativo · 3 critérios",
+    );
+    expect(container?.querySelector(".board-filter-banner")?.textContent).toContain(
+      "mostrando 1 de 6 tarefas",
+    );
+    expect(container?.querySelector('[data-column="backlog"] .column-empty')?.textContent).toBe(
+      "Nenhum resultado em Backlog",
+    );
+    expect(container?.querySelector('[data-column="doing"] .column-empty')?.textContent).toBe(
+      "Nenhum resultado em Em andamento",
+    );
+    expect(container?.querySelector('[data-column="done"] .column-empty')?.textContent).toBe(
+      "Nenhum resultado em Concluído",
+    );
+
+    await changeSearch("xyz");
+    expect(cardTitles()).toEqual([]);
+    expect(container?.querySelector(".filter-empty-title")?.textContent).toBe(
+      "Nenhuma tarefa encontrada para “xyz” + Alta + #Casa.",
+    );
+    expect(container?.querySelector(".filter-empty-help")?.textContent).toBe(
+      "Tente outro termo de busca ou limpe os filtros para ver todo o quadro novamente.",
+    );
+    expect(
+      [...(container?.querySelectorAll(".filter-empty button") ?? [])].map(
+        (button) => button.textContent,
+      ),
+    ).toEqual(["Limpar filtros"]);
+    expect([...(container?.querySelectorAll(".board-filters button") ?? [])]).toHaveLength(0);
+    expect(counter()).toBe("3/3");
+    expect(container?.querySelector(".today-filter-help")?.textContent).toBe(
+      "Mostrando 0 de 3 tarefas salvas em Hoje (filtro ativo).",
+    );
+    expect(container?.querySelector(".board-filter-banner")?.textContent).toContain(
+      "mostrando 0 de 6 tarefas. O contador de Hoje (3/3)",
+    );
+    expect(container?.querySelector('[data-column="today"] .column-empty')?.textContent).toBe(
+      "Nenhum resultado em Hoje",
+    );
+
+    await act(async () => {
+      buttonByText(container as HTMLElement, "Limpar filtros")?.click();
+    });
+    await flush();
+    expect(search()?.value).toBe("");
+    expect(priorityFilter()?.value).toBe("");
+    expect(labelFilter()?.value).toBe("");
+    expect(container?.querySelector(".board-filter-banner")).toBeNull();
+    expect(container?.querySelector(".filter-empty")).toBeNull();
+    expect(container?.querySelector(".today-filter-help")).toBeNull();
+    expect(container?.querySelector(".board-filters")?.textContent).not.toContain("Limpar filtros");
+    expect(cardTitles()).toHaveLength(6);
+    expect(counter()).toBe("3/3");
+
+    await changeSearch("CONFERIR despesas");
+    expect(cardTitles()).toEqual(["Revisar orçamento mensal"]);
+    await changeSearch("confirmar reunião");
+    expect(cardTitles()).toEqual(["Responder e-mails da escola"]);
+    await changeSearch("orcamento");
+    expect(cardTitles()).toEqual([]);
+    expect(container?.querySelector(".filter-empty-title")?.textContent).toBe(
+      "Nenhuma tarefa encontrada para “orcamento”.",
+    );
+  });
+
+  it("Hoje 3/3 com só 1 card visível continua bloqueando entrada, e editar/excluir sob filtro preserva critérios", async () => {
+    let tasks: Task[] = [
+      {
+        id: "t1",
+        title: "Revisar orçamento",
+        column: "today",
+        description: "Conferir despesas",
+        priority: "high",
+        label: "Casa",
+      },
+      { id: "t2", title: "Responder e-mails", column: "today", priority: "low", label: "Família" },
+      { id: "t3", title: "Fazer compras", column: "today" },
+      {
+        id: "t4",
+        title: "Orçamento da casa",
+        column: "backlog",
+        description: "Revisar contas",
+        priority: "high",
+        label: "Casa",
+      },
+      {
+        id: "t5",
+        title: "Planejar viagem",
+        column: "backlog",
+        priority: "medium",
+        label: "Pessoal",
+      },
+    ];
+    let patchCalls = 0;
+    const fetchSpy = mockFetch((url, init) => {
+      if (url === "/api/tasks" && (init?.method ?? "GET") === "GET") {
+        return jsonResponse({ tasks });
+      }
+      if (url === "/api/tasks/t1/details" && init?.method === "PUT") {
+        const body = JSON.parse(String(init.body)) as {
+          title: string;
+          description: string | null;
+          priority: "high" | null;
+          label: string | null;
+        };
+        const updated: Task = {
+          id: "t1",
+          column: "today",
+          title: body.title,
+          description: body.description,
+          priority: body.priority,
+          label: body.label,
+        };
+        tasks = tasks.map((task) => (task.id === "t1" ? updated : task));
+        return jsonResponse({ task: updated });
+      }
+      if (url === "/api/tasks/t1" && init?.method === "DELETE") {
+        tasks = tasks.filter((task) => task.id !== "t1");
+        return jsonResponse({ deletedId: "t1" });
+      }
+      if (url === "/api/tasks/t4" && init?.method === "PATCH") {
+        patchCalls += 1;
+        const current = tasks.find((task) => task.id === "t4") as Task;
+        const moved: Task = { ...current, column: "today" };
+        tasks = tasks.map((task) => (task.id === "t4" ? moved : task));
+        return jsonResponse({ task: moved });
+      }
+      throw new Error(`URL inesperada: ${url}`);
+    });
+
+    await renderBoard();
+    await flush();
+    const search = container?.querySelector<HTMLInputElement>(
+      "#board-filter-search",
+    ) as HTMLInputElement;
+    const priorityFilter = container?.querySelector<HTMLSelectElement>(
+      "#board-filter-priority",
+    ) as HTMLSelectElement;
+    const labelFilter = container?.querySelector<HTMLSelectElement>(
+      "#board-filter-label",
+    ) as HTMLSelectElement;
+    const counter = () =>
+      container?.querySelector('[data-column="today"] .today-counter')?.textContent;
+    const todayState = () =>
+      container
+        ?.querySelector('[data-column="today"] .today-counter')
+        ?.getAttribute("data-limit-state");
+    const cardTitles = () =>
+      [...(container?.querySelectorAll(".task-card .task-title") ?? [])].map(
+        (title) => title.textContent,
+      );
+
+    await act(async () => {
+      setInputValue(search, "orçamento");
+      setSelectValue(priorityFilter, "high");
+      setSelectValue(labelFilter, "Casa");
+    });
+    expect(cardTitles()).toEqual(["Orçamento da casa", "Revisar orçamento"]);
+    expect(counter()).toBe("3/3");
+    expect(todayState()).toBe("limit");
+    expect(container?.querySelector(".today-filter-help")?.textContent).toBe(
+      "Mostrando 1 de 3 tarefas salvas em Hoje (filtro ativo).",
+    );
+
+    const backlogCard = container?.querySelector<HTMLElement>('[data-task-id="t4"]');
+    await act(async () => {
+      buttonByText(backlogCard as HTMLElement, "Mover para")?.click();
+    });
+    const blockedOption = menuItemByText(backlogCard as HTMLElement, "Hoje");
+    expect(blockedOption?.textContent).toContain("3/3 · bloqueado");
+    await act(async () => {
+      blockedOption?.click();
+    });
+    await flush(10);
+    expect(container?.querySelector(".board-limit-notice")?.textContent).toBe(
+      "Hoje já tem 3 tarefas (3/3). Para adicionar outra, mova ou conclua uma tarefa que já está em Hoje.",
+    );
+    expect(patchCalls).toBe(0);
+    expect(
+      container
+        ?.querySelector('[data-task-id="t4"]')
+        ?.closest("section")
+        ?.getAttribute("data-column"),
+    ).toBe("backlog");
+    expect(counter()).toBe("3/3");
+
+    const todayCard = container?.querySelector<HTMLElement>('[data-task-id="t1"]');
+    await act(async () => {
+      buttonByText(todayCard as HTMLElement, "Editar")?.click();
+    });
+    const editDialog = container?.querySelector<HTMLElement>("dialog");
+    const titleInput = editDialog?.querySelector<HTMLInputElement>('input[name="title"]');
+    expect(titleInput).not.toBeNull();
+    await act(async () => {
+      setInputValue(titleInput as HTMLInputElement, "Revisar orçamento anual");
+    });
+    await act(async () => {
+      buttonByText(editDialog as HTMLElement, "Salvar tarefa")?.click();
+    });
+    await flush(10);
+    expect(cardTitles()).toEqual(["Orçamento da casa", "Revisar orçamento anual"]);
+    expect(search.value).toBe("orçamento");
+    expect(priorityFilter.value).toBe("high");
+    expect(labelFilter.value).toBe("Casa");
+    expect(counter()).toBe("3/3");
+    expect(container?.querySelector(".board-success")?.textContent).toBe(
+      "Tarefa atualizada e sincronizada com sua conta.",
+    );
+
+    const editedCard = container?.querySelector<HTMLElement>('[data-task-id="t1"]');
+    await act(async () => {
+      buttonByText(editedCard as HTMLElement, "Excluir")?.click();
+    });
+    const deleteDialog = container?.querySelector<HTMLElement>("dialog.delete-dialog");
+    expect(deleteDialog?.textContent).toContain("Coluna atual: Hoje (3/3)");
+    await act(async () => {
+      buttonByText(deleteDialog as HTMLElement, "Confirmar exclusão")?.click();
+    });
+    await flush(10);
+    expect(container?.querySelector('[data-task-id="t1"]')).toBeNull();
+    expect(cardTitles()).toEqual(["Orçamento da casa"]);
+    expect(counter()).toBe("2/3");
+    expect(todayState()).toBe("neutral");
+    expect(container?.querySelector(".today-filter-help")?.textContent).toBe(
+      "Mostrando 0 de 2 tarefas salvas em Hoje (filtro ativo).",
+    );
+    expect(search.value).toBe("orçamento");
+    expect(priorityFilter.value).toBe("high");
+    expect(labelFilter.value).toBe("Casa");
+    expect(container?.querySelector(".board-filter-banner")?.textContent).toContain(
+      "mostrando 1 de 4 tarefas. O contador de Hoje (2/3)",
+    );
+
+    await act(async () => {
+      buttonByText(container as HTMLElement, "Limpar filtros")?.click();
+    });
+    await flush();
+    expect(cardTitles()).toEqual([
+      "Orçamento da casa",
+      "Planejar viagem",
+      "Responder e-mails",
+      "Fazer compras",
+    ]);
+    expect(counter()).toBe("2/3");
+    const waitingCard = container?.querySelector<HTMLElement>('[data-task-id="t4"]');
+    await act(async () => {
+      buttonByText(waitingCard as HTMLElement, "Mover para")?.click();
+    });
+    const freeOption = menuItemByText(waitingCard as HTMLElement, "Hoje");
+    expect(freeOption?.textContent).not.toContain("bloqueado");
+    await act(async () => {
+      freeOption?.click();
+    });
+    await flush(10);
+    expect(patchCalls).toBe(1);
+    expect(counter()).toBe("3/3");
+    expect(todayState()).toBe("limit");
+    expect(
+      [...(container?.querySelectorAll('[data-column="today"] .task-title') ?? [])].map(
+        (title) => title.textContent,
+      ),
+    ).toEqual(["Responder e-mails", "Fazer compras", "Orçamento da casa"]);
+    expect(fetchSpy).toHaveBeenCalled();
+  });
+
+  it("distingue quadro vazio de nenhum resultado e não mostra a barra de filtros durante o loading", async () => {
+    const pending = deferred<Response>();
+    let resolved = false;
+    mockFetch((url) => {
+      if (url === "/api/tasks") {
+        if (!resolved) {
+          return pending.promise;
+        }
+        return jsonResponse({ tasks: [] });
+      }
+      throw new Error(`URL inesperada: ${url}`);
+    });
+
+    await renderBoard();
+    expect(container?.querySelector(".board-filters")).toBeNull();
+    expect(container?.querySelector('[data-board-phase="loading"]')).not.toBeNull();
+    resolved = true;
+    await act(async () => {
+      pending.resolve(jsonResponse({ tasks: [] }));
+    });
+    await flush(10);
+    expect(container?.querySelector(".board-filters")).not.toBeNull();
+    expect(container?.querySelector(".empty-banner")?.textContent).toBe(
+      "Seu quadro está vazio. Crie sua primeira tarefa acima para começar.",
+    );
+    const search = container?.querySelector<HTMLInputElement>(
+      "#board-filter-search",
+    ) as HTMLInputElement;
+    await act(async () => {
+      setInputValue(search, "nada");
+    });
+    expect(container?.querySelector(".filter-empty")).toBeNull();
+    expect(container?.querySelector(".empty-banner")).not.toBeNull();
+    expect(container?.querySelector('[data-column="backlog"] .column-empty')?.textContent).toBe(
+      "Nenhuma tarefa em Backlog",
+    );
   });
 });
