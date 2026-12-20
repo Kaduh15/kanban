@@ -1,0 +1,63 @@
+{
+  "board": {
+    "legacyTitle": "Trocar lâmpada da sala",
+    "legacyDescriptionCount": 0,
+    "legacyPriorityCount": 0,
+    "legacyLabelCount": 0,
+    "tripDescription": "Listar datas e orçamento estimado",
+    "tripPriority": "Média",
+    "tripLabel": "#Pessoal",
+    "todayCounter": "3/3"
+  },
+  "edit": {
+    "editPrefilled": {
+      "heading": "Editar tarefa",
+      "title": "Planejar viagem de férias",
+      "description": "Listar datas e orçamento estimado",
+      "priorityMediumPressed": "true",
+      "label": "Pessoal",
+      "suggestions": [
+        "#Pessoal",
+        "#Casa",
+        "#Família",
+        "#Estudos"
+      ]
+    },
+    "validation": {
+      "error": "Informe um título para salvar a tarefa.",
+      "titleFocused": true,
+      "descriptionPreserved": "Listar datas e orçamento estimado",
+      "labelPreserved": "Pessoal",
+      "priorityPreserved": "true",
+      "putRequests": 0
+    },
+    "editCancelled": {
+      "titleStill": "Planejar viagem de férias",
+      "tripFocus": true
+    }
+  },
+  "delete": {
+    "deleteInfo": {
+      "heading": "Excluir esta tarefa?",
+      "text": "Confirmação necessária Excluir esta tarefa? “Revisar orçamento mensal” Coluna atual: Hoje (3/3) · Prioridade: Alta · Etiqueta: #Casa Esta ação remove a tarefa permanentemente da sua conta após confirmação do servidor. Se ela estava em Hoje, o contador cairá para 2/3 e uma nova vaga será liberada. Cancelar Confirmar exclusão"
+    },
+    "afterCancel": {
+      "cardStill": 1,
+      "counter": "3/3",
+      "deleteRequests": 0
+    },
+    "afterConfirm": {
+      "cardCount": 0,
+      "counter": "2/3",
+      "state": "neutral",
+      "deleteRequests": 1,
+      "serverToday": 2
+    }
+  },
+  "mobile": {
+    "editVisible": true,
+    "editOverflow": false,
+    "deleteVisible": true,
+    "deleteOverflow": false
+  }
+}
