@@ -1497,7 +1497,8 @@ test("tema real por conta: persiste no PostgreSQL, sincroniza entre aparelhos, f
   await themeToggle(pageA).click();
   await expect(pageA.locator("html")).toHaveAttribute("data-theme", "dark");
   await expect(themeToggle(pageA)).toHaveAccessibleName("Tema: Escuro. Alternar para Claro");
-  expect(await themeInDb(emailA)).toBe("dark");
+  await expect.poll(() => themeInDb(emailA), { timeout: 10_000 }).toBe("dark");
+  await expect(themeToggle(pageA)).not.toHaveAttribute("aria-busy", "true");
 
   await pageA.reload();
   await expect(pageA.locator(READY_STATE)).toBeVisible();
@@ -1532,9 +1533,10 @@ test("tema real por conta: persiste no PostgreSQL, sincroniza entre aparelhos, f
   expect(await themeInDb(emailA)).toBe("dark");
 
   await alert.getByRole("button", { name: "Tentar novamente" }).click();
+  await expect.poll(() => themeInDb(emailA), { timeout: 10_000 }).toBe("light");
   await expect(pageB.getByRole("alert")).toHaveCount(0);
   await expect(pageB.locator("html")).toHaveAttribute("data-theme", "light");
-  expect(await themeInDb(emailA)).toBe("light");
+  await expect(themeToggle(pageB)).not.toHaveAttribute("aria-busy", "true");
   await pageB.unroute("**/api/me/theme");
 
   await pageA.reload();
@@ -1543,7 +1545,8 @@ test("tema real por conta: persiste no PostgreSQL, sincroniza entre aparelhos, f
 
   await themeToggle(pageA).click();
   await expect(pageA.locator("html")).toHaveAttribute("data-theme", "dark");
-  expect(await themeInDb(emailA)).toBe("dark");
+  await expect.poll(() => themeInDb(emailA), { timeout: 10_000 }).toBe("dark");
+  await expect(themeToggle(pageA)).not.toHaveAttribute("aria-busy", "true");
 
   await logoutThroughUi(pageA);
   await expect(pageA.locator("html")).toHaveAttribute("data-theme", "light");
