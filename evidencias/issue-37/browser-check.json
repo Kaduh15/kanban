@@ -1,0 +1,95 @@
+{
+  "initial": {
+    "options": [
+      "Todas",
+      "#Pessoal",
+      "#Casa",
+      "#Família"
+    ],
+    "clearCount": 0,
+    "bannerCount": 0,
+    "todayCounter": "3/3",
+    "cardCount": 5
+  },
+  "combined": {
+    "visibleTitles": [
+      "Orçamento da casa",
+      "Revisar orçamento mensal"
+    ],
+    "todayCounter": "3/3",
+    "todayState": "limit",
+    "todayFilterHelp": "Mostrando 1 de 3 tarefas salvas em Hoje (filtro ativo).",
+    "filterBanner": "Filtro ativo: mostrando 2 de 5 tarefas. O contador de Hoje (3/3) continua exibindo o total real salvo na conta (não apenas os cards filtrados).",
+    "status": "Filtro ativo · 3 critérios",
+    "searchValue": "ORÇAMENTO",
+    "priorityValue": "high",
+    "labelValue": "Casa",
+    "cardCount": 2
+  },
+  "blocked": {
+    "optionText": "Hoje 3/3 · bloqueado",
+    "notice": "Hoje já tem 3 tarefas (3/3). Para adicionar outra, mova ou conclua uma tarefa que já está em Hoje.",
+    "cardColumn": "backlog",
+    "todayCounter": "3/3",
+    "patchRequests": 0
+  },
+  "emptyResult": {
+    "title": "Nenhuma tarefa encontrada para “xyz” + Alta + #Casa.",
+    "help": "Tente outro termo de busca ou limpe os filtros para ver todo o quadro novamente.",
+    "todayCounter": "3/3",
+    "todayFilterHelp": "Mostrando 0 de 3 tarefas salvas em Hoje (filtro ativo).",
+    "filterBanner": "Filtro ativo: mostrando 0 de 5 tarefas. O contador de Hoje (3/3) continua exibindo o total real salvo na conta (não apenas os cards filtrados).",
+    "clearButtons": 1,
+    "todayEmpty": "Nenhum resultado em Hoje",
+    "backlogEmpty": "Nenhum resultado em Backlog"
+  },
+  "afterClear": {
+    "searchValue": "",
+    "priorityValue": "",
+    "labelValue": "",
+    "bannerCount": 0,
+    "emptyResultCount": 0,
+    "todayFilterHelpCount": 0,
+    "cardCount": 5,
+    "todayCounter": "3/3",
+    "visibleTitles": [
+      "Planejar viagem de férias",
+      "Orçamento da casa",
+      "Revisar orçamento mensal",
+      "Responder e-mails da escola",
+      "Fazer compras da semana"
+    ],
+    "serverToday": 3
+  },
+  "mobile": {
+    "visibleTitles": [
+      "Orçamento da casa",
+      "Revisar orçamento mensal"
+    ],
+    "todayCounter": "3/3",
+    "todayFilterHelp": "Mostrando 1 de 3 tarefas salvas em Hoje (filtro ativo).",
+    "filtersVisible": true,
+    "overflowActive": true,
+    "emptyTitle": "Nenhuma tarefa encontrada para “não existe” + Alta + #Casa.",
+    "clearButtons": 1,
+    "overflowEmpty": true,
+    "afterClearCards": 5,
+    "overflowAfterClear": true
+  },
+  "emptyBoard": {
+    "emptyBanner": "Seu quadro está vazio. Crie sua primeira tarefa acima para começar.",
+    "emptyResultCount": 0,
+    "backlogEmpty": "Nenhuma tarefa em Backlog",
+    "todayCounter": "0/3"
+  },
+  "overLimit": {
+    "visibleTitles": [
+      "Hoje 5"
+    ],
+    "todayCounter": "5/3",
+    "todayState": "over",
+    "todayFilterHelp": "Mostrando 1 de 5 tarefas salvas em Hoje (filtro ativo).",
+    "filterBanner": "Filtro ativo: mostrando 1 de 6 tarefas. O contador de Hoje (5/3) continua exibindo o total real salvo na conta (não apenas os cards filtrados).",
+    "bannerLimit": "Hoje está com 5/3 tarefas (acima do limite de 3). Nada foi movido ou apagado: todas continuam visíveis e só novas entradas estão bloqueadas."
+  }
+}

@@ -1,0 +1,680 @@
+database	Set up job	﻿2026-12-20T03:10:07.5925984Z Current runner version: '2.338.2'
+database	Set up job	2026-12-20T03:10:07.5956668Z ##[group]Runner Image Provisioner
+database	Set up job	2026-12-20T03:10:07.5957660Z Hosted Compute Agent
+database	Set up job	2026-12-20T03:10:07.5958749Z Version: 20261207.648
+database	Set up job	2026-12-20T03:10:07.5959608Z Commit: 28fb6ac5947595b6550f32bd231881ac121b6eb5
+database	Set up job	2026-12-20T03:10:07.5960747Z Build Date: 2026-12-07T12:11:09Z
+database	Set up job	2026-12-20T03:10:07.5961644Z Worker ID: {858e25fe-9f13-45cd-93f6-b49168264f18}
+database	Set up job	2026-12-20T03:10:07.5962622Z Region: centralus
+database	Set up job	2026-12-20T03:10:07.5963411Z Cloud: Azure
+database	Set up job	2026-12-20T03:10:07.5964100Z ##[endgroup]
+database	Set up job	2026-12-20T03:10:07.5966180Z ##[group]Operating System
+database	Set up job	2026-12-20T03:10:07.5966986Z Ubuntu
+database	Set up job	2026-12-20T03:10:07.5967609Z 26.04.1
+database	Set up job	2026-12-20T03:10:07.5968427Z LTS
+database	Set up job	2026-12-20T03:10:07.5969084Z ##[endgroup]
+database	Set up job	2026-12-20T03:10:07.5969806Z ##[group]Runner Image
+database	Set up job	2026-12-20T03:10:07.5970562Z Image: ubuntu-26.04
+database	Set up job	2026-12-20T03:10:07.5971242Z Version: 20261214.36.1
+database	Set up job	2026-12-20T03:10:07.5972696Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261214.36/images/ubuntu/Ubuntu2604-Readme.md
+database	Set up job	2026-12-20T03:10:07.5975461Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261214.36
+database	Set up job	2026-12-20T03:10:07.5976664Z ##[endgroup]
+database	Set up job	2026-12-20T03:10:07.5978358Z ##[group]GITHUB_TOKEN Permissions
+database	Set up job	2026-12-20T03:10:07.5981223Z Contents: read
+database	Set up job	2026-12-20T03:10:07.5982017Z Metadata: read
+database	Set up job	2026-12-20T03:10:07.5982705Z ##[endgroup]
+database	Set up job	2026-12-20T03:10:07.5985312Z Secret source: Actions
+database	Set up job	2026-12-20T03:10:07.5986495Z Cache mode: write
+database	Set up job	2026-12-20T03:10:07.5987452Z Prepare workflow directory
+database	Set up job	2026-12-20T03:10:07.6399670Z Prepare all required actions
+database	Set up job	2026-12-20T03:10:07.6462720Z Getting action download info
+database	Set up job	2026-12-20T03:10:07.9642182Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+database	Set up job	2026-12-20T03:10:08.0975640Z Download action repository 'actions/setup-node@v4' (SHA:49933ea5288caeca8642d1e84afbd3f7d6820020)
+database	Set up job	2026-12-20T03:10:08.2934214Z Complete job name: database
+database	Run actions/checkout@v4	﻿2026-12-20T03:10:08.3675330Z ##[group]Run actions/checkout@v4
+database	Run actions/checkout@v4	2026-12-20T03:10:08.3676176Z with:
+database	Run actions/checkout@v4	2026-12-20T03:10:08.3676663Z   repository: Kaduh15/kanban
+database	Run actions/checkout@v4	2026-12-20T03:10:08.3680608Z   token: ***
+database	Run actions/checkout@v4	2026-12-20T03:10:08.3681159Z   ssh-strict: true
+database	Run actions/checkout@v4	2026-12-20T03:10:08.3681644Z   ssh-user: git
+database	Run actions/checkout@v4	2026-12-20T03:10:08.3682139Z   persist-credentials: true
+database	Run actions/checkout@v4	2026-12-20T03:10:08.3682660Z   clean: true
+database	Run actions/checkout@v4	2026-12-20T03:10:08.3683160Z   sparse-checkout-cone-mode: true
+database	Run actions/checkout@v4	2026-12-20T03:10:08.3683854Z   fetch-depth: 1
+database	Run actions/checkout@v4	2026-12-20T03:10:08.3684347Z   fetch-tags: false
+database	Run actions/checkout@v4	2026-12-20T03:10:08.3684865Z   show-progress: true
+database	Run actions/checkout@v4	2026-12-20T03:10:08.3685375Z   lfs: false
+database	Run actions/checkout@v4	2026-12-20T03:10:08.3685826Z   submodules: false
+database	Run actions/checkout@v4	2026-12-20T03:10:08.3686374Z   set-safe-directory: true
+database	Run actions/checkout@v4	2026-12-20T03:10:08.3686894Z   allow-unsafe-pr-checkout: false
+database	Run actions/checkout@v4	2026-12-20T03:10:08.3687617Z env:
+database	Run actions/checkout@v4	2026-12-20T03:10:08.3688463Z   DATABASE_URL: ***127.0.0.1:5432/kanban
+database	Run actions/checkout@v4	2026-12-20T03:10:08.3689136Z ##[endgroup]
+database	Run actions/checkout@v4	2026-12-20T03:10:08.4615298Z Syncing repository: Kaduh15/kanban
+database	Run actions/checkout@v4	2026-12-20T03:10:08.4617163Z ##[group]Getting Git version info
+database	Run actions/checkout@v4	2026-12-20T03:10:08.4618430Z Working directory is '/home/runner/work/kanban/kanban'
+database	Run actions/checkout@v4	2026-12-20T03:10:08.4620012Z [command]/usr/bin/git version
+database	Run actions/checkout@v4	2026-12-20T03:10:08.4620582Z git version 2.56.1
+database	Run actions/checkout@v4	2026-12-20T03:10:08.4640063Z ##[endgroup]
+database	Run actions/checkout@v4	2026-12-20T03:10:08.4653084Z Temporarily overriding HOME='/home/runner/work/_temp/f2d86055-ec79-42a3-8b42-3bbc1b388504' before making global git config changes
+database	Run actions/checkout@v4	2026-12-20T03:10:08.4654482Z Adding repository directory to the temporary git global config as a safe directory
+database	Run actions/checkout@v4	2026-12-20T03:10:08.4657578Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/kanban/kanban
+database	Run actions/checkout@v4	2026-12-20T03:10:08.4712465Z Deleting the contents of '/home/runner/work/kanban/kanban'
+database	Run actions/checkout@v4	2026-12-20T03:10:08.4715188Z ##[group]Initializing the repository
+database	Run actions/checkout@v4	2026-12-20T03:10:08.4720313Z [command]/usr/bin/git init /home/runner/work/kanban/kanban
+database	Run actions/checkout@v4	2026-12-20T03:10:08.4806167Z hint: Using 'master' as the name for the initial branch. This default branch name
+database	Run actions/checkout@v4	2026-12-20T03:10:08.4807477Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+database	Run actions/checkout@v4	2026-12-20T03:10:08.4809147Z hint: to use in all of your new repositories, which will suppress this warning,
+database	Run actions/checkout@v4	2026-12-20T03:10:08.4809922Z hint: call:
+database	Run actions/checkout@v4	2026-12-20T03:10:08.4810461Z hint:
+database	Run actions/checkout@v4	2026-12-20T03:10:08.4811009Z hint: 	git config --global init.defaultBranch <name>
+database	Run actions/checkout@v4	2026-12-20T03:10:08.4811622Z hint:
+database	Run actions/checkout@v4	2026-12-20T03:10:08.4812258Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+database	Run actions/checkout@v4	2026-12-20T03:10:08.4813178Z hint: 'development'. The just-created branch can be renamed via this command:
+database	Run actions/checkout@v4	2026-12-20T03:10:08.4813938Z hint:
+database	Run actions/checkout@v4	2026-12-20T03:10:08.4814406Z hint: 	git branch -m <name>
+database	Run actions/checkout@v4	2026-12-20T03:10:08.4814916Z hint:
+database	Run actions/checkout@v4	2026-12-20T03:10:08.4815564Z hint: Disable this message with "git config set advice.defaultBranchName false"
+database	Run actions/checkout@v4	2026-12-20T03:10:08.4824685Z Initialized empty Git repository in /home/runner/work/kanban/kanban/.git/
+database	Run actions/checkout@v4	2026-12-20T03:10:08.4833575Z [command]/usr/bin/git remote add origin https://github.com/Kaduh15/kanban
+database	Run actions/checkout@v4	2026-12-20T03:10:08.4876302Z ##[endgroup]
+database	Run actions/checkout@v4	2026-12-20T03:10:08.4877648Z ##[group]Disabling automatic garbage collection
+database	Run actions/checkout@v4	2026-12-20T03:10:08.4879480Z [command]/usr/bin/git config --local gc.auto 0
+database	Run actions/checkout@v4	2026-12-20T03:10:08.4912141Z ##[endgroup]
+database	Run actions/checkout@v4	2026-12-20T03:10:08.4913933Z ##[group]Setting up auth
+database	Run actions/checkout@v4	2026-12-20T03:10:08.4917204Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+database	Run actions/checkout@v4	2026-12-20T03:10:08.4949059Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+database	Run actions/checkout@v4	2026-12-20T03:10:08.5276441Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+database	Run actions/checkout@v4	2026-12-20T03:10:08.5310437Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+database	Run actions/checkout@v4	2026-12-20T03:10:08.5505055Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+database	Run actions/checkout@v4	2026-12-20T03:10:08.5536791Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+database	Run actions/checkout@v4	2026-12-20T03:10:08.5783466Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+database	Run actions/checkout@v4	2026-12-20T03:10:08.5814463Z ##[endgroup]
+database	Run actions/checkout@v4	2026-12-20T03:10:08.5822078Z ##[group]Fetching the repository
+database	Run actions/checkout@v4	2026-12-20T03:10:08.5824338Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +039fd2e1a4316aa3c3e543c7fc9e340ba2c7f61d:refs/remotes/pull/40/merge
+database	Run actions/checkout@v4	2026-12-20T03:10:08.9361908Z From https://github.com/Kaduh15/kanban
+database	Run actions/checkout@v4	2026-12-20T03:10:08.9363203Z  * [new ref]         039fd2e1a4316aa3c3e543c7fc9e340ba2c7f61d -> pull/40/merge
+database	Run actions/checkout@v4	2026-12-20T03:10:08.9365988Z ##[endgroup]
+database	Run actions/checkout@v4	2026-12-20T03:10:08.9367072Z ##[group]Determining the checkout info
+database	Run actions/checkout@v4	2026-12-20T03:10:08.9377280Z ##[endgroup]
+database	Run actions/checkout@v4	2026-12-20T03:10:08.9410549Z [command]/usr/bin/git sparse-checkout disable
+database	Run actions/checkout@v4	2026-12-20T03:10:08.9457196Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+database	Run actions/checkout@v4	2026-12-20T03:10:08.9482065Z ##[group]Checking out the ref
+database	Run actions/checkout@v4	2026-12-20T03:10:08.9484424Z [command]/usr/bin/git checkout --progress --force refs/remotes/pull/40/merge
+database	Run actions/checkout@v4	2026-12-20T03:10:08.9574130Z Note: switching to 'refs/remotes/pull/40/merge'.
+database	Run actions/checkout@v4	2026-12-20T03:10:08.9574879Z 
+database	Run actions/checkout@v4	2026-12-20T03:10:08.9575314Z You are in 'detached HEAD' state. You can look around, make experimental
+database	Run actions/checkout@v4	2026-12-20T03:10:08.9576390Z changes and commit them, and you can discard any commits you make in this
+database	Run actions/checkout@v4	2026-12-20T03:10:08.9577344Z state without impacting any branches by switching back to a branch.
+database	Run actions/checkout@v4	2026-12-20T03:10:08.9578107Z 
+database	Run actions/checkout@v4	2026-12-20T03:10:08.9578508Z If you want to create a new branch to retain commits you create, you may
+database	Run actions/checkout@v4	2026-12-20T03:10:08.9579452Z do so (now or later) by using -c with the switch command. Example:
+database	Run actions/checkout@v4	2026-12-20T03:10:08.9579995Z 
+database	Run actions/checkout@v4	2026-12-20T03:10:08.9580301Z   git switch -c <new-branch-name>
+database	Run actions/checkout@v4	2026-12-20T03:10:08.9580840Z 
+database	Run actions/checkout@v4	2026-12-20T03:10:08.9581134Z Or undo this operation with:
+database	Run actions/checkout@v4	2026-12-20T03:10:08.9581476Z 
+database	Run actions/checkout@v4	2026-12-20T03:10:08.9581719Z   git switch -
+database	Run actions/checkout@v4	2026-12-20T03:10:08.9581980Z 
+database	Run actions/checkout@v4	2026-12-20T03:10:08.9582404Z Turn off this advice by setting config variable advice.detachedHead to false
+database	Run actions/checkout@v4	2026-12-20T03:10:08.9583031Z 
+database	Run actions/checkout@v4	2026-12-20T03:10:08.9583666Z HEAD is now at 039fd2e Merge a54540ee5573a6d68e4c16ccab3f46967dee4820 into eb544e039faaf209c7e4333230f34994918b592c
+database	Run actions/checkout@v4	2026-12-20T03:10:08.9591741Z ##[endgroup]
+database	Run actions/checkout@v4	2026-12-20T03:10:08.9624006Z [command]/usr/bin/git log -1 --format=%H
+database	Run actions/checkout@v4	2026-12-20T03:10:08.9642246Z 039fd2e1a4316aa3c3e543c7fc9e340ba2c7f61d
+database	Run actions/setup-node@v4	﻿2026-12-20T03:10:08.9946488Z ##[group]Run actions/setup-node@v4
+database	Run actions/setup-node@v4	2026-12-20T03:10:08.9947081Z with:
+database	Run actions/setup-node@v4	2026-12-20T03:10:08.9947557Z   node-version: 24
+database	Run actions/setup-node@v4	2026-12-20T03:10:08.9948234Z   cache: npm
+database	Run actions/setup-node@v4	2026-12-20T03:10:08.9948784Z   always-auth: false
+database	Run actions/setup-node@v4	2026-12-20T03:10:08.9949295Z   check-latest: false
+database	Run actions/setup-node@v4	2026-12-20T03:10:08.9952814Z   token: ***
+database	Run actions/setup-node@v4	2026-12-20T03:10:08.9953310Z env:
+database	Run actions/setup-node@v4	2026-12-20T03:10:08.9953996Z   DATABASE_URL: ***127.0.0.1:5432/kanban
+database	Run actions/setup-node@v4	2026-12-20T03:10:08.9954573Z ##[endgroup]
+database	Run actions/setup-node@v4	2026-12-20T03:10:09.1210823Z Found in cache @ /opt/hostedtoolcache/node/24.24.0/x64
+database	Run actions/setup-node@v4	2026-12-20T03:10:09.1213982Z (node:2116) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+database	Run actions/setup-node@v4	2026-12-20T03:10:09.1215822Z (Use `node --trace-deprecation ...` to show where the warning was created)
+database	Run actions/setup-node@v4	2026-12-20T03:10:09.1217687Z ##[group]Environment details
+database	Run actions/setup-node@v4	2026-12-20T03:10:12.5215845Z node: v24.24.0
+database	Run actions/setup-node@v4	2026-12-20T03:10:12.5216740Z npm: 11.21.3
+database	Run actions/setup-node@v4	2026-12-20T03:10:12.5217314Z yarn: 1.22.22
+database	Run actions/setup-node@v4	2026-12-20T03:10:12.5218902Z ##[endgroup]
+database	Run actions/setup-node@v4	2026-12-20T03:10:12.5232772Z [command]/opt/hostedtoolcache/node/24.24.0/x64/bin/npm config get cache
+database	Run actions/setup-node@v4	2026-12-20T03:10:12.7717567Z /home/runner/.npm
+database	Run actions/setup-node@v4	2026-12-20T03:10:12.9091936Z Cache hit for: node-cache-Linux-x64-npm-10e0409f77f1dd6198a5a862f307cab58639e0f0a4c14f19a60e147b3b8b07e9
+database	Run actions/setup-node@v4	2026-12-20T03:10:12.9182515Z (node:2116) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+database	Run actions/setup-node@v4	2026-12-20T03:10:13.8525729Z Received 60152094 of 60152094 (100.0%), 75.7 MBs/sec
+database	Run actions/setup-node@v4	2026-12-20T03:10:13.8526741Z Cache Size: ~57 MB (60152094 B)
+database	Run actions/setup-node@v4	2026-12-20T03:10:13.8656390Z [command]/usr/bin/tar -xf /home/runner/work/_temp/d839b5bf-75d4-4756-aedf-43e9bee464b7/cache.tzst -P -C /home/runner/work/kanban/kanban --use-compress-program unzstd
+database	Run actions/setup-node@v4	2026-12-20T03:10:13.9393846Z Cache restored successfully
+database	Run actions/setup-node@v4	2026-12-20T03:10:13.9423187Z Cache restored from key: node-cache-Linux-x64-npm-10e0409f77f1dd6198a5a862f307cab58639e0f0a4c14f19a60e147b3b8b07e9
+database	Run npm ci	﻿2026-12-20T03:10:13.9597706Z ##[group]Run npm ci
+database	Run npm ci	2026-12-20T03:10:13.9598548Z ^[[36;1mnpm ci^[[0m
+database	Run npm ci	2026-12-20T03:10:13.9632698Z shell: /usr/bin/bash -e {0}
+database	Run npm ci	2026-12-20T03:10:13.9633182Z env:
+database	Run npm ci	2026-12-20T03:10:13.9634113Z   DATABASE_URL: ***127.0.0.1:5432/kanban
+database	Run npm ci	2026-12-20T03:10:13.9634483Z ##[endgroup]
+database	Run npm ci	2026-12-20T03:10:16.3957387Z npm warn deprecated whatwg-encoding@3.1.1: Use @exodus/bytes instead for a more spec-conformant and faster implementation
+database	Run npm ci	2026-12-20T03:10:17.4888490Z 
+database	Run npm ci	2026-12-20T03:10:17.4889717Z added 212 packages, and audited 213 packages in 3s
+database	Run npm ci	2026-12-20T03:10:17.4890355Z 
+database	Run npm ci	2026-12-20T03:10:17.4890741Z 45 packages are looking for funding
+database	Run npm ci	2026-12-20T03:10:17.4891190Z   run `npm fund` for details
+database	Run npm ci	2026-12-20T03:10:17.4901403Z 
+database	Run npm ci	2026-12-20T03:10:17.4902426Z found 0 vulnerabilities
+database	Run npm ci	2026-12-20T03:10:17.4906816Z npm warn install-scripts 2 packages have install scripts not yet covered by allowScripts:
+database	Run npm ci	2026-12-20T03:10:17.4908293Z npm warn install-scripts   argon2@0.45.3 (install: cross-env ZERO_AR_DATE=1 node-gyp-build)
+database	Run npm ci	2026-12-20T03:10:17.4918871Z npm warn install-scripts   esbuild@0.28.2 (postinstall: node install.js)
+database	Run npm ci	2026-12-20T03:10:17.4919831Z npm warn install-scripts
+database	Run npm ci	2026-12-20T03:10:17.4920735Z npm warn install-scripts Run `npm install-scripts ls` to review, or `npm install-scripts approve <pkg>` to allow.
+database	Run docker compose up -d --wait db	﻿2026-12-20T03:10:17.5251404Z ##[group]Run docker compose up -d --wait db
+database	Run docker compose up -d --wait db	2026-12-20T03:10:17.5251888Z ^[[36;1mdocker compose up -d --wait db^[[0m
+database	Run docker compose up -d --wait db	2026-12-20T03:10:17.5275090Z shell: /usr/bin/bash -e {0}
+database	Run docker compose up -d --wait db	2026-12-20T03:10:17.5275465Z env:
+database	Run docker compose up -d --wait db	2026-12-20T03:10:17.5276113Z   DATABASE_URL: ***127.0.0.1:5432/kanban
+database	Run docker compose up -d --wait db	2026-12-20T03:10:17.5276496Z ##[endgroup]
+database	Run docker compose up -d --wait db	2026-12-20T03:10:20.0371498Z  Image postgres:17 Pulling 
+database	Run docker compose up -d --wait db	2026-12-20T03:10:21.0002633Z  2189c7097eed Pulling fs layer 0B
+database	Run docker compose up -d --wait db	2026-12-20T03:10:21.0003735Z  95e67d9a68c4 Pulling fs layer 0B
+database	Run docker compose up -d --wait db	2026-12-20T03:10:21.0004444Z  0f1f6d062cef Pulling fs layer 0B
+database	Run docker compose up -d --wait db	2026-12-20T03:10:21.0005411Z  a7fa6ac99ccd Pulling fs layer 0B
+database	Run docker compose up -d --wait db	2026-12-20T03:10:21.0006111Z  b9658c7bf477 Pulling fs layer 0B
+database	Run docker compose up -d --wait db	2026-12-20T03:10:21.0006669Z  7d197462993f Pulling fs layer 0B
+database	Run docker compose up -d --wait db	2026-12-20T03:10:21.0019388Z  c70626a1460f Pulling fs layer 0B
+database	Run docker compose up -d --wait db	2026-12-20T03:10:21.0020243Z  94de3baf1e1d Pulling fs layer 0B
+database	Run docker compose up -d --wait db	2026-12-20T03:10:21.0020760Z  216fad743633 Pulling fs layer 0B
+database	Run docker compose up -d --wait db	2026-12-20T03:10:21.0021358Z  3383318ae9c4 Pulling fs layer 0B
+database	Run docker compose up -d --wait db	2026-12-20T03:10:21.0022243Z  090254e1d214 Pulling fs layer 0B
+database	Run docker compose up -d --wait db	2026-12-20T03:10:21.0022633Z  1e12a0b73871 Pulling fs layer 0B
+database	Run docker compose up -d --wait db	2026-12-20T03:10:21.0023168Z  1782b809e72d Pulling fs layer 0B
+database	Run docker compose up -d --wait db	2026-12-20T03:10:21.1413726Z  53f7c8696829 Downloading 6.125MB
+database	Run docker compose up -d --wait db	2026-12-20T03:10:21.1419216Z  0b6832846e5f Download complete 0B
+database	Run docker compose up -d --wait db	2026-12-20T03:10:21.1421164Z  b9658c7bf477 Downloading 1.049MB
+database	Run docker compose up -d --wait db	2026-12-20T03:10:21.1430772Z  0f1f6d062cef Download complete 0B
+database	Run docker compose up -d --wait db	2026-12-20T03:10:21.1436305Z  090254e1d214 Downloading 6.171kB
+database	Run docker compose up -d --wait db	2026-12-20T03:10:21.1437218Z  c70626a1460f Downloading 10.45kB
+database	Run docker compose up -d --wait db	2026-12-20T03:10:21.2406299Z  2189c7097eed Download complete 0B
+database	Run docker compose up -d --wait db	2026-12-20T03:10:21.2427344Z  95e67d9a68c4 Downloading 6.291MB
+database	Run docker compose up -d --wait db	2026-12-20T03:10:21.2432754Z  c70626a1460f Download complete 0B
+database	Run docker compose up -d --wait db	2026-12-20T03:10:21.2438610Z  53f7c8696829 Download complete 0B
+database	Run docker compose up -d --wait db	2026-12-20T03:10:21.2451226Z  a7fa6ac99ccd Download complete 0B
+database	Run docker compose up -d --wait db	2026-12-20T03:10:21.2452696Z  1782b809e72d Downloading 1.312MB
+database	Run docker compose up -d --wait db	2026-12-20T03:10:21.2453665Z  b9658c7bf477 Downloading 20.97MB
+database	Run docker compose up -d --wait db	2026-12-20T03:10:21.2468921Z  7d197462993f Download complete 0B
+database	Run docker compose up -d --wait db	2026-12-20T03:10:21.2469990Z  94de3baf1e1d Downloading 6.443MB
+database	Run docker compose up -d --wait db	2026-12-20T03:10:21.2495008Z  3383318ae9c4 Download complete 0B
+database	Run docker compose up -d --wait db	2026-12-20T03:10:21.2509040Z  216fad743633 Download complete 0B
+database	Run docker compose up -d --wait db	2026-12-20T03:10:21.2532101Z  090254e1d214 Download complete 0B
+database	Run docker compose up -d --wait db	2026-12-20T03:10:21.2533379Z  1e12a0b73871 Downloading 6.291MB
+database	Run docker compose up -d --wait db	2026-12-20T03:10:21.3398268Z  b9658c7bf477 Downloading 44.04MB
+database	Run docker compose up -d --wait db	2026-12-20T03:10:21.3403257Z  94de3baf1e1d Download complete 0B
+database	Run docker compose up -d --wait db	2026-12-20T03:10:21.3420132Z  1e12a0b73871 Download complete 0B
+database	Run docker compose up -d --wait db	2026-12-20T03:10:21.3420888Z  95e67d9a68c4 Downloading 29.93MB
+database	Run docker compose up -d --wait db	2026-12-20T03:10:21.3429901Z  1782b809e72d Download complete 0B
+database	Run docker compose up -d --wait db	2026-12-20T03:10:21.4396389Z  b9658c7bf477 Downloading 74.45MB
+database	Run docker compose up -d --wait db	2026-12-20T03:10:21.4397567Z  95e67d9a68c4 Downloading 29.93MB
+database	Run docker compose up -d --wait db	2026-12-20T03:10:21.5407337Z  95e67d9a68c4 Download complete 0B
+database	Run docker compose up -d --wait db	2026-12-20T03:10:21.5409163Z  b9658c7bf477 Downloading 99.61MB
+database	Run docker compose up -d --wait db	2026-12-20T03:10:21.5621356Z  95e67d9a68c4 Extracting 1B
+database	Run docker compose up -d --wait db	2026-12-20T03:10:21.6402894Z  b9658c7bf477 Downloading 120.3MB
+database	Run docker compose up -d --wait db	2026-12-20T03:10:21.6542157Z  95e67d9a68c4 Extracting 1B
+database	Run docker compose up -d --wait db	2026-12-20T03:10:21.7401972Z  b9658c7bf477 Downloading 120.3MB
+database	Run docker compose up -d --wait db	2026-12-20T03:10:21.7538714Z  95e67d9a68c4 Extracting 1B
+database	Run docker compose up -d --wait db	2026-12-20T03:10:21.8407356Z  b9658c7bf477 Downloading 120.3MB
+database	Run docker compose up -d --wait db	2026-12-20T03:10:21.8547202Z  95e67d9a68c4 Extracting 1B
+database	Run docker compose up -d --wait db	2026-12-20T03:10:21.9406415Z  b9658c7bf477 Downloading 120.3MB
+database	Run docker compose up -d --wait db	2026-12-20T03:10:21.9553473Z  95e67d9a68c4 Extracting 1B
+database	Run docker compose up -d --wait db	2026-12-20T03:10:22.0399666Z  b9658c7bf477 Downloading 120.3MB
+database	Run docker compose up -d --wait db	2026-12-20T03:10:22.0509689Z  95e67d9a68c4 Extracting 1B
+database	Run docker compose up -d --wait db	2026-12-20T03:10:22.1400885Z  b9658c7bf477 Downloading 120.3MB
+database	Run docker compose up -d --wait db	2026-12-20T03:10:22.1523393Z  95e67d9a68c4 Extracting 1B
+database	Run docker compose up -d --wait db	2026-12-20T03:10:22.2404033Z  b9658c7bf477 Downloading 120.3MB
+database	Run docker compose up -d --wait db	2026-12-20T03:10:22.2544233Z  95e67d9a68c4 Pull complete 0B
+database	Run docker compose up -d --wait db	2026-12-20T03:10:22.3399736Z  b9658c7bf477 Download complete 0B
+database	Run docker compose up -d --wait db	2026-12-20T03:10:22.3478031Z  7d197462993f Pull complete 0B
+database	Run docker compose up -d --wait db	2026-12-20T03:10:22.3527377Z  94de3baf1e1d Extracting 1B
+database	Run docker compose up -d --wait db	2026-12-20T03:10:22.4478699Z  3383318ae9c4 Pull complete 0B
+database	Run docker compose up -d --wait db	2026-12-20T03:10:22.4510145Z  94de3baf1e1d Pull complete 0B
+database	Run docker compose up -d --wait db	2026-12-20T03:10:22.4520080Z  1e12a0b73871 Extracting 1B
+database	Run docker compose up -d --wait db	2026-12-20T03:10:22.5410033Z  0f1f6d062cef Pull complete 0B
+database	Run docker compose up -d --wait db	2026-12-20T03:10:22.5471616Z  1e12a0b73871 Pull complete 0B
+database	Run docker compose up -d --wait db	2026-12-20T03:10:22.5490404Z  1782b809e72d Pull complete 0B
+database	Run docker compose up -d --wait db	2026-12-20T03:10:22.5505592Z  b9658c7bf477 Extracting 1B
+database	Run docker compose up -d --wait db	2026-12-20T03:10:22.6460220Z  a7fa6ac99ccd Pull complete 0B
+database	Run docker compose up -d --wait db	2026-12-20T03:10:22.6493862Z  b9658c7bf477 Extracting 1B
+database	Run docker compose up -d --wait db	2026-12-20T03:10:22.7478634Z  b9658c7bf477 Extracting 1B
+database	Run docker compose up -d --wait db	2026-12-20T03:10:22.8466477Z  b9658c7bf477 Extracting 1B
+database	Run docker compose up -d --wait db	2026-12-20T03:10:22.9480709Z  b9658c7bf477 Extracting 1B
+database	Run docker compose up -d --wait db	2026-12-20T03:10:23.0470061Z  b9658c7bf477 Extracting 1B
+database	Run docker compose up -d --wait db	2026-12-20T03:10:23.1455925Z  b9658c7bf477 Extracting 1B
+database	Run docker compose up -d --wait db	2026-12-20T03:10:23.2479413Z  b9658c7bf477 Extracting 1B
+database	Run docker compose up -d --wait db	2026-12-20T03:10:23.3492023Z  b9658c7bf477 Extracting 1B
+database	Run docker compose up -d --wait db	2026-12-20T03:10:23.4451382Z  b9658c7bf477 Extracting 1B
+database	Run docker compose up -d --wait db	2026-12-20T03:10:23.5468371Z  b9658c7bf477 Extracting 1B
+database	Run docker compose up -d --wait db	2026-12-20T03:10:23.6478009Z  b9658c7bf477 Extracting 2B
+database	Run docker compose up -d --wait db	2026-12-20T03:10:23.7498859Z  b9658c7bf477 Extracting 2B
+database	Run docker compose up -d --wait db	2026-12-20T03:10:23.8467606Z  b9658c7bf477 Extracting 2B
+database	Run docker compose up -d --wait db	2026-12-20T03:10:23.9475341Z  b9658c7bf477 Extracting 2B
+database	Run docker compose up -d --wait db	2026-12-20T03:10:24.0472906Z  b9658c7bf477 Extracting 2B
+database	Run docker compose up -d --wait db	2026-12-20T03:10:24.1478102Z  b9658c7bf477 Extracting 2B
+database	Run docker compose up -d --wait db	2026-12-20T03:10:24.2423532Z  c70626a1460f Pull complete 0B
+database	Run docker compose up -d --wait db	2026-12-20T03:10:24.2431778Z  216fad743633 Pull complete 0B
+database	Run docker compose up -d --wait db	2026-12-20T03:10:24.2450614Z  090254e1d214 Pull complete 0B
+database	Run docker compose up -d --wait db	2026-12-20T03:10:24.2473139Z  b9658c7bf477 Pull complete 0B
+database	Run docker compose up -d --wait db	2026-12-20T03:10:24.2669811Z  2189c7097eed Pull complete 0B
+database	Run docker compose up -d --wait db	2026-12-20T03:10:24.2677270Z  Image postgres:17 Pulled 
+database	Run docker compose up -d --wait db	2026-12-20T03:10:24.3167865Z  Network kanban_default Creating 
+database	Run docker compose up -d --wait db	2026-12-20T03:10:24.3408746Z  Network kanban_default Created 
+database	Run docker compose up -d --wait db	2026-12-20T03:10:24.3413724Z  Volume kanban_kanban-data Creating 
+database	Run docker compose up -d --wait db	2026-12-20T03:10:24.3425379Z  Volume kanban_kanban-data Created 
+database	Run docker compose up -d --wait db	2026-12-20T03:10:24.3434920Z  Container kanban-db-1 Creating 
+database	Run docker compose up -d --wait db	2026-12-20T03:10:30.8520946Z  Container kanban-db-1 Created 
+database	Run docker compose up -d --wait db	2026-12-20T03:10:30.8665023Z  Container kanban-db-1 Starting 
+database	Run docker compose up -d --wait db	2026-12-20T03:10:31.6932878Z  Container kanban-db-1 Started 
+database	Run docker compose up -d --wait db	2026-12-20T03:10:31.6933797Z  Container kanban-db-1 Waiting 
+database	Run docker compose up -d --wait db	2026-12-20T03:10:34.1949636Z  Container kanban-db-1 Healthy 
+database	Run npm run db:migrate && npm run db:migrate	﻿2026-12-20T03:10:34.2069818Z ##[group]Run npm run db:migrate && npm run db:migrate
+database	Run npm run db:migrate && npm run db:migrate	2026-12-20T03:10:34.2070313Z ^[[36;1mnpm run db:migrate && npm run db:migrate^[[0m
+database	Run npm run db:migrate && npm run db:migrate	2026-12-20T03:10:34.2092467Z shell: /usr/bin/bash -e {0}
+database	Run npm run db:migrate && npm run db:migrate	2026-12-20T03:10:34.2092796Z env:
+database	Run npm run db:migrate && npm run db:migrate	2026-12-20T03:10:34.2093520Z   DATABASE_URL: ***127.0.0.1:5432/kanban
+database	Run npm run db:migrate && npm run db:migrate	2026-12-20T03:10:34.2093854Z ##[endgroup]
+database	Run npm run db:migrate && npm run db:migrate	2026-12-20T03:10:34.2906808Z 
+database	Run npm run db:migrate && npm run db:migrate	2026-12-20T03:10:34.2908057Z > kanban-foco-diario@0.1.0 db:migrate
+database	Run npm run db:migrate && npm run db:migrate	2026-12-20T03:10:34.2908830Z > node --env-file-if-exists=.env server/migrate.ts
+database	Run npm run db:migrate && npm run db:migrate	2026-12-20T03:10:34.2909224Z 
+database	Run npm run db:migrate && npm run db:migrate	2026-12-20T03:10:34.2966259Z .env not found. Continuing without it.
+database	Run npm run db:migrate && npm run db:migrate	2026-12-20T03:10:34.6884378Z 
+database	Run npm run db:migrate && npm run db:migrate	2026-12-20T03:10:34.6885302Z > kanban-foco-diario@0.1.0 db:migrate
+database	Run npm run db:migrate && npm run db:migrate	2026-12-20T03:10:34.6886115Z > node --env-file-if-exists=.env server/migrate.ts
+database	Run npm run db:migrate && npm run db:migrate	2026-12-20T03:10:34.6886502Z 
+database	Run npm run db:migrate && npm run db:migrate	2026-12-20T03:10:34.6939722Z .env not found. Continuing without it.
+database	Run npm run test:integration	﻿2026-12-20T03:10:34.8176002Z ##[group]Run npm run test:integration
+database	Run npm run test:integration	2026-12-20T03:10:34.8176394Z ^[[36;1mnpm run test:integration^[[0m
+database	Run npm run test:integration	2026-12-20T03:10:34.8197524Z shell: /usr/bin/bash -e {0}
+database	Run npm run test:integration	2026-12-20T03:10:34.8198013Z env:
+database	Run npm run test:integration	2026-12-20T03:10:34.8198577Z   DATABASE_URL: ***127.0.0.1:5432/kanban
+database	Run npm run test:integration	2026-12-20T03:10:34.8198938Z ##[endgroup]
+database	Run npm run test:integration	2026-12-20T03:10:34.9014669Z 
+database	Run npm run test:integration	2026-12-20T03:10:34.9015505Z > kanban-foco-diario@0.1.0 test:integration
+database	Run npm run test:integration	2026-12-20T03:10:34.9016548Z > node --env-file-if-exists=.env --test --test-concurrency=1 server/database.integration.ts server/tests/*.integration.ts
+database	Run npm run test:integration	2026-12-20T03:10:34.9016955Z 
+database	Run npm run test:integration	2026-12-20T03:10:34.9074646Z .env not found. Continuing without it.
+database	Run npm run test:integration	2026-12-20T03:10:34.9631288Z .env not found. Continuing without it.
+database	Run npm run test:integration	2026-12-20T03:10:35.0810498Z ✔ migração repetida, quadro vazio, unicidade e chaves estrangeiras (34.4272ms)
+database	Run npm run test:integration	2026-12-20T03:10:35.0934051Z .env not found. Continuing without it.
+database	Run npm run test:integration	2026-12-20T03:10:35.4508737Z ✔ cadastro, login, sessões isoladas, renovação e revogação (217.380228ms)
+database	Run npm run test:integration	2026-12-20T03:10:35.4820234Z ✔ limite compartilhado entre cadastro e login e cookie em HTTPS (31.53949ms)
+database	Run npm run test:integration	2026-12-20T03:10:35.5612136Z ✔ aceita os limites de 15 e 128 pontos de código Unicode (79.693759ms)
+database	Run npm run test:integration	2026-12-20T03:10:35.5770374Z .env not found. Continuing without it.
+database	Run npm run test:integration	2026-12-20T03:10:35.9359783Z ✔ quadro por conta, ordenação, operações concorrentes e importação atômica (216.189398ms)
+database	Run npm run test:integration	2026-12-20T03:10:35.9510347Z .env not found. Continuing without it.
+database	Run npm run test:integration	2026-12-20T03:10:36.4770547Z ✔ migração repetível, recibos legados e detalhes por conta (388.726169ms)
+database	Run npm run test:integration	2026-12-20T03:10:36.4905793Z .env not found. Continuing without it.
+database	Run npm run test:integration	2026-12-20T03:10:36.7831930Z ✔ limite de Hoje serializa duas sessões e preserva histórico e recibos (156.338081ms)
+database	Run npm run test:integration	2026-12-20T03:10:36.7941396Z ℹ tests 7
+database	Run npm run test:integration	2026-12-20T03:10:36.7942003Z ℹ suites 0
+database	Run npm run test:integration	2026-12-20T03:10:36.7942539Z ℹ pass 7
+database	Run npm run test:integration	2026-12-20T03:10:36.7942961Z ℹ fail 0
+database	Run npm run test:integration	2026-12-20T03:10:36.7943330Z ℹ cancelled 0
+database	Run npm run test:integration	2026-12-20T03:10:36.7943767Z ℹ skipped 0
+database	Run npm run test:integration	2026-12-20T03:10:36.7944144Z ℹ todo 0
+database	Run npm run test:integration	2026-12-20T03:10:36.7944635Z ℹ duration_ms 1846.305522
+database	Recover data after recreating the PostgreSQL container	﻿2026-12-20T03:10:36.8073178Z ##[group]Run docker compose exec -T db psql -X -v ON_ERROR_STOP=1 -U kanban -d kanban -c \
+database	Recover data after recreating the PostgreSQL container	2026-12-20T03:10:36.8074109Z ^[[36;1mdocker compose exec -T db psql -X -v ON_ERROR_STOP=1 -U kanban -d kanban -c \^[[0m
+database	Recover data after recreating the PostgreSQL container	2026-12-20T03:10:36.8075233Z ^[[36;1m  "INSERT INTO users (id, name, email, password_hash) VALUES ('00000000-0000-4000-8000-000000000004', 'Teste CI', 'ci@example.org', 'fixture')"^[[0m
+database	Recover data after recreating the PostgreSQL container	2026-12-20T03:10:36.8076192Z ^[[36;1mdocker compose down^[[0m
+database	Recover data after recreating the PostgreSQL container	2026-12-20T03:10:36.8076676Z ^[[36;1mdocker compose up -d --wait db^[[0m
+database	Recover data after recreating the PostgreSQL container	2026-12-20T03:10:36.8077639Z ^[[36;1mtest "$(docker compose exec -T db psql -XAt -v ON_ERROR_STOP=1 -U kanban -d kanban -c "SELECT name FROM users WHERE email = 'ci@example.org'")" = 'Teste CI'^[[0m
+database	Recover data after recreating the PostgreSQL container	2026-12-20T03:10:36.8108484Z shell: /usr/bin/bash -e {0}
+database	Recover data after recreating the PostgreSQL container	2026-12-20T03:10:36.8108964Z env:
+database	Recover data after recreating the PostgreSQL container	2026-12-20T03:10:36.8109761Z   DATABASE_URL: ***127.0.0.1:5432/kanban
+database	Recover data after recreating the PostgreSQL container	2026-12-20T03:10:36.8110272Z ##[endgroup]
+database	Recover data after recreating the PostgreSQL container	2026-12-20T03:10:36.9303351Z INSERT 0 1
+database	Recover data after recreating the PostgreSQL container	2026-12-20T03:10:36.9926600Z  Container kanban-db-1 Stopping 
+database	Recover data after recreating the PostgreSQL container	2026-12-20T03:10:37.1205072Z  Container kanban-db-1 Stopped 
+database	Recover data after recreating the PostgreSQL container	2026-12-20T03:10:37.1281397Z  Container kanban-db-1 Removing 
+database	Recover data after recreating the PostgreSQL container	2026-12-20T03:10:37.1281954Z  Container kanban-db-1 Removed 
+database	Recover data after recreating the PostgreSQL container	2026-12-20T03:10:37.1287099Z  Network kanban_default Removing 
+database	Recover data after recreating the PostgreSQL container	2026-12-20T03:10:37.1740935Z  Network kanban_default Removed 
+database	Recover data after recreating the PostgreSQL container	2026-12-20T03:10:37.2715277Z  Network kanban_default Creating 
+database	Recover data after recreating the PostgreSQL container	2026-12-20T03:10:37.2924730Z  Network kanban_default Created 
+database	Recover data after recreating the PostgreSQL container	2026-12-20T03:10:37.2934597Z  Container kanban-db-1 Creating 
+database	Recover data after recreating the PostgreSQL container	2026-12-20T03:10:37.3297424Z  Container kanban-db-1 Created 
+database	Recover data after recreating the PostgreSQL container	2026-12-20T03:10:37.3411111Z  Container kanban-db-1 Starting 
+database	Recover data after recreating the PostgreSQL container	2026-12-20T03:10:37.4429529Z  Container kanban-db-1 Started 
+database	Recover data after recreating the PostgreSQL container	2026-12-20T03:10:37.4430411Z  Container kanban-db-1 Waiting 
+database	Recover data after recreating the PostgreSQL container	2026-12-20T03:10:39.9445870Z  Container kanban-db-1 Healthy 
+database	Install Playwright Chromium	﻿2026-12-20T03:10:40.0641135Z ##[group]Run npx playwright install --with-deps chromium
+database	Install Playwright Chromium	2026-12-20T03:10:40.0641639Z ^[[36;1mnpx playwright install --with-deps chromium^[[0m
+database	Install Playwright Chromium	2026-12-20T03:10:40.0664250Z shell: /usr/bin/bash -e {0}
+database	Install Playwright Chromium	2026-12-20T03:10:40.0664636Z env:
+database	Install Playwright Chromium	2026-12-20T03:10:40.0665181Z   DATABASE_URL: ***127.0.0.1:5432/kanban
+database	Install Playwright Chromium	2026-12-20T03:10:40.0665509Z ##[endgroup]
+database	Install Playwright Chromium	2026-12-20T03:10:40.7046771Z Installing dependencies...
+database	Install Playwright Chromium	2026-12-20T03:10:40.7158805Z Switching to root user to install dependencies...
+database	Install Playwright Chromium	2026-12-20T03:10:40.8729727Z Get:1 file:/etc/apt/apt-mirrors.txt Mirrorlist [144 B]
+database	Install Playwright Chromium	2026-12-20T03:10:40.8918837Z Get:6 https://packages.microsoft.com/ubuntu/26.04/prod resolute InRelease [3964 B]
+database	Install Playwright Chromium	2026-12-20T03:10:40.9156377Z Hit:2 http://azure.archive.ubuntu.com/ubuntu resolute InRelease
+database	Install Playwright Chromium	2026-12-20T03:10:40.9187350Z Get:3 http://azure.archive.ubuntu.com/ubuntu resolute-updates InRelease [137 kB]
+database	Install Playwright Chromium	2026-12-20T03:10:40.9314775Z Get:4 http://azure.archive.ubuntu.com/ubuntu resolute-backports InRelease [137 kB]
+database	Install Playwright Chromium	2026-12-20T03:10:40.9423667Z Get:5 http://azure.archive.ubuntu.com/ubuntu resolute-security InRelease [137 kB]
+database	Install Playwright Chromium	2026-12-20T03:10:40.9560554Z Get:7 https://packages.microsoft.com/ubuntu/26.04/prod resolute/main amd64 Packages [234 kB]
+database	Install Playwright Chromium	2026-12-20T03:10:40.9810227Z Get:8 https://packages.microsoft.com/ubuntu/26.04/prod resolute/main arm64 Packages [220 kB]
+database	Install Playwright Chromium	2026-12-20T03:10:40.9872745Z Get:9 http://azure.archive.ubuntu.com/ubuntu resolute-updates/main amd64v3 Packages [1021 kB]
+database	Install Playwright Chromium	2026-12-20T03:10:40.9952138Z Get:10 http://azure.archive.ubuntu.com/ubuntu resolute-updates/main Translation-en [228 kB]
+database	Install Playwright Chromium	2026-12-20T03:10:40.9953617Z Get:11 http://azure.archive.ubuntu.com/ubuntu resolute-updates/universe amd64v3 Packages [822 kB]
+database	Install Playwright Chromium	2026-12-20T03:10:40.9981647Z Get:12 http://azure.archive.ubuntu.com/ubuntu resolute-updates/universe Translation-en [186 kB]
+database	Install Playwright Chromium	2026-12-20T03:10:40.9990323Z Get:13 http://azure.archive.ubuntu.com/ubuntu resolute-updates/restricted Translation-en [147 kB]
+database	Install Playwright Chromium	2026-12-20T03:10:41.0009845Z Get:14 http://azure.archive.ubuntu.com/ubuntu resolute-updates/multiverse amd64v3 Packages [34.5 kB]
+database	Install Playwright Chromium	2026-12-20T03:10:41.0011095Z Get:15 http://azure.archive.ubuntu.com/ubuntu resolute-updates/multiverse Translation-en [6780 B]
+database	Install Playwright Chromium	2026-12-20T03:10:41.0048978Z Get:16 http://azure.archive.ubuntu.com/ubuntu resolute-security/main amd64v3 Packages [864 kB]
+database	Install Playwright Chromium	2026-12-20T03:10:41.0093568Z Get:17 http://azure.archive.ubuntu.com/ubuntu resolute-security/main Translation-en [189 kB]
+database	Install Playwright Chromium	2026-12-20T03:10:41.0106345Z Get:18 http://azure.archive.ubuntu.com/ubuntu resolute-security/universe amd64v3 Packages [628 kB]
+database	Install Playwright Chromium	2026-12-20T03:10:41.0566189Z Get:19 http://azure.archive.ubuntu.com/ubuntu resolute-security/universe Translation-en [127 kB]
+database	Install Playwright Chromium	2026-12-20T03:10:41.0576606Z Get:20 http://azure.archive.ubuntu.com/ubuntu resolute-security/restricted Translation-en [144 kB]
+database	Install Playwright Chromium	2026-12-20T03:10:41.0589750Z Get:21 http://azure.archive.ubuntu.com/ubuntu resolute-security/multiverse amd64v3 Packages [44.6 kB]
+database	Install Playwright Chromium	2026-12-20T03:10:41.0602649Z Get:22 http://azure.archive.ubuntu.com/ubuntu resolute-security/multiverse Translation-en [8320 B]
+database	Install Playwright Chromium	2026-12-20T03:10:46.4317574Z Fetched 5320 kB in 0s (11.6 MB/s)
+database	Install Playwright Chromium	2026-12-20T03:10:47.0967024Z Reading package lists...
+database	Install Playwright Chromium	2026-12-20T03:10:47.1187030Z Reading package lists...
+database	Install Playwright Chromium	2026-12-20T03:10:47.2401343Z Building dependency tree...
+database	Install Playwright Chromium	2026-12-20T03:10:47.2407775Z Reading state information...
+database	Install Playwright Chromium	2026-12-20T03:10:47.2727771Z libasound2t64 is already the newest version (1.2.15.3-1ubuntu1.3).
+database	Install Playwright Chromium	2026-12-20T03:10:47.2728989Z libasound2t64 set to manually installed.
+database	Install Playwright Chromium	2026-12-20T03:10:47.2729679Z libatk-bridge2.0-0t64 is already the newest version (2.60.4-0ubuntu0.1).
+database	Install Playwright Chromium	2026-12-20T03:10:47.2730442Z libatk-bridge2.0-0t64 set to manually installed.
+database	Install Playwright Chromium	2026-12-20T03:10:47.2731237Z libatk1.0-0t64 is already the newest version (2.60.4-0ubuntu0.1).
+database	Install Playwright Chromium	2026-12-20T03:10:47.2731890Z libatk1.0-0t64 set to manually installed.
+database	Install Playwright Chromium	2026-12-20T03:10:47.2732701Z libatspi2.0-0t64 is already the newest version (2.60.4-0ubuntu0.1).
+database	Install Playwright Chromium	2026-12-20T03:10:47.2733552Z libatspi2.0-0t64 set to manually installed.
+database	Install Playwright Chromium	2026-12-20T03:10:47.2734845Z libcairo2 is already the newest version (1.18.4-3).
+database	Install Playwright Chromium	2026-12-20T03:10:47.2735364Z libcairo2 set to manually installed.
+database	Install Playwright Chromium	2026-12-20T03:10:47.2735981Z libcups2t64 is already the newest version (2.4.16-1ubuntu1.6).
+database	Install Playwright Chromium	2026-12-20T03:10:47.2736632Z libcups2t64 set to manually installed.
+database	Install Playwright Chromium	2026-12-20T03:10:47.2737342Z libdbus-1-3 is already the newest version (1.16.2-2ubuntu4.1).
+database	Install Playwright Chromium	2026-12-20T03:10:47.2738210Z libdbus-1-3 set to manually installed.
+database	Install Playwright Chromium	2026-12-20T03:10:47.2738892Z libdrm2 is already the newest version (2.4.134-3~ubuntu0.26.04.1).
+database	Install Playwright Chromium	2026-12-20T03:10:47.2739422Z libdrm2 set to manually installed.
+database	Install Playwright Chromium	2026-12-20T03:10:47.2739979Z libgbm1 is already the newest version (26.2.4-1ubuntu1~26.04.1).
+database	Install Playwright Chromium	2026-12-20T03:10:47.2740509Z libgbm1 set to manually installed.
+database	Install Playwright Chromium	2026-12-20T03:10:47.2741183Z libglib2.0-0t64 is already the newest version (2.88.0-1ubuntu0.1).
+database	Install Playwright Chromium	2026-12-20T03:10:47.2742073Z libglib2.0-0t64 set to manually installed.
+database	Install Playwright Chromium	2026-12-20T03:10:47.2742754Z libnspr4 is already the newest version (2:4.38.2-1ubuntu1).
+database	Install Playwright Chromium	2026-12-20T03:10:47.2743522Z libnspr4 set to manually installed.
+database	Install Playwright Chromium	2026-12-20T03:10:47.2744206Z libnss3 is already the newest version (2:3.120-1ubuntu2.2).
+database	Install Playwright Chromium	2026-12-20T03:10:47.2744795Z libnss3 set to manually installed.
+database	Install Playwright Chromium	2026-12-20T03:10:47.2745395Z libx11-6 is already the newest version (2:1.8.13-1ubuntu0.1).
+database	Install Playwright Chromium	2026-12-20T03:10:47.2746008Z libx11-6 set to manually installed.
+database	Install Playwright Chromium	2026-12-20T03:10:47.2746950Z libxcb1 is already the newest version (1.17.0-2ubuntu1).
+database	Install Playwright Chromium	2026-12-20T03:10:47.2747556Z libxcb1 set to manually installed.
+database	Install Playwright Chromium	2026-12-20T03:10:47.2748377Z libxcomposite1 is already the newest version (1:0.4.6-1build1).
+database	Install Playwright Chromium	2026-12-20T03:10:47.2749066Z libxcomposite1 set to manually installed.
+database	Install Playwright Chromium	2026-12-20T03:10:47.2749736Z libxdamage1 is already the newest version (1:1.1.7-1).
+database	Install Playwright Chromium	2026-12-20T03:10:47.2750361Z libxdamage1 set to manually installed.
+database	Install Playwright Chromium	2026-12-20T03:10:47.2751038Z libxext6 is already the newest version (2:1.3.4-1build3).
+database	Install Playwright Chromium	2026-12-20T03:10:47.2751651Z libxext6 set to manually installed.
+database	Install Playwright Chromium	2026-12-20T03:10:47.2752806Z libxfixes3 is already the newest version (1:6.0.0-2build2).
+database	Install Playwright Chromium	2026-12-20T03:10:47.2753564Z libxfixes3 set to manually installed.
+database	Install Playwright Chromium	2026-12-20T03:10:47.2754201Z libxkbcommon0 is already the newest version (1.13.1-1).
+database	Install Playwright Chromium	2026-12-20T03:10:47.2754825Z libxkbcommon0 set to manually installed.
+database	Install Playwright Chromium	2026-12-20T03:10:47.2755505Z libxrandr2 is already the newest version (2:1.5.4-1build1).
+database	Install Playwright Chromium	2026-12-20T03:10:47.2756116Z libxrandr2 set to manually installed.
+database	Install Playwright Chromium	2026-12-20T03:10:47.2757082Z xvfb is already the newest version (2:21.1.22-1ubuntu1.3).
+database	Install Playwright Chromium	2026-12-20T03:10:47.2757855Z fonts-noto-color-emoji is already the newest version (2.051-1build1).
+database	Install Playwright Chromium	2026-12-20T03:10:47.2758871Z libfontconfig1 is already the newest version (2.17.1-3ubuntu1).
+database	Install Playwright Chromium	2026-12-20T03:10:47.2759524Z libfontconfig1 set to manually installed.
+database	Install Playwright Chromium	2026-12-20T03:10:47.2760280Z libfreetype6 is already the newest version (2.14.2+dfsg-1ubuntu0.2).
+database	Install Playwright Chromium	2026-12-20T03:10:47.2760981Z libfreetype6 set to manually installed.
+database	Install Playwright Chromium	2026-12-20T03:10:47.2761627Z fonts-liberation is already the newest version (1:2.1.5-3build1).
+database	Install Playwright Chromium	2026-12-20T03:10:47.2762379Z fonts-liberation set to manually installed.
+database	Install Playwright Chromium	2026-12-20T03:10:47.3180968Z Solving dependencies...
+database	Install Playwright Chromium	2026-12-20T03:10:47.4036925Z The following additional packages will be installed:
+database	Install Playwright Chromium	2026-12-20T03:10:47.4043625Z   libpangocairo-1.0-0 libpangoft2-1.0-0 xfonts-encodings xfonts-utils
+database	Install Playwright Chromium	2026-12-20T03:10:47.4050861Z Recommended packages:
+database	Install Playwright Chromium	2026-12-20T03:10:47.4051474Z   fonts-ipafont-mincho fonts-tlwg-loma
+database	Install Playwright Chromium	2026-12-20T03:10:47.4272084Z The following NEW packages will be installed:
+database	Install Playwright Chromium	2026-12-20T03:10:47.4273067Z   fonts-freefont-ttf fonts-ipafont-gothic fonts-tlwg-loma-otf fonts-unifont
+database	Install Playwright Chromium	2026-12-20T03:10:47.4278436Z   fonts-wqy-zenhei xfonts-cyrillic xfonts-encodings xfonts-scalable
+database	Install Playwright Chromium	2026-12-20T03:10:47.4279229Z   xfonts-utils
+database	Install Playwright Chromium	2026-12-20T03:10:47.4283795Z The following packages will be upgraded:
+database	Install Playwright Chromium	2026-12-20T03:10:47.4288285Z   libpango-1.0-0 libpangocairo-1.0-0 libpangoft2-1.0-0
+database	Install Playwright Chromium	2026-12-20T03:10:47.4453554Z 3 upgraded, 9 newly installed, 0 to remove and 48 not upgraded.
+database	Install Playwright Chromium	2026-12-20T03:10:47.4454694Z Need to get 22.2 MB of archives.
+database	Install Playwright Chromium	2026-12-20T03:10:47.4455474Z After this operation, 80.2 MB of additional disk space will be used.
+database	Install Playwright Chromium	2026-12-20T03:10:47.4456121Z Get:1 file:/etc/apt/apt-mirrors.txt Mirrorlist [144 B]
+database	Install Playwright Chromium	2026-12-20T03:10:47.4699094Z Get:2 http://azure.archive.ubuntu.com/ubuntu resolute/universe amd64v3 fonts-ipafont-gothic all 00303-23ubuntu1 [3703 kB]
+database	Install Playwright Chromium	2026-12-20T03:10:47.5704729Z Get:3 http://azure.archive.ubuntu.com/ubuntu resolute/main amd64v3 fonts-freefont-ttf all 20211204+svn4273-4build1 [5656 kB]
+database	Install Playwright Chromium	2026-12-20T03:10:47.7025497Z Get:4 http://azure.archive.ubuntu.com/ubuntu resolute/universe amd64v3 fonts-tlwg-loma-otf all 1:0.7.3-1build1 [106 kB]
+database	Install Playwright Chromium	2026-12-20T03:10:47.7089160Z Get:5 http://azure.archive.ubuntu.com/ubuntu resolute/universe amd64v3 fonts-unifont all 1:16.0.04-1build1 [3169 kB]
+database	Install Playwright Chromium	2026-12-20T03:10:47.8134731Z Get:6 http://azure.archive.ubuntu.com/ubuntu resolute/universe amd64v3 fonts-wqy-zenhei all 0.9.45-8build1 [7863 kB]
+database	Install Playwright Chromium	2026-12-20T03:10:48.0685051Z Get:7 http://azure.archive.ubuntu.com/ubuntu resolute-updates/main amd64v3 libpangocairo-1.0-0 amd64 1.57.0-1ubuntu0.1 [29.3 kB]
+database	Install Playwright Chromium	2026-12-20T03:10:48.0702451Z Get:8 http://azure.archive.ubuntu.com/ubuntu resolute-updates/main amd64v3 libpangoft2-1.0-0 amd64 1.57.0-1ubuntu0.1 [52.9 kB]
+database	Install Playwright Chromium	2026-12-20T03:10:48.0731160Z Get:9 http://azure.archive.ubuntu.com/ubuntu resolute-updates/main amd64v3 libpango-1.0-0 amd64 1.57.0-1ubuntu0.1 [236 kB]
+database	Install Playwright Chromium	2026-12-20T03:10:48.0823198Z Get:10 http://azure.archive.ubuntu.com/ubuntu resolute/main amd64v3 xfonts-encodings all 1:1.0.5-0ubuntu3 [576 kB]
+database	Install Playwright Chromium	2026-12-20T03:10:48.1024393Z Get:11 http://azure.archive.ubuntu.com/ubuntu resolute/main amd64v3 xfonts-utils amd64 1:7.7+7build1 [97.3 kB]
+database	Install Playwright Chromium	2026-12-20T03:10:48.1076189Z Get:12 http://azure.archive.ubuntu.com/ubuntu resolute/universe amd64v3 xfonts-cyrillic all 1:1.0.5+nmu1build1 [384 kB]
+database	Install Playwright Chromium	2026-12-20T03:10:48.1232794Z Get:13 http://azure.archive.ubuntu.com/ubuntu resolute/universe amd64v3 xfonts-scalable all 1:1.0.3-1.3build1 [304 kB]
+database	Install Playwright Chromium	2026-12-20T03:10:48.9096026Z Fetched 22.2 MB in 1s (31.9 MB/s)
+database	Install Playwright Chromium	2026-12-20T03:10:48.9421562Z Selecting previously unselected package fonts-ipafont-gothic.
+database	Install Playwright Chromium	2026-12-20T03:10:48.9634151Z (Reading database ... 
+database	Install Playwright Chromium	2026-12-20T03:10:48.9635058Z (Reading database ... 5%
+database	Install Playwright Chromium	2026-12-20T03:10:48.9635779Z (Reading database ... 10%
+database	Install Playwright Chromium	2026-12-20T03:10:48.9636322Z (Reading database ... 15%
+database	Install Playwright Chromium	2026-12-20T03:10:48.9636808Z (Reading database ... 20%
+database	Install Playwright Chromium	2026-12-20T03:10:48.9637348Z (Reading database ... 25%
+database	Install Playwright Chromium	2026-12-20T03:10:48.9637861Z (Reading database ... 30%
+database	Install Playwright Chromium	2026-12-20T03:10:48.9638596Z (Reading database ... 35%
+database	Install Playwright Chromium	2026-12-20T03:10:48.9639123Z (Reading database ... 40%
+database	Install Playwright Chromium	2026-12-20T03:10:48.9639785Z (Reading database ... 45%
+database	Install Playwright Chromium	2026-12-20T03:10:48.9640531Z (Reading database ... 50%
+database	Install Playwright Chromium	2026-12-20T03:10:49.3239536Z (Reading database ... 55%
+database	Install Playwright Chromium	2026-12-20T03:10:49.5820139Z (Reading database ... 60%
+database	Install Playwright Chromium	2026-12-20T03:10:49.6840213Z (Reading database ... 65%
+database	Install Playwright Chromium	2026-12-20T03:10:49.7708497Z (Reading database ... 70%
+database	Install Playwright Chromium	2026-12-20T03:10:49.8405061Z (Reading database ... 75%
+database	Install Playwright Chromium	2026-12-20T03:10:50.1640597Z (Reading database ... 80%
+database	Install Playwright Chromium	2026-12-20T03:10:51.0338319Z (Reading database ... 85%
+database	Install Playwright Chromium	2026-12-20T03:10:51.6927180Z (Reading database ... 90%
+database	Install Playwright Chromium	2026-12-20T03:10:52.3561541Z (Reading database ... 95%
+database	Install Playwright Chromium	2026-12-20T03:10:52.3562207Z (Reading database ... 100%
+database	Install Playwright Chromium	2026-12-20T03:10:52.3562747Z (Reading database ... 214874 files and directories currently installed.)
+database	Install Playwright Chromium	2026-12-20T03:10:52.3604287Z Preparing to unpack .../00-fonts-ipafont-gothic_00303-23ubuntu1_all.deb ...
+database	Install Playwright Chromium	2026-12-20T03:10:52.3785654Z Unpacking fonts-ipafont-gothic (00303-23ubuntu1) ...
+database	Install Playwright Chromium	2026-12-20T03:10:52.4973776Z Selecting previously unselected package fonts-freefont-ttf.
+database	Install Playwright Chromium	2026-12-20T03:10:52.5089925Z Preparing to unpack .../01-fonts-freefont-ttf_20211204+svn4273-4build1_all.deb ...
+database	Install Playwright Chromium	2026-12-20T03:10:52.5097839Z Unpacking fonts-freefont-ttf (20211204+svn4273-4build1) ...
+database	Install Playwright Chromium	2026-12-20T03:10:52.6250528Z Selecting previously unselected package fonts-tlwg-loma-otf.
+database	Install Playwright Chromium	2026-12-20T03:10:52.6367468Z Preparing to unpack .../02-fonts-tlwg-loma-otf_1%3a0.7.3-1build1_all.deb ...
+database	Install Playwright Chromium	2026-12-20T03:10:52.6379044Z Unpacking fonts-tlwg-loma-otf (1:0.7.3-1build1) ...
+database	Install Playwright Chromium	2026-12-20T03:10:52.6548466Z Selecting previously unselected package fonts-unifont.
+database	Install Playwright Chromium	2026-12-20T03:10:52.6662264Z Preparing to unpack .../03-fonts-unifont_1%3a16.0.04-1build1_all.deb ...
+database	Install Playwright Chromium	2026-12-20T03:10:52.6671158Z Unpacking fonts-unifont (1:16.0.04-1build1) ...
+database	Install Playwright Chromium	2026-12-20T03:10:52.8837625Z Selecting previously unselected package fonts-wqy-zenhei.
+database	Install Playwright Chromium	2026-12-20T03:10:52.8955325Z Preparing to unpack .../04-fonts-wqy-zenhei_0.9.45-8build1_all.deb ...
+database	Install Playwright Chromium	2026-12-20T03:10:52.9103936Z Unpacking fonts-wqy-zenhei (0.9.45-8build1) ...
+database	Install Playwright Chromium	2026-12-20T03:10:53.0772532Z Preparing to unpack .../05-libpangocairo-1.0-0_1.57.0-1ubuntu0.1_amd64v3.deb ...
+database	Install Playwright Chromium	2026-12-20T03:10:53.0855340Z Unpacking libpangocairo-1.0-0:amd64 (1.57.0-1ubuntu0.1) over (1.57.0-1) ...
+database	Install Playwright Chromium	2026-12-20T03:10:53.1444414Z Preparing to unpack .../06-libpangoft2-1.0-0_1.57.0-1ubuntu0.1_amd64v3.deb ...
+database	Install Playwright Chromium	2026-12-20T03:10:53.1470797Z Unpacking libpangoft2-1.0-0:amd64 (1.57.0-1ubuntu0.1) over (1.57.0-1) ...
+database	Install Playwright Chromium	2026-12-20T03:10:53.1778980Z Preparing to unpack .../07-libpango-1.0-0_1.57.0-1ubuntu0.1_amd64v3.deb ...
+database	Install Playwright Chromium	2026-12-20T03:10:53.1800401Z Unpacking libpango-1.0-0:amd64 (1.57.0-1ubuntu0.1) over (1.57.0-1) ...
+database	Install Playwright Chromium	2026-12-20T03:10:53.2096739Z Selecting previously unselected package xfonts-encodings.
+database	Install Playwright Chromium	2026-12-20T03:10:53.2215813Z Preparing to unpack .../08-xfonts-encodings_1%3a1.0.5-0ubuntu3_all.deb ...
+database	Install Playwright Chromium	2026-12-20T03:10:53.2222214Z Unpacking xfonts-encodings (1:1.0.5-0ubuntu3) ...
+database	Install Playwright Chromium	2026-12-20T03:10:53.2465298Z Selecting previously unselected package xfonts-utils.
+database	Install Playwright Chromium	2026-12-20T03:10:53.2581777Z Preparing to unpack .../09-xfonts-utils_1%3a7.7+7build1_amd64v3.deb ...
+database	Install Playwright Chromium	2026-12-20T03:10:53.2589082Z Unpacking xfonts-utils (1:7.7+7build1) ...
+database	Install Playwright Chromium	2026-12-20T03:10:53.3168843Z Selecting previously unselected package xfonts-cyrillic.
+database	Install Playwright Chromium	2026-12-20T03:10:53.3284440Z Preparing to unpack .../10-xfonts-cyrillic_1%3a1.0.5+nmu1build1_all.deb ...
+database	Install Playwright Chromium	2026-12-20T03:10:53.3291317Z Unpacking xfonts-cyrillic (1:1.0.5+nmu1build1) ...
+database	Install Playwright Chromium	2026-12-20T03:10:53.3729983Z Selecting previously unselected package xfonts-scalable.
+database	Install Playwright Chromium	2026-12-20T03:10:53.3852259Z Preparing to unpack .../11-xfonts-scalable_1%3a1.0.3-1.3build1_all.deb ...
+database	Install Playwright Chromium	2026-12-20T03:10:53.3861482Z Unpacking xfonts-scalable (1:1.0.3-1.3build1) ...
+database	Install Playwright Chromium	2026-12-20T03:10:53.4392915Z Setting up libpango-1.0-0:amd64 (1.57.0-1ubuntu0.1) ...
+database	Install Playwright Chromium	2026-12-20T03:10:53.4413169Z Setting up fonts-wqy-zenhei (0.9.45-8build1) ...
+database	Install Playwright Chromium	2026-12-20T03:10:53.4531749Z Setting up fonts-freefont-ttf (20211204+svn4273-4build1) ...
+database	Install Playwright Chromium	2026-12-20T03:10:53.4549213Z Setting up fonts-tlwg-loma-otf (1:0.7.3-1build1) ...
+database	Install Playwright Chromium	2026-12-20T03:10:53.4565576Z Setting up xfonts-encodings (1:1.0.5-0ubuntu3) ...
+database	Install Playwright Chromium	2026-12-20T03:10:53.4583147Z Setting up fonts-ipafont-gothic (00303-23ubuntu1) ...
+database	Install Playwright Chromium	2026-12-20T03:10:53.4630793Z update-alternatives: using /usr/share/fonts/opentype/ipafont-gothic/ipag.ttf to provide /usr/share/fonts/truetype/fonts-japanese-gothic.ttf (fonts-japanese-gothic.ttf) in auto mode
+database	Install Playwright Chromium	2026-12-20T03:10:53.4644379Z Setting up libpangoft2-1.0-0:amd64 (1.57.0-1ubuntu0.1) ...
+database	Install Playwright Chromium	2026-12-20T03:10:53.4661951Z Setting up libpangocairo-1.0-0:amd64 (1.57.0-1ubuntu0.1) ...
+database	Install Playwright Chromium	2026-12-20T03:10:53.4678842Z Setting up fonts-unifont (1:16.0.04-1build1) ...
+database	Install Playwright Chromium	2026-12-20T03:10:53.4693607Z Setting up xfonts-utils (1:7.7+7build1) ...
+database	Install Playwright Chromium	2026-12-20T03:10:53.4735956Z Setting up xfonts-cyrillic (1:1.0.5+nmu1build1) ...
+database	Install Playwright Chromium	2026-12-20T03:10:53.5404852Z Setting up xfonts-scalable (1:1.0.3-1.3build1) ...
+database	Install Playwright Chromium	2026-12-20T03:10:53.5695765Z Processing triggers for libc-bin (2.43-2ubuntu2.8) ...
+database	Install Playwright Chromium	2026-12-20T03:10:55.6599133Z Processing triggers for man-db (2.13.1-1build1) ...
+database	Install Playwright Chromium	2026-12-20T03:10:55.6680232Z Not building database; man-db/auto-update is not 'true'.
+database	Install Playwright Chromium	2026-12-20T03:10:55.6692839Z Processing triggers for fontconfig (2.17.1-3ubuntu1) ...
+database	Install Playwright Chromium	2026-12-20T03:10:56.9003705Z 
+database	Install Playwright Chromium	2026-12-20T03:10:56.9004528Z Running kernel seems to be up-to-date.
+database	Install Playwright Chromium	2026-12-20T03:10:56.9004925Z 
+database	Install Playwright Chromium	2026-12-20T03:10:56.9005279Z Restarting services...
+database	Install Playwright Chromium	2026-12-20T03:10:56.9071418Z 
+database	Install Playwright Chromium	2026-12-20T03:10:56.9072687Z Service restarts being deferred:
+database	Install Playwright Chromium	2026-12-20T03:10:56.9074601Z  systemctl restart hosted-compute-agent.service
+database	Install Playwright Chromium	2026-12-20T03:10:56.9074946Z 
+database	Install Playwright Chromium	2026-12-20T03:10:56.9075424Z No containers need to be restarted.
+database	Install Playwright Chromium	2026-12-20T03:10:56.9075674Z 
+database	Install Playwright Chromium	2026-12-20T03:10:56.9075954Z No user sessions are running outdated binaries.
+database	Install Playwright Chromium	2026-12-20T03:10:56.9076207Z 
+database	Install Playwright Chromium	2026-12-20T03:10:56.9076487Z No VM guests are running outdated hypervisor (qemu) binaries on this host.
+database	Install Playwright Chromium	2026-12-20T03:10:57.6711511Z Downloading Chrome for Testing 161.0.8219.4 (playwright chromium v1260) from https://cdn.playwright.dev/builds/cft/161.0.8219.4/linux64/chrome-linux64.zip
+database	Install Playwright Chromium	2026-12-20T03:10:58.0593944Z |                                                                                |   0% of 207.9 MiB
+database	Install Playwright Chromium	2026-12-20T03:10:58.2771889Z |■■■■■■■■                                                                        |  10% of 207.9 MiB
+database	Install Playwright Chromium	2026-12-20T03:10:58.3496598Z |■■■■■■■■■■■■■■■■                                                                |  20% of 207.9 MiB
+database	Install Playwright Chromium	2026-12-20T03:10:58.4078486Z |■■■■■■■■■■■■■■■■■■■■■■■■                                                        |  30% of 207.9 MiB
+database	Install Playwright Chromium	2026-12-20T03:10:58.4577055Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                                |  40% of 207.9 MiB
+database	Install Playwright Chromium	2026-12-20T03:10:58.5235992Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                        |  50% of 207.9 MiB
+database	Install Playwright Chromium	2026-12-20T03:10:58.6212623Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                |  60% of 207.9 MiB
+database	Install Playwright Chromium	2026-12-20T03:10:58.6869821Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                        |  70% of 207.9 MiB
+database	Install Playwright Chromium	2026-12-20T03:10:58.7590648Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                |  80% of 207.9 MiB
+database	Install Playwright Chromium	2026-12-20T03:10:58.8210432Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■        |  90% of 207.9 MiB
+database	Install Playwright Chromium	2026-12-20T03:10:58.8889136Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■| 100% of 207.9 MiB
+database	Install Playwright Chromium	2026-12-20T03:11:01.9017789Z Chrome for Testing 161.0.8219.4 (playwright chromium v1260) downloaded to /home/runner/.cache/ms-playwright/chromium-1260
+database	Install Playwright Chromium	2026-12-20T03:11:01.9020720Z Downloading FFmpeg (playwright ffmpeg v1013) from https://cdn.playwright.dev/dbazure/download/playwright/builds/ffmpeg/1013/ffmpeg-linux.zip
+database	Install Playwright Chromium	2026-12-20T03:11:02.2672123Z |                                                                                |   0% of 2.2 MiB
+database	Install Playwright Chromium	2026-12-20T03:11:02.3081741Z |■■■■■■■■                                                                        |  10% of 2.2 MiB
+database	Install Playwright Chromium	2026-12-20T03:11:02.3209259Z |■■■■■■■■■■■■■■■■                                                                |  20% of 2.2 MiB
+database	Install Playwright Chromium	2026-12-20T03:11:02.3253193Z |■■■■■■■■■■■■■■■■■■■■■■■■                                                        |  30% of 2.2 MiB
+database	Install Playwright Chromium	2026-12-20T03:11:02.3293755Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                                |  40% of 2.2 MiB
+database	Install Playwright Chromium	2026-12-20T03:11:02.3367664Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                        |  50% of 2.2 MiB
+database	Install Playwright Chromium	2026-12-20T03:11:02.3391853Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                |  60% of 2.2 MiB
+database	Install Playwright Chromium	2026-12-20T03:11:02.3409597Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                        |  70% of 2.2 MiB
+database	Install Playwright Chromium	2026-12-20T03:11:02.3428808Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                |  80% of 2.2 MiB
+database	Install Playwright Chromium	2026-12-20T03:11:02.3490415Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■        |  90% of 2.2 MiB
+database	Install Playwright Chromium	2026-12-20T03:11:02.3503737Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■| 100% of 2.2 MiB
+database	Install Playwright Chromium	2026-12-20T03:11:02.4014522Z FFmpeg (playwright ffmpeg v1013) downloaded to /home/runner/.cache/ms-playwright/ffmpeg-1013
+database	Install Playwright Chromium	2026-12-20T03:11:02.4016861Z Downloading Chrome Headless Shell 161.0.8219.4 (playwright chromium-headless-shell v1260) from https://cdn.playwright.dev/builds/cft/161.0.8219.4/linux64/chrome-headless-shell-linux64.zip
+database	Install Playwright Chromium	2026-12-20T03:11:02.7732867Z |                                                                                |   0% of 131.6 MiB
+database	Install Playwright Chromium	2026-12-20T03:11:03.0051027Z |■■■■■■■■                                                                        |  10% of 131.6 MiB
+database	Install Playwright Chromium	2026-12-20T03:11:03.0453897Z |■■■■■■■■■■■■■■■■                                                                |  20% of 131.6 MiB
+database	Install Playwright Chromium	2026-12-20T03:11:03.0942618Z |■■■■■■■■■■■■■■■■■■■■■■■■                                                        |  30% of 131.6 MiB
+database	Install Playwright Chromium	2026-12-20T03:11:03.1288332Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                                |  40% of 131.6 MiB
+database	Install Playwright Chromium	2026-12-20T03:11:03.1788696Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                        |  50% of 131.6 MiB
+database	Install Playwright Chromium	2026-12-20T03:11:03.2097334Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                |  60% of 131.6 MiB
+database	Install Playwright Chromium	2026-12-20T03:11:03.2532401Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                        |  70% of 131.6 MiB
+database	Install Playwright Chromium	2026-12-20T03:11:03.2978690Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                |  80% of 131.6 MiB
+database	Install Playwright Chromium	2026-12-20T03:11:03.3304767Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■        |  90% of 131.6 MiB
+database	Install Playwright Chromium	2026-12-20T03:11:03.3764146Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■| 100% of 131.6 MiB
+database	Install Playwright Chromium	2026-12-20T03:11:05.5035550Z Chrome Headless Shell 161.0.8219.4 (playwright chromium-headless-shell v1260) downloaded to /home/runner/.cache/ms-playwright/chromium_headless_shell-1260
+database	Run real E2E tests against PostgreSQL, API and Vite	﻿2026-12-20T03:11:05.5225580Z ##[group]Run node server/index.ts &
+database	Run real E2E tests against PostgreSQL, API and Vite	2026-12-20T03:11:05.5225991Z ^[[36;1mnode server/index.ts &^[[0m
+database	Run real E2E tests against PostgreSQL, API and Vite	2026-12-20T03:11:05.5226376Z ^[[36;1mapi_pid=$!^[[0m
+database	Run real E2E tests against PostgreSQL, API and Vite	2026-12-20T03:11:05.5226669Z ^[[36;1m./node_modules/.bin/vite &^[[0m
+database	Run real E2E tests against PostgreSQL, API and Vite	2026-12-20T03:11:05.5227003Z ^[[36;1mvite_pid=$!^[[0m
+database	Run real E2E tests against PostgreSQL, API and Vite	2026-12-20T03:11:05.5227507Z ^[[36;1mtrap 'kill "$api_pid" "$vite_pid" 2>/dev/null || true; wait "$api_pid" "$vite_pid" 2>/dev/null || true' EXIT^[[0m
+database	Run real E2E tests against PostgreSQL, API and Vite	2026-12-20T03:11:05.5228306Z ^[[36;1mhealth=http://localhost:5173/api/health^[[0m
+database	Run real E2E tests against PostgreSQL, API and Vite	2026-12-20T03:11:05.5228966Z ^[[36;1mcurl --fail --silent --show-error --retry 12 --retry-connrefused --retry-delay 1 "$health" | tee /tmp/kanban-health.json^[[0m
+database	Run real E2E tests against PostgreSQL, API and Vite	2026-12-20T03:11:05.5229596Z ^[[36;1mtest "$(cat /tmp/kanban-health.json)" = '{"status":"ok"}'^[[0m
+database	Run real E2E tests against PostgreSQL, API and Vite	2026-12-20T03:11:05.5230032Z ^[[36;1mnpm run test:e2e:real^[[0m
+database	Run real E2E tests against PostgreSQL, API and Vite	2026-12-20T03:11:05.5251767Z shell: /usr/bin/bash -e {0}
+database	Run real E2E tests against PostgreSQL, API and Vite	2026-12-20T03:11:05.5252201Z env:
+database	Run real E2E tests against PostgreSQL, API and Vite	2026-12-20T03:11:05.5252732Z   DATABASE_URL: ***127.0.0.1:5432/kanban
+database	Run real E2E tests against PostgreSQL, API and Vite	2026-12-20T03:11:05.5253093Z   AUTH_ORIGIN: http://localhost:5173
+database	Run real E2E tests against PostgreSQL, API and Vite	2026-12-20T03:11:05.5253546Z ##[endgroup]
+database	Run real E2E tests against PostgreSQL, API and Vite	2026-12-20T03:11:05.5499855Z curl: (7) Failed to connect to localhost port 5173 after 0 ms: Could not connect to server
+database	Run real E2E tests against PostgreSQL, API and Vite	2026-12-20T03:11:05.7564460Z 
+database	Run real E2E tests against PostgreSQL, API and Vite	2026-12-20T03:11:05.7566924Z   ^[[32m^[[1mVITE^[[22m v7.3.8^[[39m  ^[[2mready in ^[[0m^[[1m205^[[22m^[[2m^[[0m ms^[[22m
+database	Run real E2E tests against PostgreSQL, API and Vite	2026-12-20T03:11:05.7568967Z 
+database	Run real E2E tests against PostgreSQL, API and Vite	2026-12-20T03:11:05.7569839Z   ^[[32m➜^[[39m  ^[[1mLocal^[[22m:   ^[[36mhttp://localhost:^[[1m5173^[[22m/^[[39m
+database	Run real E2E tests against PostgreSQL, API and Vite	2026-12-20T03:11:06.6649683Z {"status":"ok"}
+database	Run real E2E tests against PostgreSQL, API and Vite	2026-12-20T03:11:06.6650376Z > kanban-foco-diario@0.1.0 test:e2e:real
+database	Run real E2E tests against PostgreSQL, API and Vite	2026-12-20T03:11:06.6651068Z > playwright test --config playwright.real.config.ts
+database	Run real E2E tests against PostgreSQL, API and Vite	2026-12-20T03:11:06.6651504Z 
+database	Run real E2E tests against PostgreSQL, API and Vite	2026-12-20T03:11:07.5390515Z 
+database	Run real E2E tests against PostgreSQL, API and Vite	2026-12-20T03:11:07.5391474Z Running 9 tests using 1 worker
+database	Run real E2E tests against PostgreSQL, API and Vite	2026-12-20T03:11:07.5391888Z 
+database	Run real E2E tests against PostgreSQL, API and Vite	2026-12-20T03:11:11.1243003Z   ✓  1 [chromium] › e2e-real/auth-board.spec.ts:67:1 › cadastro real, sessão após recarga, criar e mover persistindo, sair e entrar de novo (3.1s)
+database	Run real E2E tests against PostgreSQL, API and Vite	2026-12-20T03:11:12.6927315Z   ✓  2 [chromium] › e2e-real/auth-board.spec.ts:110:1 › retorno à aba relê o quadro atualizado por outra aba da mesma conta (1.6s)
+database	Run real E2E tests against PostgreSQL, API and Vite	2026-12-20T03:11:17.0749062Z   ✓  3 [chromium] › e2e-real/auth-board.spec.ts:146:1 › isolamento A/B com contas reais: sair, cadastrar B e voltar para A sem vazamento (4.4s)
+database	Run real E2E tests against PostgreSQL, API and Vite	2026-12-20T03:11:20.3558116Z   ✓  4 [chromium] › e2e-real/auth-board.spec.ts:191:1 › importação real: oferta após login, Agora não na sessão, consentimento, limpeza e recarga em dois contextos (3.3s)
+database	Run real E2E tests against PostgreSQL, API and Vite	2026-12-20T03:11:23.4711538Z   ✓  5 [chromium] › e2e-real/auth-board.spec.ts:338:1 › limite de Hoje real: contador, menu, arraste, teclado, 409 entre abas, mobile e liberação (3.1s)
+database	Run real E2E tests against PostgreSQL, API and Vite	2026-12-20T03:11:25.4346513Z   ✓  6 [chromium] › e2e-real/auth-board.spec.ts:489:1 › importação real acima do limite 5/3 mantém tudo visível, bloqueia entradas e libera em 2/3 (2.0s)
+database	Run real E2E tests against PostgreSQL, API and Vite	2026-12-20T03:11:27.9616196Z   ✓  7 [chromium] › e2e-real/auth-board.spec.ts:608:1 › cards completos reais: criar com opcionais e sugestão, editar legado, Esc, excluir em Hoje 3/3 → 2/3 e persistir (2.5s)
+database	Run real E2E tests against PostgreSQL, API and Vite	2026-12-20T03:11:30.2555898Z   ✓  8 [chromium] › e2e-real/auth-board.spec.ts:772:1 › exclusão real em Hoje acima do limite: 5→4 e 4→3 seguem bloqueando, 3→2 libera e cancelar não envia DELETE (2.3s)
+database	Run real E2E tests against PostgreSQL, API and Vite	2026-12-20T03:11:33.8028746Z   ✓  9 [chromium] › e2e-real/auth-board.spec.ts:943:1 › busca e filtros reais: 1 visível de 3 em Hoje bloqueia quarta entrada, editar/excluir sob filtro e Limpar filtros restauram (3.5s)
+database	Run real E2E tests against PostgreSQL, API and Vite	2026-12-20T03:11:33.8446730Z 
+database	Run real E2E tests against PostgreSQL, API and Vite	2026-12-20T03:11:33.8450521Z   9 passed (26.7s)
+database	Check API readiness and loss of database through the Vite proxy	﻿2026-12-20T03:11:33.8779545Z ##[group]Run node server/index.ts &
+database	Check API readiness and loss of database through the Vite proxy	2026-12-20T03:11:33.8779982Z ^[[36;1mnode server/index.ts &^[[0m
+database	Check API readiness and loss of database through the Vite proxy	2026-12-20T03:11:33.8780333Z ^[[36;1mapi_pid=$!^[[0m
+database	Check API readiness and loss of database through the Vite proxy	2026-12-20T03:11:33.8780629Z ^[[36;1m./node_modules/.bin/vite &^[[0m
+database	Check API readiness and loss of database through the Vite proxy	2026-12-20T03:11:33.8780931Z ^[[36;1mvite_pid=$!^[[0m
+database	Check API readiness and loss of database through the Vite proxy	2026-12-20T03:11:33.8781454Z ^[[36;1mtrap 'kill "$api_pid" "$vite_pid" 2>/dev/null || true; wait "$api_pid" "$vite_pid" 2>/dev/null || true' EXIT^[[0m
+database	Check API readiness and loss of database through the Vite proxy	2026-12-20T03:11:33.8781995Z ^[[36;1mhealth=http://localhost:5173/api/health^[[0m
+database	Check API readiness and loss of database through the Vite proxy	2026-12-20T03:11:33.8782638Z ^[[36;1mcurl --fail --silent --show-error --retry 12 --retry-connrefused --retry-delay 1 "$health" | tee /tmp/kanban-health.json^[[0m
+database	Check API readiness and loss of database through the Vite proxy	2026-12-20T03:11:33.8783260Z ^[[36;1mtest "$(cat /tmp/kanban-health.json)" = '{"status":"ok"}'^[[0m
+database	Check API readiness and loss of database through the Vite proxy	2026-12-20T03:11:33.8783714Z ^[[36;1mdocker compose stop db^[[0m
+database	Check API readiness and loss of database through the Vite proxy	2026-12-20T03:11:33.8784255Z ^[[36;1mtest "$(curl --silent --show-error --output /tmp/kanban-health.json --write-out '%{http_code}' "$health")" = 503^[[0m
+database	Check API readiness and loss of database through the Vite proxy	2026-12-20T03:11:33.8785039Z ^[[36;1mnode -e 'const assert = require("node:assert/strict"); assert.equal(require("/tmp/kanban-health.json").error.code, "UNAVAILABLE")'^[[0m
+database	Check API readiness and loss of database through the Vite proxy	2026-12-20T03:11:33.8806863Z shell: /usr/bin/bash -e {0}
+database	Check API readiness and loss of database through the Vite proxy	2026-12-20T03:11:33.8807221Z env:
+database	Check API readiness and loss of database through the Vite proxy	2026-12-20T03:11:33.8807800Z   DATABASE_URL: ***127.0.0.1:5432/kanban
+database	Check API readiness and loss of database through the Vite proxy	2026-12-20T03:11:33.8808507Z ##[endgroup]
+database	Check API readiness and loss of database through the Vite proxy	2026-12-20T03:11:33.8911470Z curl: (7) Failed to connect to localhost port 5173 after 0 ms: Could not connect to server
+database	Check API readiness and loss of database through the Vite proxy	2026-12-20T03:11:34.0641446Z 
+database	Check API readiness and loss of database through the Vite proxy	2026-12-20T03:11:34.0643472Z   ^[[32m^[[1mVITE^[[22m v7.3.8^[[39m  ^[[2mready in ^[[0m^[[1m154^[[22m^[[2m^[[0m ms^[[22m
+database	Check API readiness and loss of database through the Vite proxy	2026-12-20T03:11:34.0644457Z 
+database	Check API readiness and loss of database through the Vite proxy	2026-12-20T03:11:34.0645310Z   ^[[32m➜^[[39m  ^[[1mLocal^[[22m:   ^[[36mhttp://localhost:^[[1m5173^[[22m/^[[39m
+database	Check API readiness and loss of database through the Vite proxy	2026-12-20T03:11:34.9786907Z  Container kanban-db-1 Stopping 
+database	Check API readiness and loss of database through the Vite proxy	2026-12-20T03:11:34.9941925Z Conexão ociosa com o PostgreSQL interrompida.
+database	Check API readiness and loss of database through the Vite proxy	2026-12-20T03:11:36.7480904Z  Container kanban-db-1 Stopped 
+database	Check API readiness and loss of database through the Vite proxy	2026-12-20T03:11:36.7955331Z {"status":"ok"}
+database	Remove disposable database and volume	﻿2026-12-20T03:11:36.7992116Z ##[group]Run docker compose down --volumes
+database	Remove disposable database and volume	2026-12-20T03:11:36.7992530Z ^[[36;1mdocker compose down --volumes^[[0m
+database	Remove disposable database and volume	2026-12-20T03:11:36.8013988Z shell: /usr/bin/bash -e {0}
+database	Remove disposable database and volume	2026-12-20T03:11:36.8014309Z env:
+database	Remove disposable database and volume	2026-12-20T03:11:36.8014856Z   DATABASE_URL: ***127.0.0.1:5432/kanban
+database	Remove disposable database and volume	2026-12-20T03:11:36.8015163Z ##[endgroup]
+database	Remove disposable database and volume	2026-12-20T03:11:36.8611514Z  Container kanban-db-1 Stopping 
+database	Remove disposable database and volume	2026-12-20T03:11:36.8614360Z  Container kanban-db-1 Stopped 
+database	Remove disposable database and volume	2026-12-20T03:11:36.8614846Z  Container kanban-db-1 Removing 
+database	Remove disposable database and volume	2026-12-20T03:11:36.8717431Z  Container kanban-db-1 Removed 
+database	Remove disposable database and volume	2026-12-20T03:11:36.8726943Z  Volume kanban_kanban-data Removing 
+database	Remove disposable database and volume	2026-12-20T03:11:36.8727766Z  Network kanban_default Removing 
+database	Remove disposable database and volume	2026-12-20T03:11:36.9131254Z  Network kanban_default Removed 
+database	Remove disposable database and volume	2026-12-20T03:11:37.0212079Z  Volume kanban_kanban-data Removed 
+database	Post Run actions/setup-node@v4	﻿2026-12-20T03:11:37.0327321Z Post job cleanup.
+database	Post Run actions/setup-node@v4	2026-12-20T03:11:37.1365507Z (node:4551) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+database	Post Run actions/setup-node@v4	2026-12-20T03:11:37.1366640Z (Use `node --trace-deprecation ...` to show where the warning was created)
+database	Post Run actions/setup-node@v4	2026-12-20T03:11:37.1368254Z Cache hit occurred on the primary key node-cache-Linux-x64-npm-10e0409f77f1dd6198a5a862f307cab58639e0f0a4c14f19a60e147b3b8b07e9, not saving cache.
+database	Post Run actions/checkout@v4	﻿2026-12-20T03:11:37.1492970Z Post job cleanup.
+database	Post Run actions/checkout@v4	2026-12-20T03:11:37.2254600Z [command]/usr/bin/git version
+database	Post Run actions/checkout@v4	2026-12-20T03:11:37.2289550Z git version 2.56.1
+database	Post Run actions/checkout@v4	2026-12-20T03:11:37.2321109Z Temporarily overriding HOME='/home/runner/work/_temp/eb13cac1-6dda-49e1-b80d-b0d8aeac146d' before making global git config changes
+database	Post Run actions/checkout@v4	2026-12-20T03:11:37.2322769Z Adding repository directory to the temporary git global config as a safe directory
+database	Post Run actions/checkout@v4	2026-12-20T03:11:37.2326092Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/kanban/kanban
+database	Post Run actions/checkout@v4	2026-12-20T03:11:37.2358859Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+database	Post Run actions/checkout@v4	2026-12-20T03:11:37.2386743Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+database	Post Run actions/checkout@v4	2026-12-20T03:11:37.2605867Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+database	Post Run actions/checkout@v4	2026-12-20T03:11:37.2627797Z http.https://github.com/.extraheader
+database	Post Run actions/checkout@v4	2026-12-20T03:11:37.2637869Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+database	Post Run actions/checkout@v4	2026-12-20T03:11:37.2672087Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+database	Post Run actions/checkout@v4	2026-12-20T03:11:37.2933642Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+database	Post Run actions/checkout@v4	2026-12-20T03:11:37.2960471Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+database	Complete job	﻿2026-12-20T03:11:37.3283688Z Cleaning up orphan processes
+database	Complete job	2026-12-20T03:11:37.3759323Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-node@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
