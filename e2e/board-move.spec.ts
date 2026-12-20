@@ -1,14 +1,14 @@
-import { expect, type BrowserContext, type Page, test } from "@playwright/test";
+import { type BrowserContext, expect, type Page, test } from "@playwright/test";
 import {
   accountTasks,
   createGate,
   createMockAuthState,
   installMockAuthApi,
+  type MockTask,
   mockAccount,
   mockTask,
   seedSessionCookie,
   setAccountTasks,
-  type MockTask,
 } from "./helpers/mockAuthApi";
 
 const READY_STATE = '[data-board-phase="ready"]';
@@ -74,7 +74,7 @@ test("menu Mover para mostra só os três outros destinos, move via PATCH e pres
   );
   await expect(page.locator(`section[data-column="backlog"] .task-card`)).toHaveCount(0);
   await expect(page.locator(`section[data-column="backlog"] .column-count`)).toHaveText("0");
-  await expect(page.locator(`section[data-column="today"] .column-count`)).toHaveText("1");
+  await expect(page.locator(`section[data-column="today"] .column-count`)).toHaveText("1/3");
   await expect(page.locator(".board-success")).toHaveText(
     "Tarefa movida para Hoje e sincronizada com sua conta.",
   );
@@ -191,7 +191,7 @@ test("arraste nativo pelo marcador move, soltar na mesma coluna não chama a API
     "Primeira tarefa",
   );
   await expect(page.locator(`section[data-column="backlog"] .task-card`)).toHaveCount(0);
-  await expect(page.locator(`section[data-column="today"] .column-count`)).toHaveText("1");
+  await expect(page.locator(`section[data-column="today"] .column-count`)).toHaveText("1/3");
   await expect(page.locator(".board-success")).toHaveText(
     "Tarefa movida para Hoje e sincronizada com sua conta.",
   );

@@ -1,8 +1,9 @@
 import { type KeyboardEvent, useEffect, useId, useRef } from "react";
-import { COLUMNS, COLUMN_LABELS, type Column } from "./model";
+import { COLUMN_LABELS, COLUMNS, type Column } from "./model";
 
 interface MoveMenuProps {
   currentColumn: Column;
+  todayCount: number;
   open: boolean;
   disabled?: boolean;
   onOpen: () => void;
@@ -12,6 +13,7 @@ interface MoveMenuProps {
 
 export function MoveMenu({
   currentColumn,
+  todayCount,
   open,
   disabled = false,
   onOpen,
@@ -19,10 +21,12 @@ export function MoveMenu({
   onMove,
 }: MoveMenuProps) {
   const menuId = useId();
+  const limitHelpId = useId();
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const itemRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const destinations = COLUMNS.filter((column) => column !== currentColumn);
+  const todayBlocked = todayCount >= 3 && currentColumn !== "today";
 
   useEffect(() => {
     if (!open) {
@@ -104,24 +108,35 @@ export function MoveMenu({
           aria-label="Mover para"
           onKeyDown={handleMenuKeyDown}
         >
-          {destinations.map((column, index) => (
-            <button
-              key={column}
-              ref={(element) => {
-                itemRefs.current[index] = element;
-              }}
-              type="button"
-              className="move-menu-item"
-              role="menuitem"
-              disabled={disabled}
-              onClick={() => {
-                onMove(column);
-                onClose();
-              }}
-            >
-              {COLUMN_LABELS[column]}
-            </button>
-          ))}
+          {destinations.map((column, index) => {
+            const blocked = column === "today" && todayBlocked;
+            return (
+              <button
+                key={column}
+                ref={(element) => {
+                  itemRefs.current[index] = element;
+                }}
+                type="button"
+                className={`move-menu-item${blocked ? " move-menu-item-blocked" : ""}`}
+                role="menuitem"
+                aria-describedby={blocked ? limitHelpId : undefined}
+                data-today-blocked={blocked ? "true" : undefined}
+                disabled={disabled}
+                onClick={() => {
+                  onMove(column);
+                  onClose();
+                }}
+              >
+                <span>{COLUMN_LABELS[column]}</span>
+                {blocked && <span className="move-menu-badge">{todayCount}/3 · bloqueado</span>}
+              </button>
+            );
+          })}
+          {todayBlocked && (
+            <p id={limitHelpId} className="move-menu-help">
+              Limite atingido: escolher Hoje mantém o card aqui.
+            </p>
+          )}
         </div>
       )}
     </div>

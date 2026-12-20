@@ -17,6 +17,12 @@ function cardByTitle(page: Page, title: string) {
   });
 }
 
+async function moveThroughMenu(page: Page, title: string, destination: string) {
+  const card = cardByTitle(page, title);
+  await card.getByRole("button", { name: "Mover para" }).click();
+  await card.getByRole("menuitem", { name: destination, exact: true }).click();
+}
+
 async function registerThroughUi(page: Page, name: string, email: string) {
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 2, name: "Entrar" })).toBeVisible();
@@ -327,4 +333,250 @@ test("importação real: oferta após login, Agora não na sessão, consentiment
   } finally {
     await importPage.close();
   }
+});
+
+test("limite de Hoje real: contador, menu, arraste, teclado, 409 entre abas, mobile e liberação", async ({
+  page,
+  context,
+}) => {
+  const email = uniqueEmail("limite");
+  await registerThroughUi(page, "Ana Souza", email);
+
+  const todaySection = page.locator('section[data-column="today"]');
+  const counter = todaySection.locator(".today-counter");
+  await expect(counter).toHaveText("0/3");
+  await expect(counter).toHaveAttribute("data-limit-state", "neutral");
+  await expect(todaySection.locator(".today-help")).toHaveCount(0);
+  await expect(todaySection.locator(".column-empty")).toHaveText("Nenhuma tarefa em Hoje");
+
+  for (const title of [
+    "Hoje 1",
+    "Hoje 2",
+    "Hoje 3",
+    "Disputa aba A",
+    "Disputa aba B",
+    "Disputa teclado",
+  ]) {
+    await createTaskThroughUi(page, title);
+  }
+
+  await moveThroughMenu(page, "Hoje 1", "Hoje");
+  await expect(counter).toHaveText("1/3");
+  await moveThroughMenu(page, "Hoje 2", "Hoje");
+  await expect(counter).toHaveText("2/3");
+
+  const otherTab = await context.newPage();
+  try {
+    await otherTab.goto("/");
+    await expect(otherTab.locator(READY_STATE)).toBeVisible();
+    await expect(otherTab.locator('section[data-column="today"] .today-counter')).toHaveText("2/3");
+
+    await moveThroughMenu(page, "Hoje 3", "Hoje");
+    await expect(counter).toHaveText("3/3");
+    await expect(counter).toHaveAttribute("data-limit-state", "limit");
+    await expect(todaySection.locator(".today-help")).toHaveText(
+      "Limite atingido · libere espaço em Hoje",
+    );
+    await expect(page.locator('section[data-column="today"] .task-title')).toHaveText([
+      "Hoje 1",
+      "Hoje 2",
+      "Hoje 3",
+    ]);
+
+    const staleCard = cardByTitle(otherTab, "Disputa aba A");
+    await staleCard.getByRole("button", { name: "Mover para" }).click();
+    const staleToday = staleCard.getByRole("menuitem", { name: /Hoje/ });
+    await expect(staleToday).not.toContainText("bloqueado");
+    await staleToday.click();
+
+    const otherCounter = otherTab.locator('section[data-column="today"] .today-counter');
+    await expect(otherTab.locator(".board-limit-notice")).toHaveText(
+      "Hoje já tem 3 tarefas (3/3). Para adicionar outra, mova ou conclua uma tarefa que já está em Hoje.",
+    );
+    await expect(otherCounter).toHaveText("3/3");
+    await expect(otherCounter).toHaveAttribute("data-limit-state", "limit");
+    await expect(otherTab.locator('section[data-column="today"] .today-help')).toHaveText(
+      "Limite atingido · libere espaço em Hoje",
+    );
+    await expect(otherTab.locator(".board-alert-error")).toHaveCount(0);
+    await expect(otherTab.getByRole("button", { name: "Tentar novamente" })).toHaveCount(0);
+    await expect(staleCard).toBeFocused();
+    await expect(staleCard.locator(".task-title")).toHaveText("Disputa aba A");
+    await expect(otherTab.locator('section[data-column="backlog"] .task-title')).toContainText([
+      "Disputa aba A",
+      "Disputa aba B",
+      "Disputa teclado",
+    ]);
+    await expect(otherTab.locator('section[data-column="today"] .task-title')).toHaveCount(3);
+  } finally {
+    await otherTab.close();
+  }
+
+  const menuCard = cardByTitle(page, "Disputa aba B");
+  await menuCard.getByRole("button", { name: "Mover para" }).click();
+  const blockedToday = menuCard.getByRole("menuitem", { name: /Hoje/ });
+  await expect(blockedToday).toContainText("3/3 · bloqueado");
+  await expect(menuCard.getByRole("menu")).toContainText(
+    "Limite atingido: escolher Hoje mantém o card aqui.",
+  );
+  await blockedToday.click();
+  await expect(page.locator(".board-limit-notice")).toHaveText(
+    "Hoje já tem 3 tarefas (3/3). Para adicionar outra, mova ou conclua uma tarefa que já está em Hoje.",
+  );
+  await expect(menuCard).toBeFocused();
+  await expect(menuCard.locator(".task-title")).toHaveText("Disputa aba B");
+  await expect(counter).toHaveText("3/3");
+  await expect(todaySection.locator(".task-card")).toHaveCount(3);
+
+  const keyboardCard = cardByTitle(page, "Disputa teclado");
+  await keyboardCard.getByRole("button", { name: "Mover para" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(keyboardCard.getByRole("menuitem", { name: /Hoje/ })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(keyboardCard).toBeFocused();
+  await expect(keyboardCard.locator(".task-title")).toHaveText("Disputa teclado");
+  await expect(counter).toHaveText("3/3");
+
+  await menuCard.locator(".drag-handle").dragTo(todaySection);
+  await expect(menuCard).toBeFocused();
+  await expect(menuCard.locator(".task-title")).toHaveText("Disputa aba B");
+  await expect(counter).toHaveText("3/3");
+  await expect(todaySection.locator(".task-card")).toHaveCount(3);
+
+  await moveThroughMenu(page, "Hoje 3", "Concluído");
+  await expect(counter).toHaveText("2/3");
+  await expect(counter).toHaveAttribute("data-limit-state", "neutral");
+  await expect(todaySection.locator(".today-help")).toHaveCount(0);
+  await expect(page.locator(".board-limit-notice")).toHaveCount(0);
+
+  await menuCard.locator(".drag-handle").dragTo(todaySection);
+  await expect(counter).toHaveText("3/3");
+  await expect(todaySection.locator(".task-title")).toHaveText([
+    "Hoje 1",
+    "Hoje 2",
+    "Disputa aba B",
+  ]);
+  await expect(page.locator(".board-success")).toHaveText(
+    "Tarefa movida para Hoje e sincronizada com sua conta.",
+  );
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await createTaskThroughUi(page, "Mobile bloqueada");
+  const mobileCard = cardByTitle(page, "Mobile bloqueada");
+  await mobileCard.getByRole("button", { name: "Mover para" }).click();
+  const mobileToday = mobileCard.getByRole("menuitem", { name: /Hoje/ });
+  await expect(mobileToday).toContainText("3/3 · bloqueado");
+  await mobileToday.click();
+  await expect(page.locator(".board-limit-notice")).toHaveText(
+    "Hoje já tem 3 tarefas. Para adicionar outra, mova ou conclua uma tarefa antes.",
+  );
+  await expect(mobileCard.locator(".task-title")).toHaveText("Mobile bloqueada");
+  await expect(counter).toHaveText("3/3");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
+    true,
+  );
+
+  await page.reload();
+  await expect(page.locator(READY_STATE)).toBeVisible();
+  await expect(page.locator('section[data-column="today"] .today-counter')).toHaveText("3/3");
+  await expect(page.locator('section[data-column="today"] .task-title')).toHaveText([
+    "Hoje 1",
+    "Hoje 2",
+    "Disputa aba B",
+  ]);
+});
+
+test("importação real acima do limite 5/3 mantém tudo visível, bloqueia entradas e libera em 2/3", async ({
+  page,
+}) => {
+  const email = uniqueEmail("limite-import");
+  const legacy = JSON.stringify({
+    version: 1,
+    tasks: [
+      { id: "h1", title: "Legado Hoje 1", column: "today" },
+      { id: "h2", title: "Legado Hoje 2", column: "today" },
+      { id: "h3", title: "Legado Hoje 3", column: "today" },
+      { id: "h4", title: "Legado Hoje 4", column: "today" },
+      { id: "h5", title: "Legado Hoje 5", column: "today" },
+      { id: "b1", title: "Legado Backlog", column: "backlog" },
+    ],
+  });
+
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 2, name: "Entrar" })).toBeVisible();
+  await page.evaluate(({ key, value }) => localStorage.setItem(key, value), {
+    key: "kanban.board.v1",
+    value: legacy,
+  });
+  await registerThroughUi(page, "Ana Souza", email);
+
+  const offer = page.getByRole("dialog");
+  await expect(offer).toBeVisible();
+  await offer.getByRole("button", { name: "Importar para minha conta" }).click();
+  await expect(
+    offer
+      .getByRole("status")
+      .filter({ hasText: "6 tarefas importadas e sincronizadas com sua conta." }),
+  ).toBeVisible();
+  await offer.getByRole("button", { name: "Ver meu quadro" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+
+  const todaySection = page.locator('section[data-column="today"]');
+  const counter = todaySection.locator(".today-counter");
+  await expect(counter).toHaveText("5/3");
+  await expect(counter).toHaveAttribute("data-limit-state", "over");
+  await expect(todaySection).toHaveAttribute("data-limit-state", "over");
+  await expect(todaySection.locator(".today-help")).toHaveText(
+    "Acima do limite · novas entradas bloqueadas",
+  );
+  await expect(todaySection.locator(".task-title")).toHaveText([
+    "Legado Hoje 1",
+    "Legado Hoje 2",
+    "Legado Hoje 3",
+    "Legado Hoje 4",
+    "Legado Hoje 5",
+  ]);
+  await expect(page.locator(".board-limit-banner")).toHaveText(
+    "Hoje está com 5/3 tarefas (acima do limite de 3). Nada foi movido ou apagado: todas continuam visíveis e só novas entradas estão bloqueadas.",
+  );
+  await expect(page.locator(".board-footer")).toHaveText(
+    "Acima do limite (5/3) · todas as tarefas seguem visíveis · nada é movido ou apagado · novas entradas bloqueadas até Hoje cair abaixo de 3.",
+  );
+
+  const backlogCard = cardByTitle(page, "Legado Backlog");
+  await backlogCard.getByRole("button", { name: "Mover para" }).click();
+  const blockedToday = backlogCard.getByRole("menuitem", { name: /Hoje/ });
+  await expect(blockedToday).toContainText("5/3 · bloqueado");
+  await blockedToday.click();
+  await expect(page.locator(".board-limit-notice")).toHaveText(
+    "Hoje já tem 5 tarefas (5/3). Para adicionar outra, mova ou conclua uma tarefa que já está em Hoje.",
+  );
+  await expect(backlogCard.locator(".task-title")).toHaveText("Legado Backlog");
+
+  await moveThroughMenu(page, "Legado Hoje 1", "Concluído");
+  await expect(counter).toHaveText("4/3");
+  await expect(todaySection).toHaveAttribute("data-limit-state", "over");
+  await moveThroughMenu(page, "Legado Hoje 2", "Concluído");
+  await expect(counter).toHaveText("3/3");
+  await expect(todaySection).toHaveAttribute("data-limit-state", "limit");
+  await expect(page.locator(".board-limit-banner")).toHaveCount(0);
+  await expect(page.locator(".board-limit-notice")).toHaveCount(0);
+  await expect(todaySection.locator(".task-title")).toHaveCount(3);
+
+  await moveThroughMenu(page, "Legado Hoje 3", "Concluído");
+  await expect(counter).toHaveText("2/3");
+  await expect(counter).toHaveAttribute("data-limit-state", "neutral");
+  await expect(todaySection.locator(".today-help")).toHaveCount(0);
+
+  await backlogCard.getByRole("button", { name: "Mover para" }).click();
+  const freeToday = backlogCard.getByRole("menuitem", { name: /Hoje/ });
+  await expect(freeToday).not.toContainText("bloqueado");
+  await freeToday.click();
+  await expect(counter).toHaveText("3/3");
+  await expect(todaySection.locator(".task-title")).toHaveText([
+    "Legado Hoje 4",
+    "Legado Hoje 5",
+    "Legado Backlog",
+  ]);
+  await expect(page.locator(".board-alert-error")).toHaveCount(0);
 });

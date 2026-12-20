@@ -1,12 +1,12 @@
-import { expect, type BrowserContext, type Page, test } from "@playwright/test";
+import { type BrowserContext, expect, type Page, test } from "@playwright/test";
 import {
   accountTasks,
   createMockAuthState,
   installMockAuthApi,
+  type MockTask,
   mockAccount,
   seedSessionCookie,
   setAccountTasks,
-  type MockTask,
 } from "./helpers/mockAuthApi";
 
 const READY_STATE = '[data-board-phase="ready"]';
@@ -42,9 +42,10 @@ test("quadro vazio da conta mostra quatro colunas, contagens zeradas e orientaç
   for (const label of ["Backlog", "Hoje", "Em andamento", "Concluído"]) {
     await expect(page.getByRole("heading", { level: 2, name: label })).toBeVisible();
   }
-  for (const column of ["backlog", "today", "doing", "done"]) {
+  for (const column of ["backlog", "doing", "done"]) {
     await expect(page.locator(`section[data-column="${column}"] .column-count`)).toHaveText("0");
   }
+  await expect(page.locator('section[data-column="today"] .column-count')).toHaveText("0/3");
   await expect(page.locator(`section[data-column="backlog"] .column-empty`)).toHaveText(
     "Nenhuma tarefa em Backlog",
   );
@@ -90,7 +91,7 @@ test("cria tarefa na API, confirma só após resposta, limpa o campo e mantém a
     "Revisar orçamento mensal",
   );
   await expect(page.locator(`section[data-column="backlog"] .column-count`)).toHaveText("1");
-  await expect(page.locator(`section[data-column="today"] .column-count`)).toHaveText("0");
+  await expect(page.locator(`section[data-column="today"] .column-count`)).toHaveText("0/3");
 
   const postRequests = api.requests.filter(
     (request) => request.path === "/api/tasks" && request.method === "POST",

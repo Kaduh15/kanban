@@ -1,11 +1,12 @@
 import { useEffect, useRef } from "react";
-import type { Column, Task } from "./model";
 import { MoveMenu } from "./MoveMenu";
+import type { Column, Task } from "./model";
 
 export const TASK_DRAG_TYPE = "application/x-kanban-task-id";
 
 interface CardProps {
   task: Task;
+  todayCount: number;
   menuOpen: boolean;
   dragging: boolean;
   busy?: boolean;
@@ -19,6 +20,7 @@ interface CardProps {
 
 export function Card({
   task,
+  todayCount,
   menuOpen,
   dragging,
   busy = false,
@@ -70,6 +72,7 @@ export function Card({
       </div>
       <MoveMenu
         currentColumn={task.column}
+        todayCount={todayCount}
         open={menuOpen}
         disabled={busy}
         onOpen={() => onOpenMenu(task.id)}

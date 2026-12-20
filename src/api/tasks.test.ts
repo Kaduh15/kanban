@@ -73,6 +73,30 @@ describe("API de tarefas", () => {
     });
   });
 
+  it("propaga 409 TODAY_LIMIT_REACHED do movimento", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      jsonResponse(
+        {
+          error: {
+            code: "TODAY_LIMIT_REACHED",
+            message: "Hoje atingiu o limite de 3 tarefas.",
+          },
+        },
+        409,
+      ),
+    );
+
+    const result = await moveTask("t1", { operationId: "op-2", column: "today" });
+
+    expect(result).toMatchObject({
+      ok: false,
+      status: 409,
+      code: "TODAY_LIMIT_REACHED",
+      message: "Hoje atingiu o limite de 3 tarefas.",
+      networkError: false,
+    });
+  });
+
   it("trata respostas inválidas como INVALID_RESPONSE", async () => {
     const fetchSpy = vi
       .spyOn(globalThis, "fetch")

@@ -322,7 +322,7 @@ test("cadastro valida nome, e-mail e senha, cria a conta e abre o quadro vazio d
   await expect(page.getByRole("status").filter({ hasText: SUCCESS_TEXT })).toBeVisible();
   await expect(page.locator(READY_STATE)).toBeVisible();
   await expect(page.locator(".board-column")).toHaveCount(4);
-  await expect(page.locator(".column-count")).toHaveText(["0", "0", "0", "0"]);
+  await expect(page.locator(".column-count")).toHaveText(["0", "0/3", "0", "0"]);
   await expect(page.locator(".task-card")).toHaveCount(0);
   await expect(page.locator(".task-form")).toBeVisible();
   await expect(

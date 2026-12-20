@@ -614,6 +614,21 @@ export async function installMockAuthApi(
         await json(route, 404, errorBody("TASK_NOT_FOUND", "Tarefa não encontrada."));
         return;
       }
+      if (
+        current.column !== column &&
+        column === "today" &&
+        board.filter((task) => task.column === "today").length >= 3
+      ) {
+        await json(
+          route,
+          409,
+          errorBody(
+            "TODAY_LIMIT_REACHED",
+            "Hoje atingiu o limite de 3 tarefas. Mova ou conclua uma tarefa antes de adicionar outra.",
+          ),
+        );
+        return;
+      }
       if (await applyMutationFailure(route, false)) {
         return;
       }
