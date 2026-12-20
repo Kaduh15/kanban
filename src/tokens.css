@@ -1,0 +1,130 @@
+/*
+ * Design System v2 — Minimalista Técnico (Linear / Raycast), Issue #48.
+ * Tokens semânticos claro/escuro, tipografia, espaçamento, raios e elevação.
+ * text.muted ajustado para >= 4,5:1 em todas as superfícies de cada tema.
+ */
+:root {
+  color-scheme: light;
+  --font-sans:
+    "Inter", "Inter var", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --bg-canvas: #f6f6f7;
+  --bg-surface: #ffffff;
+  --bg-subtle: #f1f1f3;
+  --border-default: #e4e4e7;
+  --border-strong: #d4d4d8;
+  --text-primary: #09090b;
+  --text-secondary: #52525b;
+  --text-muted: #5f5f6a;
+  --accent-primary: #18181b;
+  --accent-primary-hover: #27272a;
+  --accent-on-primary: #ffffff;
+  --accent-soft: #eef2ff;
+  --accent-soft-border: #c7d2fe;
+  --accent-soft-text: #3730a3;
+  --success-fg: #047857;
+  --success-bg: #ecfdf5;
+  --success-border: #a7f3d0;
+  --warning-fg: #aa4e08;
+  --warning-bg: #fffbeb;
+  --warning-border: #fde68a;
+  --danger-fg: #be123c;
+  --danger-bg: #fff1f2;
+  --danger-border: #fecdd3;
+  --danger-solid: #be123c;
+  --danger-solid-hover: #9f1239;
+  --danger-on-solid: #ffffff;
+  --focus-ring: #4f46e5;
+  --overlay: rgba(9, 9, 11, 0.48);
+
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-card: 10px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-pill: 999px;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  --shadow-card: none;
+  --shadow-popover: 0 10px 28px rgba(9, 9, 11, 0.14), 0 2px 6px rgba(9, 9, 11, 0.06);
+  --shadow-modal: 0 18px 48px rgba(9, 9, 11, 0.16), 0 2px 6px rgba(9, 9, 11, 0.06);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg-canvas: #09090b;
+  --bg-surface: #18181b;
+  --bg-subtle: #111114;
+  --border-default: #27272a;
+  --border-strong: #3f3f46;
+  --text-primary: #f4f4f5;
+  --text-secondary: #a1a1aa;
+  --text-muted: #8f8f99;
+  --accent-primary: #f4f4f5;
+  --accent-primary-hover: #e4e4e7;
+  --accent-on-primary: #09090b;
+  --accent-soft: #1e1b4b;
+  --accent-soft-border: #3730a3;
+  --accent-soft-text: #c7d2fe;
+  --success-fg: #34d399;
+  --success-bg: #052e16;
+  --success-border: #065f46;
+  --warning-fg: #fbbf24;
+  --warning-bg: #271a05;
+  --warning-border: #78350f;
+  --danger-fg: #fb7185;
+  --danger-bg: #2b0a14;
+  --danger-border: #881337;
+  --danger-solid: #fb7185;
+  --danger-solid-hover: #fda4af;
+  --danger-on-solid: #09090b;
+  --focus-ring: #818cf8;
+  --overlay: rgba(0, 0, 0, 0.66);
+  --shadow-popover: 0 12px 32px rgba(0, 0, 0, 0.5), 0 2px 8px rgba(0, 0, 0, 0.35);
+  --shadow-modal: 0 20px 56px rgba(0, 0, 0, 0.6), 0 2px 8px rgba(0, 0, 0, 0.4);
+}
+
+/* Fallback de primeira pintura quando o JS ainda não aplicou data-theme. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    color-scheme: dark;
+    --bg-canvas: #09090b;
+    --bg-surface: #18181b;
+    --bg-subtle: #111114;
+    --border-default: #27272a;
+    --border-strong: #3f3f46;
+    --text-primary: #f4f4f5;
+    --text-secondary: #a1a1aa;
+    --text-muted: #8f8f99;
+    --accent-primary: #f4f4f5;
+    --accent-primary-hover: #e4e4e7;
+    --accent-on-primary: #09090b;
+    --accent-soft: #1e1b4b;
+    --accent-soft-border: #3730a3;
+    --accent-soft-text: #c7d2fe;
+    --success-fg: #34d399;
+    --success-bg: #052e16;
+    --success-border: #065f46;
+    --warning-fg: #fbbf24;
+    --warning-bg: #271a05;
+    --warning-border: #78350f;
+    --danger-fg: #fb7185;
+    --danger-bg: #2b0a14;
+    --danger-border: #881337;
+    --danger-solid: #fb7185;
+    --danger-solid-hover: #fda4af;
+    --danger-on-solid: #09090b;
+    --focus-ring: #818cf8;
+    --overlay: rgba(0, 0, 0, 0.66);
+    --shadow-popover: 0 12px 32px rgba(0, 0, 0, 0.5), 0 2px 8px rgba(0, 0, 0, 0.35);
+    --shadow-modal: 0 20px 56px rgba(0, 0, 0, 0.6), 0 2px 8px rgba(0, 0, 0, 0.4);
+  }
+}

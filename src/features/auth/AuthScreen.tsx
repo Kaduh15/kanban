@@ -1,4 +1,4 @@
-import { type FormEvent, type RefObject, useEffect, useRef, useState } from "react";
+import { type FormEvent, type ReactNode, type RefObject, useEffect, useRef, useState } from "react";
 import { login, register } from "../../api/auth";
 import type { User } from "../../api/types";
 import { AuthLayout } from "./AuthLayout";
@@ -30,6 +30,7 @@ export interface AuthScreenProps {
   readonly pendingLogout: boolean;
   readonly loggingOut: boolean;
   readonly logoutError: string | null;
+  readonly themeControl?: ReactNode;
   readonly onRetryLogout: () => void;
   readonly onAuthenticated: (user: User) => void;
 }
@@ -605,6 +606,7 @@ export function AuthScreen({
   pendingLogout,
   loggingOut,
   logoutError,
+  themeControl,
   onRetryLogout,
   onAuthenticated,
 }: AuthScreenProps) {
@@ -613,7 +615,11 @@ export function AuthScreen({
   const blocked = pendingLogout || loggingOut || logoutError !== null;
 
   return (
-    <AuthLayout footer={mode === "login" ? MESSAGES.loginFooter : MESSAGES.registerFooter}>
+    <AuthLayout
+      footer={mode === "login" ? MESSAGES.loginFooter : MESSAGES.registerFooter}
+      themeControl={themeControl}
+      variant={mode}
+    >
       {notice !== null && (
         <p
           className={`board-success auth-notice${noticeTone === "neutral" ? " auth-notice-neutral" : ""}`}
@@ -630,8 +636,8 @@ export function AuthScreen({
         <h2 id="auth-title">{mode === "login" ? "Entrar" : "Criar conta"}</h2>
         <p className="auth-subtitle">
           {mode === "login"
-            ? "Acesse seu quadro pessoal em qualquer aparelho."
-            : "Comece com seu nome, e-mail e uma senha."}
+            ? "Use seu e-mail e senha para acessar seu quadro."
+            : "Leva menos de um minuto para começar."}
         </p>
         {loggingOut && (
           <p className="auth-info" role="status">
