@@ -212,6 +212,21 @@ test("tema persistente por conta com origem, sessão e payload validados", async
     "ORIGIN_DENIED",
   );
   assert.equal((await put({ theme: "dark" })).json().error.code, "SESSION_REQUIRED");
+  const invalidRequests = [
+    { headers: { origin, cookie: first, "content-type": "text/plain" }, status: 400 },
+    { headers: { origin: "https://example.org", cookie: first }, status: 403 },
+    { headers: { origin }, status: 401 },
+  ];
+  for (const { headers, status } of invalidRequests) {
+    const response = await app.inject({
+      method: "PUT",
+      url: "/api/me/theme",
+      headers,
+      payload: { theme: "dark" },
+    });
+    assert.equal(response.statusCode, status);
+    assert.equal(response.headers["cache-control"], "no-store");
+  }
   for (const payload of [
     [],
     {},
