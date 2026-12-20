@@ -1,8 +1,18 @@
 import { createHash, randomUUID } from "node:crypto";
 import type { Pool, PoolClient } from "pg";
-import { type Column, columns, type Task } from "./input.ts";
+import { type Column, columns, type Details, emptyDetails, type Task } from "./input.ts";
 
-type Receipt = { task: Task } | { imported: number };
+type HistoricalTask = Pick<Task, "id" | "title" | "column"> & Partial<Details>;
+type Receipt = { task: HistoricalTask } | { imported: number } | { deletedId: string };
+const taskFields = "id, title, column_key AS column, description, priority, label";
+
+function fingerprint(request: object) {
+  return createHash("sha256").update(JSON.stringify(request)).digest("hex");
+}
+
+function notFound() {
+  return new BoardError(404, "TASK_NOT_FOUND", "Tarefa não encontrada.");
+}
 
 export class BoardError extends Error {
   readonly status: number;
@@ -46,7 +56,10 @@ export function boardStore(pool: Pool) {
       const result = await pool.query<{ tasks: Task[] }>(
         `SELECT COALESCE((
           SELECT jsonb_agg(
-            jsonb_build_object('id', id, 'title', title, 'column', column_key)
+            jsonb_build_object(
+              'id', id, 'title', title, 'column', column_key,
+              'description', description, 'priority', priority, 'label', label
+            )
             ORDER BY array_position($2::text[], column_key), position
           )
           FROM tasks WHERE user_id = sessions.user_id
@@ -63,8 +76,9 @@ export function boardStore(pool: Pool) {
       operationId: string,
       request: object,
       apply: (client: PoolClient, user: string) => Promise<Receipt>,
+      legacyRequest?: object,
     ) {
-      const requestHash = createHash("sha256").update(JSON.stringify(request)).digest("hex");
+      const requestHash = fingerprint(request);
       return transaction(pool, async (client) => {
         const account = await client.query<{ id: string }>(
           `SELECT users.id FROM sessions JOIN users ON users.id = sessions.user_id
@@ -80,14 +94,19 @@ export function boardStore(pool: Pool) {
         );
         const receipt = previous.rows[0];
         if (receipt) {
-          if (receipt.request_hash !== requestHash) {
+          if (
+            receipt.request_hash !== requestHash &&
+            (!legacyRequest || receipt.request_hash !== fingerprint(legacyRequest))
+          ) {
             throw new BoardError(
               409,
               "OPERATION_CONFLICT",
               "Esta operação já foi usada com outros dados.",
             );
           }
-          return receipt.result;
+          return "task" in receipt.result
+            ? { task: { ...emptyDetails, ...receipt.result.task } }
+            : receipt.result;
         }
 
         const result = await apply(client, user);
@@ -105,20 +124,25 @@ export async function insertTasks(client: PoolClient, user: string, tasks: Omit<
   const input = tasks.map((task) => ({ ...task, id: randomUUID() }));
   await client.query(
     `WITH incoming AS (
-      SELECT id, title, column_key,
+      SELECT id, title, column_key, description, priority, label,
              row_number() OVER (PARTITION BY column_key ORDER BY ordinal) AS offset_in_column
-      FROM unnest($2::uuid[], $3::text[], $4::text[]) WITH ORDINALITY AS batch(id, title, column_key, ordinal)
+      FROM unnest($2::uuid[], $3::text[], $4::text[], $5::text[], $6::text[], $7::text[])
+      WITH ORDINALITY AS batch(id, title, column_key, description, priority, label, ordinal)
     ), current_positions AS (
       SELECT column_key, max(position) AS last FROM tasks WHERE user_id = $1 GROUP BY column_key
     )
-    INSERT INTO tasks (id, user_id, title, column_key, position)
-    SELECT incoming.id, $1, title, incoming.column_key, COALESCE(last, 0) + offset_in_column
+    INSERT INTO tasks (id, user_id, title, column_key, position, description, priority, label)
+    SELECT incoming.id, $1, title, incoming.column_key, COALESCE(last, 0) + offset_in_column,
+           description, priority, label
     FROM incoming LEFT JOIN current_positions USING (column_key)`,
     [
       user,
       input.map((task) => task.id),
       input.map((task) => task.title),
       input.map((task) => task.column),
+      input.map((task) => task.description),
+      input.map((task) => task.priority),
+      input.map((task) => task.label),
     ],
   );
   return input;
@@ -126,12 +150,12 @@ export async function insertTasks(client: PoolClient, user: string, tasks: Omit<
 
 export async function moveTask(client: PoolClient, user: string, id: string, column: Column) {
   const current = await client.query<Task>(
-    "SELECT id, title, column_key AS column FROM tasks WHERE user_id = $1 AND id = $2",
+    `SELECT ${taskFields} FROM tasks WHERE user_id = $1 AND id = $2`,
     [user, id],
   );
   const task = current.rows[0];
   if (!task) {
-    throw new BoardError(404, "TASK_NOT_FOUND", "Tarefa não encontrada.");
+    throw notFound();
   }
   if (task.column === column) return task;
 
@@ -157,4 +181,23 @@ export async function moveTask(client: PoolClient, user: string, id: string, col
     [user, id, column],
   );
   return { ...task, column };
+}
+
+export async function editTask(client: PoolClient, user: string, id: string, details: Details) {
+  const { rows } = await client.query<Task>(
+    `UPDATE tasks SET title = $3, description = $4, priority = $5, label = $6
+     WHERE user_id = $1 AND id = $2 RETURNING ${taskFields}`,
+    [user, id, details.title, details.description, details.priority, details.label],
+  );
+  if (!rows[0]) throw notFound();
+  return rows[0];
+}
+
+export async function deleteTask(client: PoolClient, user: string, id: string) {
+  const { rows } = await client.query<{ id: string }>(
+    "DELETE FROM tasks WHERE user_id = $1 AND id = $2 RETURNING id",
+    [user, id],
+  );
+  if (!rows[0]) throw notFound();
+  return rows[0].id;
 }

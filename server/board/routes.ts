@@ -1,8 +1,16 @@
 import type { FastifyInstance, FastifyReply } from "fastify";
 import type { Pool } from "pg";
 import { readToken, tokenHash } from "../auth/session.ts";
-import { isColumn, isTitle, isUuid, legacyTasks, object } from "./input.ts";
-import { BoardError, boardStore, insertTasks, moveTask, sessionRequired } from "./store.ts";
+import { emptyDetails, isColumn, isUuid, legacyTasks, object, readDetails } from "./input.ts";
+import {
+  BoardError,
+  boardStore,
+  deleteTask,
+  editTask,
+  insertTasks,
+  moveTask,
+  sessionRequired,
+} from "./store.ts";
 
 function invalid(reply: FastifyReply, field?: string) {
   return reply
@@ -63,20 +71,27 @@ export async function registerBoard(app: FastifyInstance, pool: Pool, origin: st
     board.post("/api/tasks", async (request, reply) => {
       const session = sessionHash(request.headers.cookie);
       const body = object(request.body);
-      const { operationId, title } = body;
+      const { operationId } = body;
       if (!isUuid(operationId)) return invalid(reply, "operationId");
-      if (!isTitle(title)) return invalid(reply, "title");
-      if (Object.keys(body).length !== 2) return invalid(reply);
+      const { details, field } = readDetails(body, false);
+      if (!details) return invalid(reply, field);
+      if (
+        Object.keys(body).some(
+          (key) => !["operationId", "title", "description", "priority", "label"].includes(key),
+        )
+      )
+        return invalid(reply);
+      const simple =
+        details.description === null && details.priority === null && details.label === null;
       const result = await store.mutate(
         session,
         operationId,
-        { kind: "create", title },
+        simple ? { kind: "create", title: details.title } : { kind: "create", ...details },
         async (client, user) => {
-          const [task] = await insertTasks(client, user, [
-            { title: title.trim(), column: "backlog" },
-          ]);
+          const [task] = await insertTasks(client, user, [{ ...details, column: "backlog" }]);
           return { task };
         },
+        simple && body.title !== details.title ? { kind: "create", title: body.title } : undefined,
       );
       return reply.code(201).send(result);
     });
@@ -100,6 +115,37 @@ export async function registerBoard(app: FastifyInstance, pool: Pool, origin: st
       );
     });
 
+    board.put<{ Params: { id: string } }>("/api/tasks/:id/details", async (request, reply) => {
+      const session = sessionHash(request.headers.cookie);
+      const id = request.params.id.toLowerCase();
+      const body = object(request.body);
+      const { operationId } = body;
+      if (!isUuid(operationId)) return invalid(reply, "operationId");
+      const { details, field } = readDetails(body, true);
+      if (!details) return invalid(reply, field);
+      if (Object.keys(body).length !== 5) return invalid(reply);
+      if (!isUuid(id)) throw new BoardError(404, "TASK_NOT_FOUND", "Tarefa não encontrada.");
+      return store.mutate(
+        session,
+        operationId,
+        { kind: "edit", id, ...details },
+        async (client, user) => ({ task: await editTask(client, user, id, details) }),
+      );
+    });
+
+    board.delete<{ Params: { id: string } }>("/api/tasks/:id", async (request, reply) => {
+      const session = sessionHash(request.headers.cookie);
+      const id = request.params.id.toLowerCase();
+      const body = object(request.body);
+      const { operationId } = body;
+      if (!isUuid(operationId)) return invalid(reply, "operationId");
+      if (Object.keys(body).length !== 1) return invalid(reply);
+      if (!isUuid(id)) throw new BoardError(404, "TASK_NOT_FOUND", "Tarefa não encontrada.");
+      return store.mutate(session, operationId, { kind: "delete", id }, async (client, user) => ({
+        deletedId: await deleteTask(client, user, id),
+      }));
+    });
+
     board.post("/api/tasks/import", async (request, reply) => {
       const session = sessionHash(request.headers.cookie);
       const body = object(request.body);
@@ -112,7 +158,7 @@ export async function registerBoard(app: FastifyInstance, pool: Pool, origin: st
         await insertTasks(
           client,
           user,
-          tasks.map(({ title, column }) => ({ title: title.trim(), column })),
+          tasks.map(({ title, column }) => ({ ...emptyDetails, title: title.trim(), column })),
         );
         return { imported: tasks.length };
       });
