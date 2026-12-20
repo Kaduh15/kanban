@@ -10,7 +10,7 @@ test("migração repetida, quadro vazio, unicidade e chaves estrangeiras", async
   const database = createDatabase();
   try {
     const versions = await database.query("SELECT version FROM schema_migrations ORDER BY version");
-    assert.deepEqual(versions.rows, [{ version: "001" }]);
+    assert.deepEqual(versions.rows, [{ version: "001" }, { version: "002" }]);
     const client = await database.connect();
     try {
       await client.query("BEGIN");
