@@ -265,6 +265,7 @@ test("som suave: liga por gesto e, com áudio bloqueado, avisa sem quebrar o ale
   );
 
   await card.getByRole("button", { name: "Iniciar", exact: true }).click();
+  await expect(card.locator(".task-timer")).toHaveAttribute("data-timer-state", "running");
   expireMockTimer(state, account, taskId);
   await refreshFromServer(page);
   await expect(page.locator(".pomodoro-finish-alert")).toContainText(

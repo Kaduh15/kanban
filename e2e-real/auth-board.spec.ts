@@ -510,7 +510,7 @@ test("limite de Hoje real: contador, menu, arraste, teclado, 409 entre abas, mob
   await expect(keyboardCard.locator(".task-title")).toHaveText("Disputa teclado");
   await expect(counter).toHaveText("3/3");
 
-  await menuCard.locator(".drag-handle").dragTo(todaySection);
+  await menuCard.locator(".drag-handle").dragTo(todaySection, { targetPosition: { x: 24, y: 24 } });
   await expect(menuCard).toBeFocused();
   await expect(menuCard.locator(".task-title")).toHaveText("Disputa aba B");
   await expect(counter).toHaveText("3/3");
@@ -522,7 +522,7 @@ test("limite de Hoje real: contador, menu, arraste, teclado, 409 entre abas, mob
   await expect(todaySection.locator(".today-help")).toHaveCount(0);
   await expect(page.locator(".board-limit-notice")).toHaveCount(0);
 
-  await menuCard.locator(".drag-handle").dragTo(todaySection);
+  await menuCard.locator(".drag-handle").dragTo(todaySection, { targetPosition: { x: 24, y: 24 } });
   await expect(counter).toHaveText("3/3");
   await expect(todaySection.locator(".task-title")).toHaveText([
     "Hoje 1",
@@ -1094,7 +1094,9 @@ test("busca e filtros reais: 1 visível de 3 em Hoje bloqueia quarta entrada, ed
   await expect(counter).toHaveText("3/3");
   await expect(todaySection.locator(".task-title")).toHaveText(["Revisar orçamento mensal"]);
 
-  await backlogCard.locator(".drag-handle").dragTo(todaySection);
+  await backlogCard
+    .locator(".drag-handle")
+    .dragTo(todaySection, { targetPosition: { x: 24, y: 24 } });
   await expect(page.locator(".board-limit-notice")).toHaveText(
     "Hoje já tem 3 tarefas (3/3). Para adicionar outra, mova ou conclua uma tarefa que já está em Hoje.",
   );

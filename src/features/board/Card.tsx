@@ -55,7 +55,6 @@ export function Card({
   useEffect(() => {
     if (focusRequest > 0) {
       cardRef.current?.focus();
-      cardRef.current?.scrollIntoView?.({ block: "nearest" });
     }
   }, [focusRequest]);
 

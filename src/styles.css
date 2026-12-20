@@ -1051,7 +1051,7 @@ button:focus-visible {
 }
 
 .task-card-actions .move-menu {
-  flex: 1 1 120px;
+  flex: 1 1 96px;
   margin-top: 0;
   padding-top: 0;
   border-top: none;
@@ -1387,10 +1387,11 @@ button:focus-visible {
 
 .task-timer {
   display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-top: 10px;
-  padding: 8px 10px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  margin-top: 8px;
+  padding: 4px 6px;
   border: 1px solid #d8d5cd;
   border-radius: 6px;
   background: #f8f7f4;
@@ -1410,28 +1411,28 @@ button:focus-visible {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 8px;
+  gap: 6px;
+  min-width: 0;
 }
 
 .timer-mode {
   color: #344054;
-  font-size: 0.78rem;
+  font-size: 0.7rem;
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.02em;
 }
 
 .timer-display {
-  font-size: 1.35rem;
+  font-size: 1rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   line-height: 1.1;
 }
 
 .focus-cycles {
-  margin-left: auto;
   color: #52606d;
-  font-size: 0.82rem;
+  font-size: 0.75rem;
   font-weight: 600;
 }
 
@@ -1445,17 +1446,18 @@ button:focus-visible {
 .task-timer-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 4px;
+  margin-left: auto;
 }
 
 .timer-action {
-  min-height: 40px;
-  padding: 6px 10px;
+  min-height: 34px;
+  padding: 3px 6px;
   border: 1px solid #98a2b3;
   border-radius: 6px;
   background: #ffffff;
   color: #1d2939;
-  font-size: 0.85rem;
+  font-size: 0.78rem;
   font-weight: 700;
   cursor: pointer;
 }
@@ -1527,8 +1529,16 @@ button:focus-visible {
     width: 100%;
   }
 
+  .task-timer-actions {
+    width: 100%;
+    margin-left: 0;
+  }
+
   .task-timer-actions .timer-action {
     flex: 1 1 auto;
+    min-height: 44px;
+    padding: 6px 10px;
+    font-size: 0.85rem;
   }
 
   .pomodoro-hidden-actions {
