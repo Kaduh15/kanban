@@ -114,6 +114,16 @@ async function timerRowCountInDb(taskId: string): Promise<number> {
   });
 }
 
+async function themeInDb(email: string): Promise<string | null> {
+  return withDatabase(async (client) => {
+    const result = await client.query<{ theme: string | null }>(
+      "SELECT theme FROM users WHERE email = $1",
+      [email],
+    );
+    return result.rows[0]?.theme ?? null;
+  });
+}
+
 async function taskRowCountInDb(taskId: string): Promise<number> {
   return withDatabase(async (client) => {
     const result = await client.query<{ count: string }>(
@@ -1466,4 +1476,87 @@ test("Pomodoro real: áudio bloqueado avisa sem quebrar o alerta visual e respos
   expect(await focusCyclesInDb(taskId)).toBe(2);
   expect(completeOperations).toHaveLength(2);
   expect(completeOperations[1]).toBe(completeOperations[0]);
+});
+
+test("tema real por conta: persiste no PostgreSQL, sincroniza entre aparelhos, falha restaura e isola A/B", async ({
+  browser,
+}) => {
+  const contextA = await browser.newContext({
+    colorScheme: "light",
+    viewport: { width: 1280, height: 900 },
+  });
+  const pageA = await contextA.newPage();
+  const emailA = uniqueEmail("tema-a");
+  const emailB = uniqueEmail("tema-b");
+  const themeToggle = (target: Page) => target.getByRole("button", { name: /^Tema:/ });
+
+  await registerThroughUi(pageA, "Ana Tema", emailA);
+  await expect(pageA.locator("html")).toHaveAttribute("data-theme", "light");
+  await expect(themeToggle(pageA)).toHaveAccessibleName("Tema: Claro. Alternar para Escuro");
+
+  await themeToggle(pageA).click();
+  await expect(pageA.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect(themeToggle(pageA)).toHaveAccessibleName("Tema: Escuro. Alternar para Claro");
+  expect(await themeInDb(emailA)).toBe("dark");
+
+  await pageA.reload();
+  await expect(pageA.locator(READY_STATE)).toBeVisible();
+  await expect(pageA.locator("html")).toHaveAttribute("data-theme", "dark");
+  expect(await pageA.evaluate(() => localStorage.length + sessionStorage.length)).toBe(0);
+
+  const contextB = await browser.newContext({
+    colorScheme: "light",
+    viewport: { width: 1280, height: 900 },
+  });
+  const pageB = await contextB.newPage();
+  await pageB.goto("/");
+  await loginThroughUi(pageB, emailA, "Ana Tema");
+  await expect(pageB.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect(themeToggle(pageB)).toHaveAccessibleName("Tema: Escuro. Alternar para Claro");
+
+  let failOnce = true;
+  await pageB.route("**/api/me/theme", async (route) => {
+    if (failOnce) {
+      failOnce = false;
+      await route.abort("failed");
+      return;
+    }
+    await route.continue();
+  });
+  await themeToggle(pageB).click();
+  const alert = pageB.getByRole("alert");
+  await expect(alert).toContainText(
+    "Não foi possível salvar a preferência de tema. O tema anterior foi restaurado. Tente novamente.",
+  );
+  await expect(pageB.locator("html")).toHaveAttribute("data-theme", "dark");
+  expect(await themeInDb(emailA)).toBe("dark");
+
+  await alert.getByRole("button", { name: "Tentar novamente" }).click();
+  await expect(pageB.getByRole("alert")).toHaveCount(0);
+  await expect(pageB.locator("html")).toHaveAttribute("data-theme", "light");
+  expect(await themeInDb(emailA)).toBe("light");
+  await pageB.unroute("**/api/me/theme");
+
+  await pageA.reload();
+  await expect(pageA.locator(READY_STATE)).toBeVisible();
+  await expect(pageA.locator("html")).toHaveAttribute("data-theme", "light");
+
+  await themeToggle(pageA).click();
+  await expect(pageA.locator("html")).toHaveAttribute("data-theme", "dark");
+  expect(await themeInDb(emailA)).toBe("dark");
+
+  await logoutThroughUi(pageA);
+  await expect(pageA.locator("html")).toHaveAttribute("data-theme", "light");
+
+  await registerThroughUi(pageA, "Bia Tema", emailB);
+  await expect(pageA.locator("html")).toHaveAttribute("data-theme", "light");
+  await expect(themeToggle(pageA)).toHaveAccessibleName("Tema: Claro. Alternar para Escuro");
+  expect(await themeInDb(emailB)).toBeNull();
+
+  await logoutThroughUi(pageA);
+  await loginThroughUi(pageA, emailA, "Ana Tema");
+  await expect(pageA.locator("html")).toHaveAttribute("data-theme", "dark");
+
+  await contextA.close();
+  await contextB.close();
 });

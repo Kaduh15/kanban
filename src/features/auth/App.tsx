@@ -1,7 +1,14 @@
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { getSession, logout } from "../../api/auth";
-import type { User } from "../../api/types";
+import { saveTheme } from "../../api/theme";
+import type { Theme, User } from "../../api/types";
+import {
+  applyTheme,
+  systemTheme as readSystemTheme,
+  subscribeSystemTheme,
+} from "../../theme/theme";
 import { Board } from "../board/Board";
+import { ThemeToggle } from "../theme/ThemeToggle";
 import { AuthLayout } from "./AuthLayout";
 import { AuthScreen } from "./AuthScreen";
 import { MESSAGES } from "./messages";
@@ -53,6 +60,28 @@ export function App() {
   const revalidatingRef = useRef(false);
   const channelRef = useRef<BroadcastChannel | null>(null);
   const mountedRef = useRef(true);
+  const [systemTheme, setSystemTheme] = useState<Theme>(() => readSystemTheme());
+  const [themePreview, setThemePreview] = useState<Theme | null>(null);
+  const [themeSaving, setThemeSaving] = useState(false);
+  const [themeError, setThemeError] = useState<string | null>(null);
+  const [themeRetry, setThemeRetry] = useState<Theme | null>(null);
+  const themeAbortRef = useRef<AbortController | null>(null);
+  const themeSavingRef = useRef(false);
+  const themePreviewRef = useRef<Theme | null>(themePreview);
+  themePreviewRef.current = themePreview;
+
+  const confirmedTheme: Theme | null = state.kind === "authenticated" ? state.user.theme : null;
+  const effectiveTheme: Theme = themePreview ?? confirmedTheme ?? systemTheme;
+
+  const resetThemeOverride = useCallback(() => {
+    themeAbortRef.current?.abort();
+    themeAbortRef.current = null;
+    themeSavingRef.current = false;
+    setThemeSaving(false);
+    setThemePreview(null);
+    setThemeError(null);
+    setThemeRetry(null);
+  }, []);
 
   const broadcast = useCallback((message: AuthBroadcast) => {
     try {
@@ -82,11 +111,12 @@ export function App() {
       return;
     }
     if (result.status === 401) {
+      resetThemeOverride();
       setState(loggedOutState());
       return;
     }
     setState({ kind: "check-error" });
-  }, []);
+  }, [resetThemeOverride]);
 
   const performLogout = useCallback(
     async (generation: number) => {
@@ -101,6 +131,7 @@ export function App() {
       }
       if (result.ok || result.status === 401) {
         clearLogoutPending();
+        resetThemeOverride();
         broadcast({ type: "logout-complete" });
         setState(loggedOutState({ notice: MESSAGES.logoutSuccess }));
         return;
@@ -111,7 +142,7 @@ export function App() {
       broadcast({ type: "logout-failed", message: MESSAGES.logoutError });
       setState(loggedOutState({ pendingLogout: true, logoutError: MESSAGES.logoutError }));
     },
-    [broadcast],
+    [broadcast, resetThemeOverride],
   );
 
   const handleLogout = useCallback(() => {
@@ -120,11 +151,12 @@ export function App() {
     }
     const generation = ++generationRef.current;
     checkAbortRef.current?.abort();
+    resetThemeOverride();
     markLogoutPending();
     broadcast({ type: "logout" });
     setState(loggedOutState({ pendingLogout: true, loggingOut: true }));
     void performLogout(generation);
-  }, [broadcast, performLogout]);
+  }, [broadcast, performLogout, resetThemeOverride]);
 
   const handleRetryLogout = useCallback(() => {
     const current = stateRef.current;
@@ -133,11 +165,12 @@ export function App() {
     }
     const generation = ++generationRef.current;
     checkAbortRef.current?.abort();
+    resetThemeOverride();
     markLogoutPending();
     broadcast({ type: "logout" });
     setState(loggedOutState({ pendingLogout: true, loggingOut: true }));
     void performLogout(generation);
-  }, [broadcast, performLogout]);
+  }, [broadcast, performLogout, resetThemeOverride]);
 
   const handleAuthenticated = useCallback(
     (user: User) => {
@@ -147,20 +180,22 @@ export function App() {
         return;
       }
       generationRef.current += 1;
+      resetThemeOverride();
       setState({ kind: "authenticated", user });
       setRefreshToken((value) => value + 1);
       broadcast({ type: "session-changed" });
     },
-    [broadcast],
+    [broadcast, resetThemeOverride],
   );
 
   const handleRemoteLogout = useCallback(() => {
     generationRef.current += 1;
     checkAbortRef.current?.abort();
     logoutAbortRef.current?.abort();
+    resetThemeOverride();
     markLogoutPending();
     setState(loggedOutState({ pendingLogout: true, loggingOut: true }));
-  }, []);
+  }, [resetThemeOverride]);
 
   const handleBroadcastMessage = useCallback(
     (message: AuthBroadcast) => {
@@ -227,16 +262,99 @@ export function App() {
     }
     if (result.status === 401) {
       generationRef.current += 1;
+      resetThemeOverride();
       setState(loggedOutState({ notice: MESSAGES.sessionExpired, noticeTone: "neutral" }));
     }
-  }, []);
+  }, [resetThemeOverride]);
 
   const handleSessionExpired = useCallback(() => {
     generationRef.current += 1;
     checkAbortRef.current?.abort();
     logoutAbortRef.current?.abort();
+    resetThemeOverride();
     setState(loggedOutState({ notice: MESSAGES.sessionExpired, noticeTone: "neutral" }));
+  }, [resetThemeOverride]);
+
+  const handleThemeError = useCallback((message: string, retryTheme: Theme) => {
+    setThemeSaving(false);
+    themeSavingRef.current = false;
+    setThemePreview(null);
+    setThemeError(message);
+    setThemeRetry(retryTheme);
   }, []);
+
+  const saveThemeChoice = useCallback(
+    async (target: Theme) => {
+      if (themeSavingRef.current) {
+        return;
+      }
+      if (stateRef.current.kind !== "authenticated") {
+        return;
+      }
+      const generation = generationRef.current;
+      themeSavingRef.current = true;
+      themeAbortRef.current?.abort();
+      const controller = new AbortController();
+      themeAbortRef.current = controller;
+      setThemeSaving(true);
+      setThemeError(null);
+      setThemeRetry(null);
+      setThemePreview(target);
+
+      const result = await saveTheme(target, controller.signal);
+      if (!mountedRef.current || generation !== generationRef.current) {
+        return;
+      }
+      if (!result.ok && result.aborted) {
+        themeSavingRef.current = false;
+        setThemeSaving(false);
+        return;
+      }
+      if (result.ok) {
+        themeSavingRef.current = false;
+        setThemeSaving(false);
+        setThemePreview(null);
+        setThemeError(null);
+        setThemeRetry(null);
+        const confirmed = result.data.theme;
+        setState((previous) =>
+          previous.kind === "authenticated"
+            ? { kind: "authenticated", user: { ...previous.user, theme: confirmed } }
+            : previous,
+        );
+        return;
+      }
+      if (result.status === 401 || result.code === "SESSION_REQUIRED") {
+        handleSessionExpired();
+        return;
+      }
+      handleThemeError(MESSAGES.themeSaveError, target);
+    },
+    [handleSessionExpired, handleThemeError],
+  );
+
+  const handleThemeToggle = useCallback(() => {
+    if (stateRef.current.kind === "authenticated") {
+      if (themeSavingRef.current) {
+        return;
+      }
+      const current: Theme = themePreviewRef.current ?? stateRef.current.user.theme ?? systemTheme;
+      void saveThemeChoice(current === "light" ? "dark" : "light");
+      return;
+    }
+    setThemeError(null);
+    setThemeRetry(null);
+    setThemePreview((previous) => {
+      const current = previous ?? systemTheme;
+      return current === "light" ? "dark" : "light";
+    });
+  }, [saveThemeChoice, systemTheme]);
+
+  useEffect(() => {
+    applyTheme(effectiveTheme);
+  }, [effectiveTheme]);
+
+  useEffect(() => subscribeSystemTheme(setSystemTheme), []);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -281,6 +399,7 @@ export function App() {
       generationRef.current += 1;
       checkAbortRef.current?.abort();
       logoutAbortRef.current?.abort();
+      themeAbortRef.current?.abort();
       window.removeEventListener("storage", handleStorage);
       channel?.close();
       channelRef.current = null;
@@ -301,11 +420,23 @@ export function App() {
     };
   }, [revalidateSession]);
 
+  const authThemeControl = (
+    <ThemeToggle
+      theme={effectiveTheme}
+      onToggle={handleThemeToggle}
+      disabled={themeSaving}
+      saving={themeSaving}
+      hint="Prévia de tema neste navegador. A preferência é salva na conta após entrar."
+    />
+  );
+
   if (state.kind === "checking") {
-    return <SessionChecking />;
+    return <SessionChecking themeControl={authThemeControl} />;
   }
   if (state.kind === "check-error") {
-    return <SessionCheckError onRetry={() => void runSessionCheck()} />;
+    return (
+      <SessionCheckError themeControl={authThemeControl} onRetry={() => void runSessionCheck()} />
+    );
   }
   if (state.kind === "logged-out") {
     return (
@@ -316,6 +447,7 @@ export function App() {
         pendingLogout={state.pendingLogout}
         loggingOut={state.loggingOut}
         logoutError={state.logoutError}
+        themeControl={authThemeControl}
         onRetryLogout={handleRetryLogout}
         onAuthenticated={handleAuthenticated}
       />
@@ -331,6 +463,31 @@ export function App() {
           user={state.user}
           onLogout={handleLogout}
           soundControl={soundControl}
+          themeControl={
+            <ThemeToggle
+              theme={effectiveTheme}
+              onToggle={handleThemeToggle}
+              disabled={themeSaving}
+              saving={themeSaving}
+            />
+          }
+          themeError={themeError}
+          themeRetry={
+            themeRetry === null ? undefined : (
+              <button
+                type="button"
+                className="retry-button"
+                disabled={themeSaving}
+                onClick={() => {
+                  if (themeRetry !== null) {
+                    void saveThemeChoice(themeRetry);
+                  }
+                }}
+              >
+                Tentar novamente
+              </button>
+            )
+          }
         />
       )}
       onSessionExpired={handleSessionExpired}
@@ -339,9 +496,9 @@ export function App() {
   );
 }
 
-function SessionChecking() {
+function SessionChecking({ themeControl }: { readonly themeControl?: ReactNode }) {
   return (
-    <AuthLayout>
+    <AuthLayout themeControl={themeControl}>
       <section
         className="auth-card auth-session-card"
         role="status"
@@ -361,9 +518,15 @@ function SessionChecking() {
   );
 }
 
-function SessionCheckError({ onRetry }: { readonly onRetry: () => void }) {
+function SessionCheckError({
+  onRetry,
+  themeControl,
+}: {
+  readonly onRetry: () => void;
+  readonly themeControl?: ReactNode;
+}) {
   return (
-    <AuthLayout>
+    <AuthLayout themeControl={themeControl}>
       <section className="auth-card" aria-labelledby="session-error-title">
         <h2 id="session-error-title">{MESSAGES.sessionCheckError}</h2>
         <div className="auth-alert" role="alert">
@@ -381,33 +544,50 @@ function AuthenticatedHeader({
   user,
   onLogout,
   soundControl,
+  themeControl,
+  themeError,
+  themeRetry,
 }: {
   readonly user: User;
   readonly onLogout: () => void;
   readonly soundControl?: ReactNode;
+  readonly themeControl?: ReactNode;
+  readonly themeError?: string | null;
+  readonly themeRetry?: ReactNode;
 }) {
   return (
-    <header className="app-header authenticated-header">
-      <div className="brand">
-        <span className="brand-mark" aria-hidden="true">
-          K
-        </span>
-        <div>
-          <h1>Kanban Foco Diário</h1>
-          <p className="brand-subtitle">Seu quadro pessoal · sincronizado em qualquer aparelho</p>
+    <>
+      <header className="app-header authenticated-header">
+        <div className="brand">
+          <span className="brand-mark" aria-hidden="true">
+            K
+          </span>
+          <div>
+            <h1>Kanban Foco Diário</h1>
+            <p className="brand-subtitle">Seu quadro pessoal · sincronizado em qualquer aparelho</p>
+          </div>
         </div>
-      </div>
-      <div className="account-area">
-        {soundControl}
-        <span className="session-dot" aria-hidden="true" />
-        <div className="account-identity">
-          <span className="account-name">{user.name}</span>
-          <span className="account-email">{user.email}</span>
+        <div className="account-area">
+          {soundControl}
+          {themeControl}
+          <span className="session-dot" aria-hidden="true" />
+          <div className="account-identity">
+            <span className="account-name">{user.name}</span>
+            <span className="account-email">{user.email}</span>
+          </div>
+          <button type="button" className="logout-button" onClick={onLogout}>
+            Sair
+          </button>
         </div>
-        <button type="button" className="logout-button" onClick={onLogout}>
-          Sair
-        </button>
-      </div>
-    </header>
+      </header>
+      {themeError !== null && themeError !== undefined && (
+        <div className="theme-error" role="alert">
+          <div className="board-alert board-alert-error">
+            <p>{themeError}</p>
+            {themeRetry}
+          </div>
+        </div>
+      )}
+    </>
   );
 }

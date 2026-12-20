@@ -18,6 +18,8 @@ export const MESSAGES = {
   sessionLoadingNote: "Nenhum dado da conta aparece antes da confirmação.",
   sessionCheckError: "Não foi possível verificar sua sessão.",
   loggingOut: "Encerrando sua sessão...",
+  themeSaveError:
+    "Não foi possível salvar a preferência de tema. O tema anterior foi restaurado. Tente novamente.",
   loginFooter: "Sessão mantida neste navegador até você clicar em Sair · sem modo visitante",
   registerFooter: "Sua conta é isolada: apenas você vê o próprio quadro · dados salvos no servidor",
 } as const;

@@ -1,6 +1,7 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { User } from "../../api/types";
 import { STORAGE_KEY } from "../board/storage";
 import { App } from "./App";
 import { MESSAGES } from "./messages";
@@ -626,5 +627,224 @@ describe("App — sessão e telas de acesso", () => {
     expect(storage.writes).toEqual([]);
     expect(storage.raw()).toBe(LEGACY_SEED);
     expect(fetchSpy.mock.calls.some(([input]) => String(input) === "/api/board")).toBe(false);
+  });
+});
+
+describe("App — tema claro/escuro por conta", () => {
+  const originalMatchMedia = window.matchMedia;
+
+  function setSystemTheme(theme: "light" | "dark") {
+    const matches = theme === "dark";
+    window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+      matches: query === "(prefers-color-scheme: dark)" ? matches : false,
+      media: query,
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    }));
+  }
+
+  afterEach(() => {
+    window.matchMedia = originalMatchMedia;
+    document.documentElement.removeAttribute("data-theme");
+    document.documentElement.style.colorScheme = "";
+  });
+
+  function themeToggle(): HTMLButtonElement {
+    const button = [...(container?.querySelectorAll("button") ?? [])].find((item) =>
+      item.getAttribute("aria-label")?.startsWith("Tema:"),
+    );
+    if (!button) {
+      throw new Error("Alternador de tema não encontrado.");
+    }
+    return button;
+  }
+
+  it("usa prefers-color-scheme como fallback e permite prévia antes do login sem armazenar localmente", async () => {
+    setSystemTheme("dark");
+    mockFetch((url) => {
+      if (url === "/api/auth/session") {
+        return sessionRequired();
+      }
+      throw new Error(`URL inesperada: ${url}`);
+    });
+
+    await renderApp();
+    await flush();
+
+    expect(document.documentElement.dataset.theme).toBe("dark");
+    expect(document.documentElement.style.colorScheme).toBe("dark");
+    expect(themeToggle().getAttribute("aria-label")).toBe("Tema: Escuro. Alternar para Claro");
+
+    await act(async () => {
+      themeToggle().click();
+    });
+    expect(document.documentElement.dataset.theme).toBe("light");
+    expect(document.documentElement.style.colorScheme).toBe("light");
+    expect(themeToggle().getAttribute("aria-label")).toBe("Tema: Claro. Alternar para Escuro");
+    expect(window.localStorage.length).toBe(0);
+    expect(window.sessionStorage.length).toBe(0);
+
+    await act(async () => {
+      themeToggle().click();
+    });
+    expect(document.documentElement.dataset.theme).toBe("dark");
+  });
+
+  it("aplica o tema da conta, faz uma escrita por vez, confirma no estado e persiste na sessão", async () => {
+    setSystemTheme("light");
+    let currentUser: User = { ...user, theme: "light" };
+    const put = deferred<Response>();
+    let putCalls = 0;
+    const fetchSpy = mockFetch((url, init) => {
+      if (url === "/api/auth/session") {
+        return jsonResponse({ user: currentUser });
+      }
+      if (url === "/api/me/theme" && init?.method === "PUT") {
+        putCalls += 1;
+        return put.promise;
+      }
+      throw new Error(`URL inesperada: ${url}`);
+    });
+
+    await renderApp();
+    await flush();
+    expect(document.documentElement.dataset.theme).toBe("light");
+
+    await act(async () => {
+      themeToggle().click();
+    });
+    expect(document.documentElement.dataset.theme).toBe("dark");
+    expect(themeToggle().disabled).toBe(true);
+    expect(themeToggle().getAttribute("aria-busy")).toBe("true");
+
+    await act(async () => {
+      themeToggle().click();
+    });
+    expect(putCalls).toBe(1);
+    const themeCall = fetchSpy.mock.calls.find(([url]) => url === "/api/me/theme");
+    expect(themeCall?.[1]).toMatchObject({
+      method: "PUT",
+      body: JSON.stringify({ theme: "dark" }),
+    });
+
+    currentUser = { ...user, theme: "dark" };
+    await act(async () => {
+      put.resolve(jsonResponse({ theme: "dark" }));
+    });
+    await flush();
+
+    expect(themeToggle().disabled).toBe(false);
+    expect(document.documentElement.dataset.theme).toBe("dark");
+    expect(themeToggle().getAttribute("aria-label")).toBe("Tema: Escuro. Alternar para Claro");
+
+    await act(async () => {
+      window.dispatchEvent(new Event("focus"));
+    });
+    await flush();
+    expect(document.documentElement.dataset.theme).toBe("dark");
+    expect(container?.querySelector(".account-name")?.textContent).toBe("Ana Souza");
+  });
+
+  it("em falha restaura o tema confirmado, anuncia e permite repetir", async () => {
+    setSystemTheme("light");
+    let fail = true;
+    const fetchSpy = mockFetch((url, init) => {
+      if (url === "/api/auth/session") {
+        return jsonResponse({ user: { ...user, theme: "light" } });
+      }
+      if (url === "/api/me/theme" && init?.method === "PUT") {
+        if (fail) {
+          return jsonResponse({ error: { code: "UNAVAILABLE", message: "Indisponível." } }, 503);
+        }
+        return jsonResponse({ theme: "dark" });
+      }
+      throw new Error(`URL inesperada: ${url}`);
+    });
+
+    await renderApp();
+    await flush();
+    expect(document.documentElement.dataset.theme).toBe("light");
+
+    await act(async () => {
+      themeToggle().click();
+    });
+    await flush();
+
+    expect(document.documentElement.dataset.theme).toBe("light");
+    expect(container?.querySelector("[role='alert']")?.textContent).toContain(
+      MESSAGES.themeSaveError,
+    );
+    expect(buttonByText(container as HTMLElement, "Tentar novamente")).toBeDefined();
+
+    fail = false;
+    await act(async () => {
+      buttonByText(container as HTMLElement, "Tentar novamente")?.click();
+    });
+    await flush();
+
+    expect(document.documentElement.dataset.theme).toBe("dark");
+    expect(container?.querySelector("[role='alert']")).toBeNull();
+    expect(
+      fetchSpy.mock.calls.filter(
+        ([url, init]) => url === "/api/me/theme" && init?.method === "PUT",
+      ),
+    ).toHaveLength(2);
+  });
+
+  it("401 ao salvar tema encerra a sessão e remove a sobrescrita", async () => {
+    setSystemTheme("light");
+    mockFetch((url, init) => {
+      if (url === "/api/auth/session") {
+        return jsonResponse({ user: { ...user, theme: "dark" } });
+      }
+      if (url === "/api/me/theme" && init?.method === "PUT") {
+        return sessionRequired();
+      }
+      throw new Error(`URL inesperada: ${url}`);
+    });
+
+    await renderApp();
+    await flush();
+    expect(document.documentElement.dataset.theme).toBe("dark");
+
+    await act(async () => {
+      themeToggle().click();
+    });
+    await flush();
+
+    expect(container?.querySelector("#auth-title")?.textContent).toBe("Entrar");
+    expect(container?.textContent).toContain(MESSAGES.sessionExpired);
+    expect(document.documentElement.dataset.theme).toBe("light");
+    expect(document.documentElement.style.colorScheme).toBe("light");
+  });
+
+  it("ao sair remove a sobrescrita da conta e volta ao fallback do sistema", async () => {
+    setSystemTheme("light");
+    mockFetch((url, init) => {
+      if (url === "/api/auth/session") {
+        return jsonResponse({ user: { ...user, theme: "dark" } });
+      }
+      if (url === "/api/auth/logout" && init?.method === "POST") {
+        return new Response(null, { status: 204 });
+      }
+      throw new Error(`URL inesperada: ${url}`);
+    });
+
+    await renderApp();
+    await flush();
+    expect(document.documentElement.dataset.theme).toBe("dark");
+
+    await act(async () => {
+      buttonByText(container as HTMLElement, "Sair")?.click();
+    });
+    await flush();
+
+    expect(container?.querySelector("#auth-title")?.textContent).toBe("Entrar");
+    expect(document.documentElement.dataset.theme).toBe("light");
+    expect(themeToggle().getAttribute("aria-label")).toBe("Tema: Claro. Alternar para Escuro");
   });
 });

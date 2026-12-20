@@ -33,12 +33,14 @@ export interface MockPomodoroState {
   readonly timers: Map<string, MockPomodoroTimer>;
 }
 
+export type MockTheme = "light" | "dark";
+
 export interface MockAccount {
   readonly id: string;
   readonly name: string;
   readonly email: string;
   readonly password: string;
-  readonly theme: null;
+  theme: MockTheme | null;
 }
 
 export interface Gate {
@@ -185,6 +187,11 @@ export interface MockAuthApi {
   pomodoroGate: Gate | null;
   pomodoroGetGate: Gate | null;
   sessionFailuresRemaining: number;
+  themeGate: Gate | null;
+  themeSessionExpiredRemaining: number;
+  themeFailuresRemaining: number;
+  themeNetworkFailuresRemaining: number;
+  themeAfterCommitFailuresRemaining: number;
   logoutFailuresRemaining: number;
   logoutNetworkFailuresRemaining: number;
   tasksFailuresRemaining: number;
@@ -415,6 +422,11 @@ export async function installMockAuthApi(
     pomodoroGate: null,
     pomodoroGetGate: null,
     sessionFailuresRemaining: 0,
+    themeGate: null,
+    themeSessionExpiredRemaining: 0,
+    themeFailuresRemaining: 0,
+    themeNetworkFailuresRemaining: 0,
+    themeAfterCommitFailuresRemaining: 0,
     logoutFailuresRemaining: 0,
     logoutNetworkFailuresRemaining: 0,
     tasksFailuresRemaining: 0,
@@ -639,6 +651,45 @@ export async function installMockAuthApi(
       const token = randomBytes(32).toString("base64url");
       state.sessions.set(token, account.id);
       await json(route, 201, { user: publicUser(account) }, sessionCookie(token));
+      return;
+    }
+
+    if (path === "/api/me/theme" && method === "PUT") {
+      if (api.themeSessionExpiredRemaining > 0) {
+        api.themeSessionExpiredRemaining -= 1;
+        await json(route, 401, errorBody("SESSION_REQUIRED", "Entre para continuar."));
+        return;
+      }
+      const account = await authorizedAccount(route, cookieToken);
+      if (!account) {
+        return;
+      }
+      const theme = fields.theme;
+      if (Object.keys(fields).length !== 1 || (theme !== "light" && theme !== "dark")) {
+        await json(route, 400, errorBody("VALIDATION", "Informe um tema válido.", "theme"));
+        return;
+      }
+      const themeGate = api.themeGate;
+      if (themeGate) {
+        await themeGate.promise;
+      }
+      if (api.themeNetworkFailuresRemaining > 0) {
+        api.themeNetworkFailuresRemaining -= 1;
+        await route.abort("failed");
+        return;
+      }
+      if (api.themeFailuresRemaining > 0) {
+        api.themeFailuresRemaining -= 1;
+        await json(route, 503, errorBody("UNAVAILABLE", "Serviço indisponível."));
+        return;
+      }
+      account.theme = theme;
+      if (api.themeAfterCommitFailuresRemaining > 0) {
+        api.themeAfterCommitFailuresRemaining -= 1;
+        await route.abort("failed");
+        return;
+      }
+      await json(route, 200, { theme: account.theme });
       return;
     }
 
