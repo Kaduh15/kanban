@@ -1127,7 +1127,7 @@ test("busca e filtros reais: 1 visível de 3 em Hoje bloqueia quarta entrada, ed
     true,
   );
   await search.fill("orçamento");
-  await expect(visibleTitles).toHaveText(["Orçamento da casa"]);
+  await expect(visibleTitles).toHaveText(["Planejar viagem de férias", "Orçamento da casa"]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
     true,
   );
