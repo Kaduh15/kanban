@@ -815,7 +815,16 @@ export function Board({
     )
     .sort((left, right) => {
       const priority: Readonly<Record<string, number>> = { running: 0, paused: 1 };
-      return (priority[left.state] ?? 2) - (priority[right.state] ?? 2);
+      const stateDiff = (priority[left.state] ?? 2) - (priority[right.state] ?? 2);
+      if (stateDiff !== 0) {
+        return stateDiff;
+      }
+      const leftHidden = visibleTaskIds.has(left.taskId) ? 1 : 0;
+      const rightHidden = visibleTaskIds.has(right.taskId) ? 1 : 0;
+      if (leftHidden !== rightHidden) {
+        return leftHidden - rightHidden;
+      }
+      return left.taskId.localeCompare(right.taskId);
     });
   const pillTimer = pillTimers[0];
   const pillRemaining = pillTimer ? pomodoro.remainingFor(pillTimer) : 0;
