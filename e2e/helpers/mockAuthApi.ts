@@ -11,6 +11,26 @@ export interface MockTask {
   readonly description?: string | null;
   readonly priority?: MockPriority | null;
   readonly label?: string | null;
+  readonly focusCycles?: number;
+}
+
+export type MockTimerMode = "focus" | "break";
+export type MockTimerState = "running" | "paused" | "finished";
+export type MockPomodoroAction =
+  "startFocus" | "startBreak" | "pause" | "resume" | "reset" | "complete";
+
+export interface MockPomodoroTimer {
+  readonly taskId: string;
+  readonly mode: MockTimerMode;
+  readonly state: MockTimerState;
+  readonly remainingMs: number;
+  readonly endsAt: number | null;
+  readonly focusCycles: number;
+}
+
+export interface MockPomodoroState {
+  revision: bigint;
+  readonly timers: Map<string, MockPomodoroTimer>;
 }
 
 export interface MockAccount {
@@ -39,6 +59,7 @@ export interface MockAuthState {
   readonly sessions: Map<string, string>;
   readonly boards: Map<string, MockTask[]>;
   readonly operations: Map<string, { readonly requestHash: string; readonly result: unknown }>;
+  readonly pomodoros: Map<string, MockPomodoroState>;
 }
 
 export function createMockAuthState(accounts: readonly MockAccount[] = []): MockAuthState {
@@ -47,6 +68,7 @@ export function createMockAuthState(accounts: readonly MockAccount[] = []): Mock
     sessions: new Map(),
     boards: new Map(),
     operations: new Map(),
+    pomodoros: new Map(),
   };
 }
 
@@ -66,6 +88,7 @@ export function mockTask(
     readonly description?: string | null;
     readonly priority?: MockPriority | null;
     readonly label?: string | null;
+    readonly focusCycles?: number;
   } = {},
 ): MockTask {
   return { id, title, column, ...details };
@@ -84,6 +107,45 @@ export function setAccountTasks(
 
 export function accountTasks(state: MockAuthState, account: MockAccount): MockTask[] {
   return (state.boards.get(account.id) ?? []).map((task) => ({ ...task }));
+}
+
+export function accountPomodoro(state: MockAuthState, account: MockAccount): MockPomodoroState {
+  let pomodoro = state.pomodoros.get(account.id);
+  if (!pomodoro) {
+    pomodoro = { revision: 0n, timers: new Map() };
+    state.pomodoros.set(account.id, pomodoro);
+  }
+  return pomodoro;
+}
+
+export function expireMockTimer(
+  state: MockAuthState,
+  account: MockAccount,
+  taskId: string,
+  msAgo = 1_000,
+) {
+  const timer = accountPomodoro(state, account).timers.get(taskId);
+  if (timer && timer.state === "running") {
+    accountPomodoro(state, account).timers.set(taskId, {
+      ...timer,
+      endsAt: Date.now() - msAgo,
+    });
+  }
+}
+
+export function setMockTimerRemaining(
+  state: MockAuthState,
+  account: MockAccount,
+  taskId: string,
+  remainingMs: number,
+) {
+  const timer = accountPomodoro(state, account).timers.get(taskId);
+  if (timer && timer.state === "running") {
+    accountPomodoro(state, account).timers.set(taskId, {
+      ...timer,
+      endsAt: Date.now() + remainingMs,
+    });
+  }
 }
 
 export async function seedSessionCookie(
@@ -120,6 +182,8 @@ export interface MockAuthApi {
   tasksGate: Gate | null;
   mutationGate: Gate | null;
   importGate: Gate | null;
+  pomodoroGate: Gate | null;
+  pomodoroGetGate: Gate | null;
   sessionFailuresRemaining: number;
   logoutFailuresRemaining: number;
   logoutNetworkFailuresRemaining: number;
@@ -131,6 +195,10 @@ export interface MockAuthApi {
   importFailuresRemaining: number;
   importNetworkFailuresRemaining: number;
   importAfterCommitFailuresRemaining: number;
+  pomodoroFailuresRemaining: number;
+  pomodoroNetworkFailuresRemaining: number;
+  pomodoroAfterCommitFailuresRemaining: number;
+  pomodoroGetFailuresRemaining: number;
   readonly loginOverrides: QueuedResponse[];
   readonly registerOverrides: QueuedResponse[];
   readonly logoutOverrides: QueuedResponse[];
@@ -254,6 +322,63 @@ function publicTask(task: MockTask) {
     description: task.description ?? null,
     priority: task.priority ?? null,
     label: task.label ?? null,
+    focusCycles: task.focusCycles ?? 0,
+  };
+}
+
+const POMODORO_DURATIONS: Record<MockTimerMode, number> = { focus: 1_500_000, break: 300_000 };
+const POMODORO_ACTIONS: readonly MockPomodoroAction[] = [
+  "startFocus",
+  "startBreak",
+  "pause",
+  "resume",
+  "reset",
+  "complete",
+];
+
+function isPomodoroAction(value: unknown): value is MockPomodoroAction {
+  return typeof value === "string" && (POMODORO_ACTIONS as readonly string[]).includes(value);
+}
+
+function timerRemaining(timer: MockPomodoroTimer, now = Date.now()): number {
+  if (timer.state === "running" && timer.endsAt !== null) {
+    return Math.max(0, timer.endsAt - now);
+  }
+  return Math.max(0, timer.remainingMs);
+}
+
+function pomodoroSnapshot(state: MockAuthState, account: MockAccount) {
+  const pomodoro = accountPomodoro(state, account);
+  const now = Date.now();
+  const board = state.boards.get(account.id) ?? [];
+  const timers = [...pomodoro.timers.values()]
+    .sort((left, right) => left.taskId.localeCompare(right.taskId))
+    .map((timer) => {
+      const task = board.find((item) => item.id === timer.taskId);
+      const focusCycles = task?.focusCycles ?? timer.focusCycles;
+      if (timer.state === "running" && timer.endsAt !== null) {
+        return {
+          taskId: timer.taskId,
+          mode: timer.mode,
+          state: timer.state,
+          remainingMs: timerRemaining(timer, now),
+          endsAt: new Date(timer.endsAt).toISOString(),
+          focusCycles,
+        };
+      }
+      return {
+        taskId: timer.taskId,
+        mode: timer.mode,
+        state: timer.state,
+        remainingMs: timer.remainingMs,
+        endsAt: null,
+        focusCycles,
+      };
+    });
+  return {
+    revision: pomodoro.revision.toString(),
+    serverNow: new Date(now).toISOString(),
+    timers,
   };
 }
 
@@ -287,6 +412,8 @@ export async function installMockAuthApi(
     tasksGate: null,
     mutationGate: null,
     importGate: null,
+    pomodoroGate: null,
+    pomodoroGetGate: null,
     sessionFailuresRemaining: 0,
     logoutFailuresRemaining: 0,
     logoutNetworkFailuresRemaining: 0,
@@ -298,6 +425,10 @@ export async function installMockAuthApi(
     importFailuresRemaining: 0,
     importNetworkFailuresRemaining: 0,
     importAfterCommitFailuresRemaining: 0,
+    pomodoroFailuresRemaining: 0,
+    pomodoroNetworkFailuresRemaining: 0,
+    pomodoroAfterCommitFailuresRemaining: 0,
+    pomodoroGetFailuresRemaining: 0,
     loginOverrides: [],
     registerOverrides: [],
     logoutOverrides: [],
@@ -351,6 +482,28 @@ export async function installMockAuthApi(
     }
     if (api.importAfterCommitFailuresRemaining > 0) {
       api.importAfterCommitFailuresRemaining -= 1;
+      await route.abort("failed");
+      return true;
+    }
+    return false;
+  }
+
+  async function applyPomodoroFailure(route: Route, afterCommit: boolean): Promise<boolean> {
+    if (!afterCommit) {
+      if (api.pomodoroNetworkFailuresRemaining > 0) {
+        api.pomodoroNetworkFailuresRemaining -= 1;
+        await route.abort("failed");
+        return true;
+      }
+      if (api.pomodoroFailuresRemaining > 0) {
+        api.pomodoroFailuresRemaining -= 1;
+        await json(route, 503, errorBody("UNAVAILABLE", "Serviço indisponível."));
+        return true;
+      }
+      return false;
+    }
+    if (api.pomodoroAfterCommitFailuresRemaining > 0) {
+      api.pomodoroAfterCommitFailuresRemaining -= 1;
       await route.abort("failed");
       return true;
     }
@@ -783,6 +936,10 @@ export async function installMockAuthApi(
         account.id,
         board.filter((task) => task.id !== current.id),
       );
+      const pomodoro = accountPomodoro(state, account);
+      if (pomodoro.timers.delete(current.id)) {
+        pomodoro.revision += 1n;
+      }
       const result = { deletedId: current.id };
       state.operations.set(operationKey, { requestHash, result });
       if (await applyMutationFailure(route, true)) {
@@ -866,6 +1023,209 @@ export async function installMockAuthApi(
         return;
       }
       await json(route, 200, result);
+      return;
+    }
+
+    if (path === "/api/pomodoro" && method === "GET") {
+      const getGate = api.pomodoroGetGate;
+      if (getGate) {
+        await getGate.promise;
+      }
+      if (api.pomodoroGetFailuresRemaining > 0) {
+        api.pomodoroGetFailuresRemaining -= 1;
+        await json(route, 503, errorBody("UNAVAILABLE", "Serviço indisponível."));
+        return;
+      }
+      const account = await authorizedAccount(route, cookieToken);
+      if (!account) {
+        return;
+      }
+      await json(route, 200, pomodoroSnapshot(state, account));
+      return;
+    }
+
+    if (path === "/api/pomodoro" && method === "POST") {
+      const pomodoroGate = api.pomodoroGate;
+      api.pomodoroGate = null;
+      if (pomodoroGate) {
+        await pomodoroGate.promise;
+      }
+      const account = await authorizedAccount(route, cookieToken);
+      if (!account) {
+        return;
+      }
+      const { operationId, taskId, revision, action } = fields;
+      if (
+        Object.keys(fields).length !== 4 ||
+        !isUuid(operationId) ||
+        !isUuid(taskId) ||
+        typeof revision !== "string" ||
+        !/^(0|[1-9]\d{0,18})$/u.test(revision) ||
+        !isPomodoroAction(action)
+      ) {
+        await json(route, 400, errorBody("VALIDATION", "Dados inválidos."));
+        return;
+      }
+      const target = taskId.toLowerCase();
+      const requestHash = JSON.stringify({ kind: "pomodoro", taskId: target, revision, action });
+      const operationKey = `${account.id}:${operationId}`;
+      const previous = state.operations.get(operationKey);
+      const pomodoro = accountPomodoro(state, account);
+      const respond = async (pausedTaskId?: string) => {
+        const current = pomodoroSnapshot(state, account);
+        await json(route, 200, pausedTaskId === undefined ? current : { ...current, pausedTaskId });
+      };
+      if (previous) {
+        if (previous.requestHash !== requestHash) {
+          await json(
+            route,
+            409,
+            errorBody("OPERATION_CONFLICT", "Esta operação já foi usada com outros dados."),
+          );
+          return;
+        }
+        if (await applyPomodoroFailure(route, true)) {
+          return;
+        }
+        const receipt = previous.result as { readonly pausedTaskId?: string };
+        await respond(receipt.pausedTaskId);
+        return;
+      }
+      if (await applyPomodoroFailure(route, false)) {
+        return;
+      }
+      const board = state.boards.get(account.id) ?? [];
+      const task = board.find((item) => item.id === target);
+      if (!task) {
+        await json(route, 404, errorBody("TASK_NOT_FOUND", "Tarefa não encontrada."));
+        return;
+      }
+      if (pomodoro.revision.toString() !== revision) {
+        await json(route, 409, errorBody("TIMER_STALE", "O timer mudou. Atualize para continuar."));
+        return;
+      }
+      const running = [...pomodoro.timers.values()].find((timer) => timer.state === "running");
+      if (running && timerRemaining(running) === 0 && action !== "complete") {
+        await json(
+          route,
+          409,
+          errorBody("TIMER_DUE", "Conclua o timer vencido antes de continuar."),
+        );
+        return;
+      }
+      const timer = pomodoro.timers.get(target);
+      let pausedTaskId: string | undefined;
+      const setRunning = (id: string, mode: MockTimerMode, remainingMs: number) => {
+        if (running && running.taskId !== id) {
+          pomodoro.timers.set(running.taskId, {
+            ...running,
+            state: "paused",
+            endsAt: null,
+            remainingMs: timerRemaining(running),
+          });
+          pausedTaskId = running.taskId;
+        }
+        const currentTask = board.find((item) => item.id === id);
+        pomodoro.timers.set(id, {
+          taskId: id,
+          mode,
+          state: "running",
+          remainingMs: 0,
+          endsAt: Date.now() + remainingMs,
+          focusCycles: currentTask?.focusCycles ?? 0,
+        });
+      };
+      if (action === "startFocus") {
+        if (timer && timer.state !== "finished") {
+          await json(
+            route,
+            409,
+            errorBody("TIMER_STALE", "O timer mudou. Atualize para continuar."),
+          );
+          return;
+        }
+        setRunning(target, "focus", POMODORO_DURATIONS.focus);
+      } else if (action === "startBreak") {
+        if (timer?.mode !== "focus" || timer.state !== "finished") {
+          await json(
+            route,
+            409,
+            errorBody("TIMER_STALE", "O timer mudou. Atualize para continuar."),
+          );
+          return;
+        }
+        setRunning(target, "break", POMODORO_DURATIONS.break);
+      } else if (action === "resume") {
+        if (timer?.state !== "paused") {
+          await json(
+            route,
+            409,
+            errorBody("TIMER_STALE", "O timer mudou. Atualize para continuar."),
+          );
+          return;
+        }
+        setRunning(target, timer.mode, timer.remainingMs);
+      } else if (action === "pause") {
+        if (timer?.state !== "running") {
+          await json(
+            route,
+            409,
+            errorBody("TIMER_STALE", "O timer mudou. Atualize para continuar."),
+          );
+          return;
+        }
+        pomodoro.timers.set(target, {
+          ...timer,
+          state: "paused",
+          endsAt: null,
+          remainingMs: timerRemaining(timer),
+        });
+      } else if (action === "reset") {
+        const mode = timer?.mode ?? "focus";
+        pomodoro.timers.set(target, {
+          taskId: target,
+          mode,
+          state: "paused",
+          remainingMs: POMODORO_DURATIONS[mode],
+          endsAt: null,
+          focusCycles: task.focusCycles ?? 0,
+        });
+      } else {
+        if (timer?.state !== "running" || timerRemaining(timer) > 0) {
+          await json(
+            route,
+            409,
+            errorBody("TIMER_STALE", "O timer mudou. Atualize para continuar."),
+          );
+          return;
+        }
+        pomodoro.timers.set(target, {
+          ...timer,
+          state: "finished",
+          endsAt: null,
+          remainingMs: 0,
+        });
+        if (timer.mode === "focus") {
+          const cycles = (task.focusCycles ?? 0) + 1;
+          state.boards.set(
+            account.id,
+            board.map((item) => (item.id === target ? { ...item, focusCycles: cycles } : item)),
+          );
+          pomodoro.timers.set(target, {
+            ...(pomodoro.timers.get(target) as MockPomodoroTimer),
+            focusCycles: cycles,
+          });
+        }
+      }
+      pomodoro.revision += 1n;
+      state.operations.set(operationKey, {
+        requestHash,
+        result: pausedTaskId === undefined ? {} : { pausedTaskId },
+      });
+      if (await applyPomodoroFailure(route, true)) {
+        return;
+      }
+      await respond(pausedTaskId);
       return;
     }
 

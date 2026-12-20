@@ -56,7 +56,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function normalizeTask(task: Task): Task {
-  return {
+  const normalized: Task = {
     id: task.id,
     title: task.title,
     column: task.column,
@@ -64,6 +64,11 @@ function normalizeTask(task: Task): Task {
     priority: task.priority ?? null,
     label: task.label ?? null,
   };
+  const cycles = task.focusCycles;
+  if (typeof cycles === "number" && Number.isInteger(cycles) && cycles >= 0) {
+    return { ...normalized, focusCycles: cycles };
+  }
+  return normalized;
 }
 
 function withTasks(result: ApiResult<unknown>): ApiResult<TasksPayload> {

@@ -1,5 +1,6 @@
 import { type DragEvent, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import type { ApiResult } from "../../api/client";
+import type { PomodoroAction, PomodoroTimer } from "../../api/pomodoro";
 import {
   createOperationId,
   createTask,
@@ -38,8 +39,10 @@ import {
   TITLE_REQUIRED_CREATE,
   validateTaskDraft,
 } from "./model";
+import { describeHiddenTimer, finishAlertMessage, timerControls } from "./pomodoro";
 import { TaskEditorDialog } from "./TaskEditorDialog";
 import { TaskForm } from "./TaskForm";
+import { usePomodoro } from "./usePomodoro";
 
 const EMPTY_COLUMN_MESSAGES: Readonly<Record<Column, string>> = {
   backlog: "Nenhuma tarefa em Backlog",
@@ -186,6 +189,7 @@ export function Board({
   const onSessionExpiredRef = useRef(onSessionExpired);
   onSessionExpiredRef.current = onSessionExpired;
   const previousUserIdRef = useRef(userId);
+  const pomodoroReconcileRef = useRef<() => void>(() => {});
 
   useEffect(() => {
     mountedRef.current = true;
@@ -322,6 +326,22 @@ export function Board({
     }
   }, [expireSession]);
 
+  const taskTitle = useCallback(
+    (id: string) => tasks.find((task) => task.id === id)?.title,
+    [tasks],
+  );
+
+  const pomodoro = usePomodoro({
+    userId,
+    enabled: phase === "ready",
+    onSessionExpired: expireSession,
+    onBoardRefresh: () => {
+      void refreshAfterMutation();
+    },
+    taskTitle,
+  });
+  pomodoroReconcileRef.current = pomodoro.reconcile;
+
   const applyServerTask = useCallback((intent: MutationIntent, serverTask: Task) => {
     setTasks((previous) => {
       if (intent.kind === "create") {
@@ -400,6 +420,7 @@ export function Board({
           setTasks((previous) => previous.filter((task) => task.id !== deletedId));
           setDeletingTaskId(null);
           setSuccess(DELETE_SUCCESS);
+          pomodoroReconcileRef.current();
         } else {
           const serverTask = (result.data as TaskPayload).task;
           applyServerTask(intent, serverTask);
@@ -546,6 +567,11 @@ export function Board({
   const handleClearFilters = () => {
     setFilters(EMPTY_FILTERS);
   };
+
+  const handleReturnToCard = useCallback((id: string) => {
+    setFilters(EMPTY_FILTERS);
+    setCardFocusRequest((previous) => ({ id, nonce: (previous?.nonce ?? 0) + 1 }));
+  }, []);
 
   const handleToggleDetails = () => {
     if (savingRef.current) {
@@ -740,6 +766,31 @@ export function Board({
     }
   };
 
+  const visibleTaskIds = new Set(filteredTasks.map((task) => task.id));
+  const hiddenTimers =
+    filtersActive && tasks.length > 0
+      ? (pomodoro.snapshot?.timers ?? []).filter(
+          (timer) =>
+            !visibleTaskIds.has(timer.taskId) && tasks.some((task) => task.id === timer.taskId),
+        )
+      : [];
+  const hiddenPriority: Readonly<Record<string, number>> = { running: 0, paused: 1, finished: 2 };
+  const hiddenTimer = [...hiddenTimers].sort(
+    (left, right) => (hiddenPriority[left.state] ?? 3) - (hiddenPriority[right.state] ?? 3),
+  )[0];
+  const hiddenTimerControl = hiddenTimer ? timerControls(hiddenTimer)[0] : undefined;
+  const hiddenTimerRemaining = hiddenTimer ? pomodoro.remainingFor(hiddenTimer) : 0;
+  const hiddenTimerTitle =
+    hiddenTimer === undefined ? "" : (taskTitle(hiddenTimer.taskId) ?? "Tarefa");
+  const finishAlertTask =
+    pomodoro.finishAlert === null
+      ? undefined
+      : tasks.find((task) => task.id === pomodoro.finishAlert?.taskId);
+  const noticeTitle =
+    pomodoro.notice?.kind === "paused" && pomodoro.notice.taskId !== undefined
+      ? (taskTitle(pomodoro.notice.taskId) ?? "uma tarefa")
+      : null;
+
   const openMenuTask =
     openMenuTaskId === null ? undefined : tasks.find((task) => task.id === openMenuTaskId);
   const openMenuColumn = openMenuTask?.column ?? null;
@@ -787,6 +838,26 @@ export function Board({
 
         {phase === "ready" && (
           <>
+            <div className="board-toolbar">
+              <button
+                type="button"
+                className="sound-toggle"
+                aria-pressed={pomodoro.soundEnabled}
+                onClick={pomodoro.toggleSound}
+              >
+                {pomodoro.soundEnabled ? "Som suave: Ligado" : "Som suave: Silenciado"}
+              </button>
+            </div>
+
+            {pomodoro.audioWarning !== null && (
+              <div className="board-alert board-alert-warning pomodoro-audio-warning" role="status">
+                <p>{pomodoro.audioWarning}</p>
+                <button type="button" className="retry-button" onClick={pomodoro.retryAudio}>
+                  Tentar ligar o som
+                </button>
+              </div>
+            )}
+
             <TaskForm
               title={draft.title}
               description={draft.description}
@@ -820,6 +891,81 @@ export function Board({
                 <p>
                   {`Filtro ativo: mostrando ${filteredTasks.length} de ${tasks.length} tarefas. O contador de Hoje (${todayCount}/3) continua exibindo o total real salvo na conta (não apenas os cards filtrados).`}
                 </p>
+              </div>
+            )}
+
+            {pomodoro.finishAlert !== null && finishAlertTask !== undefined && (
+              <div className="board-alert pomodoro-finish-alert" role="alert">
+                <p>
+                  {finishAlertMessage(
+                    {
+                      mode: pomodoro.finishAlert.mode,
+                      focusCycles: pomodoro.finishAlert.focusCycles,
+                    },
+                    finishAlertTask.title,
+                  )}
+                </p>
+                <button
+                  type="button"
+                  className="retry-button"
+                  onClick={pomodoro.dismissFinishAlert}
+                >
+                  Dispensar alerta de fim de ciclo
+                </button>
+              </div>
+            )}
+
+            {pomodoro.notice !== null && (
+              <div className="board-alert board-alert-info pomodoro-notice" role="status">
+                <p>
+                  {pomodoro.notice.kind === "paused"
+                    ? `A tarefa “${noticeTitle ?? "uma tarefa"}” foi pausada para manter um timer ativo por vez.`
+                    : (pomodoro.notice.message ?? "")}
+                </p>
+                <button type="button" className="retry-button" onClick={pomodoro.dismissNotice}>
+                  Dispensar aviso do timer
+                </button>
+              </div>
+            )}
+
+            {pomodoro.error !== null && (
+              <div className="board-alert board-alert-error pomodoro-error" role="alert">
+                <p>{pomodoro.error.message}</p>
+                {pomodoro.error.canRetry && (
+                  <button
+                    type="button"
+                    className="retry-button"
+                    disabled={pomodoro.busy}
+                    onClick={pomodoro.retryPending}
+                  >
+                    Tentar novamente
+                  </button>
+                )}
+              </div>
+            )}
+
+            {hiddenTimer !== undefined && hiddenTimerControl !== undefined && (
+              <div className="pomodoro-hidden-bar" role="status">
+                <p>{describeHiddenTimer(hiddenTimer, hiddenTimerRemaining, hiddenTimerTitle)}</p>
+                <div className="pomodoro-hidden-actions">
+                  <button
+                    type="button"
+                    className="retry-button"
+                    disabled={pomodoro.busy}
+                    onClick={() =>
+                      pomodoro.runAction(hiddenTimerControl.action, hiddenTimer.taskId)
+                    }
+                  >
+                    {hiddenTimerControl.label}
+                  </button>
+                  <button
+                    type="button"
+                    className="secondary-button"
+                    onClick={() => handleReturnToCard(hiddenTimer.taskId)}
+                  >
+                    Voltar ao card
+                  </button>
+                </div>
               </div>
             )}
 
@@ -883,6 +1029,11 @@ export function Board({
               filterActive={filtersActive}
               todayCount={todayCount}
               todayState={todayState}
+              timersByTask={pomodoro.timersByTask}
+              remainingFor={pomodoro.remainingFor}
+              timerBusy={pomodoro.busy}
+              timerInFlight={pomodoro.inFlight}
+              onTimerAction={pomodoro.runAction}
               openMenuTaskId={openMenuTaskId}
               openMenuColumn={openMenuColumn}
               draggingTaskId={draggingTaskId}
@@ -925,6 +1076,7 @@ export function Board({
                 key={deletingTask.id}
                 task={deletingTask}
                 todayCount={todayCount}
+                timerActive={pomodoro.timersByTask.has(deletingTask.id)}
                 deleting={saving}
                 error={pendingMutationRef.current?.kind === "delete" ? mutationError : null}
                 onCancel={handleDeleteCancel}
@@ -972,6 +1124,11 @@ interface BoardColumnsProps {
   filterActive: boolean;
   todayCount: number;
   todayState: TodayLimitState;
+  timersByTask: ReadonlyMap<string, PomodoroTimer>;
+  remainingFor: (timer: PomodoroTimer) => number;
+  timerBusy: boolean;
+  timerInFlight: { readonly taskId: string; readonly action: PomodoroAction } | null;
+  onTimerAction: (action: PomodoroAction, taskId: string) => void;
   openMenuTaskId: string | null;
   openMenuColumn: Column | null;
   draggingTaskId: string | null;
@@ -994,6 +1151,11 @@ function BoardColumns({
   filterActive,
   todayCount,
   todayState,
+  timersByTask,
+  remainingFor,
+  timerBusy,
+  timerInFlight,
+  onTimerAction,
   openMenuTaskId,
   openMenuColumn,
   draggingTaskId,
@@ -1056,24 +1218,34 @@ function BoardColumns({
               </p>
             ) : (
               <ul className="task-list" aria-label={`Tarefas em ${label}`}>
-                {columnTasks.map((task) => (
-                  <Card
-                    key={task.id}
-                    task={task}
-                    todayCount={todayCount}
-                    menuOpen={openMenuTaskId === task.id}
-                    dragging={draggingTaskId === task.id}
-                    busy={busy}
-                    focusRequest={cardFocusRequest?.id === task.id ? cardFocusRequest.nonce : 0}
-                    onOpenMenu={onOpenMenu}
-                    onCloseMenu={onCloseMenu}
-                    onMove={onMove}
-                    onEdit={onEdit}
-                    onDelete={onDelete}
-                    onDragStart={onDragStart}
-                    onDragEnd={onDragEnd}
-                  />
-                ))}
+                {columnTasks.map((task) => {
+                  const timer = timersByTask.get(task.id);
+                  return (
+                    <Card
+                      key={task.id}
+                      task={task}
+                      todayCount={todayCount}
+                      menuOpen={openMenuTaskId === task.id}
+                      dragging={draggingTaskId === task.id}
+                      busy={busy}
+                      timer={timer}
+                      remainingMs={timer === undefined ? undefined : remainingFor(timer)}
+                      timerBusy={timerBusy}
+                      savingComplete={
+                        timerInFlight?.taskId === task.id && timerInFlight.action === "complete"
+                      }
+                      focusRequest={cardFocusRequest?.id === task.id ? cardFocusRequest.nonce : 0}
+                      onTimerAction={onTimerAction}
+                      onOpenMenu={onOpenMenu}
+                      onCloseMenu={onCloseMenu}
+                      onMove={onMove}
+                      onEdit={onEdit}
+                      onDelete={onDelete}
+                      onDragStart={onDragStart}
+                      onDragEnd={onDragEnd}
+                    />
+                  );
+                })}
               </ul>
             )}
             {column === "today" && filterActive && (

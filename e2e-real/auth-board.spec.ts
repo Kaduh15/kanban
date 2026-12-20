@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect, type Page, test } from "@playwright/test";
+import { Client } from "pg";
 
 const PASSWORD = "uma senha bem longa";
 const READY_STATE = '[data-board-phase="ready"]';
@@ -55,6 +56,78 @@ async function logoutThroughUi(page: Page) {
   ).toBeVisible();
   await expect(page.locator(".board-column, .task-card")).toHaveCount(0);
   await expect(page.locator(".account-name, .account-email")).toHaveCount(0);
+}
+
+async function withDatabase<T>(work: (client: Client) => Promise<T>): Promise<T> {
+  const connectionString = process.env.DATABASE_URL;
+  if (!connectionString) {
+    throw new Error("DATABASE_URL é necessário para preparar prazos no PostgreSQL isolado do CI.");
+  }
+  const client = new Client({ connectionString });
+  await client.connect();
+  try {
+    return await work(client);
+  } finally {
+    await client.end();
+  }
+}
+
+async function expireTimerInDb(taskId: string) {
+  await withDatabase(async (client) => {
+    const result = await client.query(
+      "UPDATE task_timers SET ends_at = clock_timestamp() - interval '1 second' WHERE task_id = $1 AND state = 'running'",
+      [taskId],
+    );
+    if (result.rowCount !== 1) {
+      throw new Error("Timer em execução não encontrado no PostgreSQL para encurtar o prazo.");
+    }
+  });
+}
+
+async function focusCyclesInDb(taskId: string): Promise<number | null> {
+  return withDatabase(async (client) => {
+    const result = await client.query<{ focus_cycles: number }>(
+      "SELECT focus_cycles FROM tasks WHERE id = $1",
+      [taskId],
+    );
+    return result.rows[0]?.focus_cycles ?? null;
+  });
+}
+
+async function timerStateInDb(taskId: string): Promise<string | null> {
+  return withDatabase(async (client) => {
+    const result = await client.query<{ state: string }>(
+      "SELECT state FROM task_timers WHERE task_id = $1",
+      [taskId],
+    );
+    return result.rows[0]?.state ?? null;
+  });
+}
+
+async function timerRowCountInDb(taskId: string): Promise<number> {
+  return withDatabase(async (client) => {
+    const result = await client.query<{ count: string }>(
+      "SELECT count(*) AS count FROM task_timers WHERE task_id = $1",
+      [taskId],
+    );
+    return Number(result.rows[0]?.count ?? "0");
+  });
+}
+
+async function taskRowCountInDb(taskId: string): Promise<number> {
+  return withDatabase(async (client) => {
+    const result = await client.query<{ count: string }>(
+      "SELECT count(*) AS count FROM tasks WHERE id = $1",
+      [taskId],
+    );
+    return Number(result.rows[0]?.count ?? "0");
+  });
+}
+
+async function refreshFromServer(page: Page) {
+  await page.evaluate(() => {
+    window.dispatchEvent(new Event("focus"));
+  });
 }
 
 async function createTaskThroughUi(page: Page, title: string) {
@@ -1136,4 +1209,230 @@ test("busca e filtros reais: 1 visível de 3 em Hoje bloqueia quarta entrada, ed
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
     true,
   );
+});
+
+test("Pomodoro real em dois aparelhos: troca pausa anterior, recarga, filtro, movimento, fim com crédito único, pausa curta e exclusão", async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(120_000);
+  const email = uniqueEmail("pomodoro");
+  await registerThroughUi(page, "Ana Souza", email);
+  await createTaskThroughUi(page, "Foco A");
+  await createTaskThroughUi(page, "Foco B");
+  await moveThroughMenu(page, "Foco B", "Hoje");
+
+  const secondContext = await browser.newContext();
+  const pageB = await secondContext.newPage();
+  try {
+    const cardA = () => cardByTitle(page, "Foco A");
+    const cardB = () => cardByTitle(page, "Foco B");
+    const taskAId = await cardA().getAttribute("data-task-id");
+    if (!taskAId) {
+      throw new Error("Tarefa Foco A sem identificador.");
+    }
+    await cardA().getByRole("button", { name: "Iniciar", exact: true }).click();
+    await expect(cardA().locator(".task-timer")).toHaveAttribute("data-timer-state", "running");
+    await expect(cardA().locator(".focus-cycles")).toHaveText("0 ciclos");
+
+    await pageB.goto("/");
+    await loginThroughUi(pageB, email, "Ana Souza");
+    const cardAOnB = () => cardByTitle(pageB, "Foco A");
+    const cardBOnB = () => cardByTitle(pageB, "Foco B");
+    await expect(cardAOnB().locator(".task-timer")).toHaveAttribute("data-timer-state", "running");
+    await expect(cardBOnB().locator(".task-timer")).toHaveAttribute("data-timer-state", "idle");
+
+    await cardBOnB().getByRole("button", { name: "Iniciar", exact: true }).click();
+    await expect(pageB.locator(".pomodoro-notice")).toContainText(
+      "A tarefa “Foco A” foi pausada para manter um timer ativo por vez.",
+    );
+    await expect(cardBOnB().locator(".task-timer")).toHaveAttribute("data-timer-state", "running");
+    await refreshFromServer(page);
+    await expect(cardA().locator(".task-timer")).toHaveAttribute("data-timer-state", "paused");
+    await expect(cardA().getByRole("button", { name: "Retomar", exact: true })).toBeVisible();
+    await expect(cardB().locator(".task-timer")).toHaveAttribute("data-timer-state", "running");
+
+    await cardA().getByRole("button", { name: "Retomar", exact: true }).click();
+    await expect(page.locator(".pomodoro-notice")).toContainText(
+      "A tarefa “Foco B” foi pausada para manter um timer ativo por vez.",
+    );
+    await expect(cardA().locator(".task-timer")).toHaveAttribute("data-timer-state", "running");
+    await refreshFromServer(pageB);
+    await expect(cardBOnB().locator(".task-timer")).toHaveAttribute("data-timer-state", "paused");
+    await expect(cardAOnB().locator(".task-timer")).toHaveAttribute("data-timer-state", "running");
+
+    await page.getByLabel("Buscar por texto").fill("Foco B");
+    const hiddenBar = page.locator(".pomodoro-hidden-bar");
+    await expect(hiddenBar).toContainText("Timer ativo oculto pelo filtro: “Foco A” · Foco");
+    await hiddenBar.getByRole("button", { name: "Pausar", exact: true }).click();
+    await expect(hiddenBar).toContainText("Timer pausado oculto pelo filtro: “Foco A”");
+    await expect(hiddenBar.getByRole("button", { name: "Retomar", exact: true })).toBeVisible();
+    await hiddenBar.getByRole("button", { name: "Voltar ao card" }).click();
+    await expect(page.getByLabel("Buscar por texto")).toHaveValue("");
+    await expect(cardA()).toBeFocused();
+    await expect(cardA().locator(".task-timer")).toHaveAttribute("data-timer-state", "paused");
+
+    await moveThroughMenu(page, "Foco A", "Hoje");
+    const todaySection = page.locator('section[data-column="today"]');
+    await expect(todaySection.locator(".task-title")).toHaveText(["Foco B", "Foco A"]);
+    await expect(todaySection.locator(".today-counter")).toHaveText("2/3");
+    await expect(cardA().locator(".task-timer")).toHaveAttribute("data-timer-state", "paused");
+    await expect(cardA().locator(".focus-cycles")).toHaveText("0 ciclos");
+
+    await cardA().getByRole("button", { name: "Retomar", exact: true }).click();
+    await expect(cardA().locator(".task-timer")).toHaveAttribute("data-timer-state", "running");
+    await expireTimerInDb(taskAId);
+    await Promise.all([refreshFromServer(page), refreshFromServer(pageB)]);
+    await expect(page.locator(".pomodoro-finish-alert")).toContainText(
+      "Foco concluído em “Foco A”. +1 ciclo salvo (1 ciclo no total).",
+    );
+    await expect(pageB.locator(".pomodoro-finish-alert")).toContainText(
+      "Foco concluído em “Foco A”. +1 ciclo salvo (1 ciclo no total).",
+    );
+    await expect(cardA().locator(".focus-cycles")).toHaveText("1 ciclo");
+    await expect(cardAOnB().locator(".focus-cycles")).toHaveText("1 ciclo");
+    expect(await focusCyclesInDb(taskAId)).toBe(1);
+    expect(await timerStateInDb(taskAId)).toBe("finished");
+
+    await cardA().getByRole("button", { name: "Iniciar pausa curta" }).click();
+    await expect(cardA().locator(".task-timer")).toHaveAttribute("data-timer-mode", "break");
+    await expect(cardA().locator(".timer-display")).toHaveText("05:00");
+    await expireTimerInDb(taskAId);
+    await refreshFromServer(page);
+    await expect(page.locator(".pomodoro-finish-alert")).toContainText(
+      "Pausa curta concluída em “Foco A”.",
+    );
+    await expect(cardA().locator(".focus-cycles")).toHaveText("1 ciclo");
+    expect(await focusCyclesInDb(taskAId)).toBe(1);
+
+    await cardA().getByRole("button", { name: "Iniciar novo foco" }).click();
+    await expect(cardA().locator(".task-timer")).toHaveAttribute("data-timer-mode", "focus");
+    await expect(cardA().locator(".task-timer")).toHaveAttribute("data-timer-state", "running");
+    await pageB.reload();
+    await expect(pageB.locator(READY_STATE)).toBeVisible();
+    await expect(cardByTitle(pageB, "Foco A").locator(".task-timer")).toHaveAttribute(
+      "data-timer-state",
+      "running",
+    );
+    await expect(cardByTitle(pageB, "Foco A").locator(".focus-cycles")).toHaveText("1 ciclo");
+
+    await cardA().getByRole("button", { name: "Excluir", exact: true }).click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toContainText(
+      "O timer desta tarefa será encerrado com segurança e não poderá ser retomado.",
+    );
+    await dialog.getByRole("button", { name: "Confirmar exclusão" }).click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(cardA()).toHaveCount(0);
+    expect(await timerRowCountInDb(taskAId)).toBe(0);
+    expect(await taskRowCountInDb(taskAId)).toBe(0);
+    await refreshFromServer(pageB);
+    await expect(cardByTitle(pageB, "Foco A")).toHaveCount(0);
+    await expect(pageB.locator(".pomodoro-hidden-bar")).toHaveCount(0);
+    await expect(cardBOnB().locator(".task-timer")).toHaveAttribute("data-timer-state", "paused");
+  } finally {
+    await secondContext.close();
+  }
+});
+
+test("Pomodoro real: áudio bloqueado avisa sem quebrar o alerta visual e resposta perdida ao concluir reutiliza o operationId sem crédito duplicado", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await page.addInitScript(() => {
+    Object.defineProperty(window, "AudioContext", {
+      configurable: true,
+      value: function BlockedAudioContext() {
+        throw new Error("AudioContext bloqueado");
+      },
+    });
+  });
+  const email = uniqueEmail("pomodoro-audio");
+  await registerThroughUi(page, "Ana Souza", email);
+  await createTaskThroughUi(page, "Ciclo único");
+  const card = () => cardByTitle(page, "Ciclo único");
+  const taskId = await card().getAttribute("data-task-id");
+  if (!taskId) {
+    throw new Error("Tarefa Ciclo único sem identificador.");
+  }
+
+  await page.getByRole("button", { name: "Som suave: Silenciado" }).click();
+  await expect(page.getByRole("button", { name: "Som suave: Ligado" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  const audioWarning = page.locator(".pomodoro-audio-warning");
+  await expect(audioWarning).toContainText(
+    "O navegador bloqueou o som suave. O alerta visual continua ativo.",
+  );
+
+  await card().getByRole("button", { name: "Iniciar", exact: true }).click();
+  await expect(card().locator(".task-timer")).toHaveAttribute("data-timer-state", "running");
+  await expireTimerInDb(taskId);
+  await refreshFromServer(page);
+  await expect(page.locator(".pomodoro-finish-alert")).toContainText(
+    "Foco concluído em “Ciclo único”. +1 ciclo salvo (1 ciclo no total).",
+  );
+  await expect(audioWarning).toBeVisible();
+  await audioWarning.getByRole("button", { name: "Tentar ligar o som" }).click();
+  await expect(audioWarning).toBeVisible();
+  await expect(page.locator(".pomodoro-finish-alert")).toBeVisible();
+  expect(await focusCyclesInDb(taskId)).toBe(1);
+
+  const completeOperations: string[] = [];
+  page.on("request", (request) => {
+    if (request.method() === "POST" && request.url().includes("/api/pomodoro")) {
+      try {
+        const body = JSON.parse(request.postData() ?? "{}") as {
+          action?: string;
+          taskId?: string;
+          operationId?: string;
+        };
+        if (body.action === "complete" && body.taskId === taskId && body.operationId) {
+          completeOperations.push(body.operationId);
+        }
+      } catch {
+        // Corpo não JSON não faz parte do contrato do Pomodoro.
+      }
+    }
+  });
+  let dropped = false;
+  await page.route("**/api/pomodoro", async (route) => {
+    const request = route.request();
+    if (!dropped && request.method() === "POST") {
+      let action: string | undefined;
+      try {
+        action = (JSON.parse(request.postData() ?? "{}") as { action?: string }).action;
+      } catch {
+        action = undefined;
+      }
+      if (action === "complete") {
+        dropped = true;
+        await route.fetch();
+        await route.abort("failed");
+        return;
+      }
+    }
+    await route.continue();
+  });
+  await card().getByRole("button", { name: "Iniciar novo foco" }).click();
+  await expect(card().locator(".task-timer")).toHaveAttribute("data-timer-state", "running");
+  await expireTimerInDb(taskId);
+  await refreshFromServer(page);
+  const pomodoroError = page.locator(".pomodoro-error");
+  await expect(pomodoroError).toContainText("Não foi possível salvar o ciclo concluído.");
+  await expect(card().locator(".timer-display")).toHaveText("00:00");
+  await expect(card().locator(".focus-cycles")).toHaveText("1 ciclo");
+  expect(await focusCyclesInDb(taskId)).toBe(2);
+  await page.unroute("**/api/pomodoro");
+
+  await pomodoroError.getByRole("button", { name: "Tentar novamente" }).click();
+  await expect(page.locator(".pomodoro-finish-alert")).toContainText(
+    "Foco concluído em “Ciclo único”. +1 ciclo salvo (2 ciclos no total).",
+  );
+  await expect(card().locator(".focus-cycles")).toHaveText("2 ciclos");
+  await expect(pomodoroError).toHaveCount(0);
+  expect(await focusCyclesInDb(taskId)).toBe(2);
+  expect(completeOperations).toHaveLength(2);
+  expect(completeOperations[1]).toBe(completeOperations[0]);
 });
