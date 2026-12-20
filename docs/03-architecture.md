@@ -83,3 +83,28 @@ Derivar n/3 das tarefas confirmadas, sem truncar nem mostrar zero antes da carga
 Testar PostgreSQL real com duas sessões da mesma conta em 2/3 disputando destinos today com cards diferentes (um 200, um 409, três persistidos), isolamento, repetição, mesma coluna, importação e redução 5→4→3→2. Validar teclado, arraste, mobile 390, quatro estados, duas abas e recarga no navegador com API real.
 
 ## Perguntas Abertas
+
+# Fatia 3 | Cards completos, busca e filtros (#32)
+
+[ADR 0007](adr/0007-cards.md) · Spec v0, pranchas 19–25 · design:skeleton.
+
+## Dados e compatibilidade
+
+Adicionar server/migrations/002_task_details.sql pelo executor transacional existente. Acrescentar a tasks três colunas text anuláveis com CHECK para os limites e enum abaixo. Sem alterar 001, ids, donos, posição, coluna, recibos ou títulos. Rodar antes da API, testar base populada e segunda execução. Em reversão da aplicação manter colunas. Importação v1 conserva regras anteriores e cria opcionais nulos, inclusive acima de 3 em Hoje.
+
+Task mantém id, title, column. Acrescenta description (até 500), priority (low, medium, high para Baixa, Média, Alta) e label (uma string de até 30), todos aceitando null. Contar pontos de código Unicode após trim. Texto opcional em branco vira null. Rejeitar Unicode malformado, NUL, arrays e prioridade desconhecida. Título obrigatório após trim, sem novo limite. Renderizar texto simples. Ausência em respostas antigas equivale a null.
+
+## API JSON por sessão
+
+- GET /api/tasks mantém {tasks} completo e ordenado. POST /api/tasks aceita {operationId,title,description?,priority?,label?}, devolve 201 {task} em Backlog. Omissão equivale a null. Preservar hash anterior de criação simples e replay de recibos antigos.
+- PUT /api/tasks/:id/details recebe {operationId,title,description,priority,label}, todos presentes, null limpa opcionais. Devolve 200 {task}. Somente detalhes, sem aceitar coluna, posição ou dono. Última edição confirmada prevalece. PATCH de movimento mantém contrato e devolve detalhes preservados.
+- DELETE /api/tasks/:id recebe JSON {operationId} após confirmação explícita. Retorna 200 {deletedId}. Excluir somente a linha da tarefa da conta. Não reordenar as demais. Vaga liberada no commit se Hoje passar a menos de 3. Confirmar no cliente antes de remover da lista.
+- Todas as escritas passam pela verificação de origem, sessão, bloqueio por conta e recibo de boardStore.mutate. UUID por intenção, mesma chave e conteúdo em retry, distinguir tipo, alvo e dados normalizados. Replay antes de consultar existência, inclusive DELETE. Reuso divergente dá 409 OPERATION_CONFLICT. Manter 409 TODAY_LIMIT_REACHED apenas para entrada por movimento. Erros no envelope {error:{code,message,field?}}. 400 VALIDATION, 401 encerra sessão, 403 ORIGIN_DENIED, 404 TASK_NOT_FOUND para id inexistente ou alheio. Falha transitória preserva formulário e quadro. Após sucesso ou 404 reconciliar pelo GET, ignorar leituras atrasadas e nunca recriar tarefa apagada por resposta antiga.
+
+## Interface e aceite
+
+Manter tasks integral por sessão. Derivar opções de etiquetas das tarefas atuais da conta, removendo duplicatas por trim, NFC e caixa pt-BR, preservando grafia para exibição. Permitir texto novo. Filtrar localmente sem alterar ordem ou origem. Busca por trecho em título OU descrição, com a mesma normalização e acentos preservados. Combinar com prioridade exata E etiqueta exata normalizada. Critério vazio é neutro. Limpar filtros zera os três. Reiniciar ao sair ou trocar conta. Distinguir quadro vazio de nenhum resultado e manter indicação de filtros ativos.
+
+Hoje usa todas as tarefas confirmadas para contador e bloqueio, inclusive ocultas. Preservar regras de 409 e atualização entre abas. Cancelar ou Esc não envia alterações. Foco acessível, evitar duplo envio, manter campos em erro. Conferir quatro estados, teclado e 390px. Testar edição, exclusão e cancelamento, isolamento, reenvio, importação e persistência após recarga. Com 3 tarefas e só 1 visível, impedir quarta entrada. Excluir uma de Hoje, verificar 2/3 e nova entrada com API e PostgreSQL reais.
+
+## Perguntas Abertas
