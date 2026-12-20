@@ -199,7 +199,7 @@ test("tema persistente por conta com origem, sessão e payload validados", async
     app.inject({
       method: "PUT",
       url: "/api/me/theme",
-      headers: { origin: requestOrigin, cookie },
+      headers: cookie ? { origin: requestOrigin, cookie } : { origin: requestOrigin },
       payload,
     });
   const readTheme = async (cookie: string) => {
