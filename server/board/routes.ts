@@ -1,6 +1,7 @@
 import type { FastifyInstance, FastifyReply } from "fastify";
 import type { Pool } from "pg";
 import { readToken, tokenHash } from "../auth/session.ts";
+import { registerPomodoro } from "../pomodoro/routes.ts";
 import { emptyDetails, isColumn, isUuid, legacyTasks, object, readDetails } from "./input.ts";
 import {
   BoardError,
@@ -65,6 +66,8 @@ export async function registerBoard(app: FastifyInstance, pool: Pool, origin: st
         .code(500)
         .send({ error: { code: "INTERNAL", message: "Não foi possível concluir a solicitação." } });
     });
+
+    registerPomodoro(board, pool, store, sessionHash);
 
     board.get("/api/tasks", (request) => store.list(sessionHash(request.headers.cookie)));
 

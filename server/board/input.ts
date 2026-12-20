@@ -7,7 +7,7 @@ export type Details = {
   priority: "low" | "medium" | "high" | null;
   label: string | null;
 };
-export type Task = LegacyTask & Details;
+export type Task = LegacyTask & Details & { focusCycles: number };
 export const emptyDetails = { description: null, priority: null, label: null };
 
 function optionalText(value: unknown, limit: number) {

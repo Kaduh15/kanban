@@ -13,7 +13,7 @@ import { createDatabase } from "../database.ts";
 
 const exec = promisify(execFile);
 const origin = "http://localhost:5173";
-const empty = { description: null, priority: null, label: null };
+const empty = { description: null, priority: null, label: null, focusCycles: 0 };
 
 test("migração repetível, recibos legados e detalhes por conta", async (context) => {
   const admin = createDatabase();
@@ -86,7 +86,7 @@ test("migração repetível, recibos legados e detalhes por conta", async (conte
   assert.deepEqual((await versions()).rows, applied.rows);
   assert.deepEqual(
     applied.rows.map((row) => row.version),
-    ["001", "002"],
+    ["001", "002", "003"],
   );
   assert.equal(
     (await pool.query("SELECT position FROM tasks WHERE id = $1", [id])).rows[0].position,
@@ -98,6 +98,11 @@ test("migração repetível, recibos legados e detalhes por conta", async (conte
     undefined,
   );
 
+  assert.equal(
+    (await pool.query("SELECT timer_revision FROM users WHERE id = $1", [first.user])).rows[0]
+      .timer_revision,
+    "0",
+  );
   await registerBoard(app, pool, origin);
   function call(
     method: "GET" | "POST" | "PATCH" | "PUT" | "DELETE",
@@ -151,6 +156,7 @@ test("migração repetível, recibos legados e detalhes por conta", async (conte
     description: body.description.trim(),
     priority: "high",
     label: body.label.trim(),
+    focusCycles: 0,
     column: "backlog",
   });
   assert.deepEqual(

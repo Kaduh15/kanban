@@ -2,9 +2,15 @@ import { createHash, randomUUID } from "node:crypto";
 import type { Pool, PoolClient } from "pg";
 import { type Column, columns, type Details, emptyDetails, type Task } from "./input.ts";
 
-type HistoricalTask = Pick<Task, "id" | "title" | "column"> & Partial<Details>;
-type Receipt = { task: HistoricalTask } | { imported: number } | { deletedId: string };
-const taskFields = "id, title, column_key AS column, description, priority, label";
+type HistoricalTask = Pick<Task, "id" | "title" | "column"> &
+  Partial<Details & Pick<Task, "focusCycles">>;
+type Receipt =
+  | { task: HistoricalTask }
+  | { imported: number }
+  | { deletedId: string }
+  | { timer: { pausedTaskId?: string } };
+const taskFields =
+  'id, title, column_key AS column, description, priority, label, focus_cycles AS "focusCycles"';
 
 function fingerprint(request: object) {
   return createHash("sha256").update(JSON.stringify(request)).digest("hex");
@@ -58,7 +64,7 @@ export function boardStore(pool: Pool) {
           SELECT jsonb_agg(
             jsonb_build_object(
               'id', id, 'title', title, 'column', column_key,
-              'description', description, 'priority', priority, 'label', label
+              'description', description, 'priority', priority, 'label', label, 'focusCycles', focus_cycles
             )
             ORDER BY array_position($2::text[], column_key), position
           )
@@ -71,12 +77,13 @@ export function boardStore(pool: Pool) {
       return result.rows[0];
     },
 
-    async mutate(
+    async mutate<T = never>(
       hash: string,
       operationId: string,
       request: object,
       apply: (client: PoolClient, user: string) => Promise<Receipt>,
       legacyRequest?: object,
+      project?: (client: PoolClient, user: string, receipt: Receipt) => Promise<T>,
     ) {
       const requestHash = fingerprint(request);
       return transaction(pool, async (client) => {
@@ -104,8 +111,9 @@ export function boardStore(pool: Pool) {
               "Esta operação já foi usada com outros dados.",
             );
           }
+          if (project) return project(client, user, receipt.result);
           return "task" in receipt.result
-            ? { task: { ...emptyDetails, ...receipt.result.task } }
+            ? { task: { ...emptyDetails, focusCycles: 0, ...receipt.result.task } }
             : receipt.result;
         }
 
@@ -114,14 +122,18 @@ export function boardStore(pool: Pool) {
           "INSERT INTO operations (user_id, operation_id, request_hash, result) VALUES ($1, $2, $3, $4)",
           [user, operationId, requestHash, result],
         );
-        return result;
+        return project ? project(client, user, result) : result;
       });
     },
   };
 }
 
-export async function insertTasks(client: PoolClient, user: string, tasks: Omit<Task, "id">[]) {
-  const input = tasks.map((task) => ({ ...task, id: randomUUID() }));
+export async function insertTasks(
+  client: PoolClient,
+  user: string,
+  tasks: Omit<Task, "id" | "focusCycles">[],
+) {
+  const input = tasks.map((task) => ({ ...task, id: randomUUID(), focusCycles: 0 }));
   await client.query(
     `WITH incoming AS (
       SELECT id, title, column_key, description, priority, label,
@@ -194,10 +206,19 @@ export async function editTask(client: PoolClient, user: string, id: string, det
 }
 
 export async function deleteTask(client: PoolClient, user: string, id: string) {
+  const timer = await client.query(
+    "SELECT 1 FROM task_timers WHERE user_id = $1 AND task_id = $2",
+    [user, id],
+  );
   const { rows } = await client.query<{ id: string }>(
     "DELETE FROM tasks WHERE user_id = $1 AND id = $2 RETURNING id",
     [user, id],
   );
   if (!rows[0]) throw notFound();
+  if (timer.rowCount) {
+    await client.query("UPDATE users SET timer_revision = timer_revision + 1 WHERE id = $1", [
+      user,
+    ]);
+  }
   return rows[0].id;
 }
