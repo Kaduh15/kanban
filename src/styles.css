@@ -1785,6 +1785,7 @@ select:disabled {
 
   .auth-page {
     grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr;
   }
 
   .auth-hero {
