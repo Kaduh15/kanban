@@ -108,3 +108,35 @@ Manter tasks integral por sessão. Derivar opções de etiquetas das tarefas atu
 Hoje usa todas as tarefas confirmadas para contador e bloqueio, inclusive ocultas. Preservar regras de 409 e atualização entre abas. Cancelar ou Esc não envia alterações. Foco acessível, evitar duplo envio, manter campos em erro. Conferir quatro estados, teclado e 390px. Testar edição, exclusão e cancelamento, isolamento, reenvio, importação e persistência após recarga. Com 3 tarefas e só 1 visível, impedir quarta entrada. Excluir uma de Hoje, verificar 2/3 e nova entrada com API e PostgreSQL reais.
 
 ## Perguntas Abertas
+
+# Fatia 4 | Pomodoro por conta (#41)
+
+[ADR 0008](adr/0008-pomodoro.md) · Spec 26–31 · design:skeleton
+
+## Persistência e invariantes
+
+Migração 003_pomodoro.sql aditiva pelo executor atual. tasks.focus_cycles integer NOT NULL DEFAULT 0 CHECK não negativo. Incluir focusCycles nas respostas de tarefa e no quadro. Ausência em recibo legado equivale a zero, sem sobrescrever total mais recente. Criação e importação começam em zero. Nenhum cliente informa o total.
+
+users.timer_revision bigint NOT NULL DEFAULT 0. Tabela task_timers com user_id e task_id, chave composta e FK composta para tasks(user_id,id) com ON DELETE CASCADE (adicionar UNIQUE correspondente). mode focus/break, state running/paused/finished, remaining_ms inteiro e ends_at timestamptz. CHECK de domínio: running só com prazo e restante nulo, paused só com restante positivo limitado à duração, finished sem prazo e com zero. Índice único parcial por user_id onde state='running'. Sem linha significa foco parado em 25:00. Manter vários cards pausados.
+
+## Contrato autenticado
+
+GET /api/pomodoro → 200 {revision,serverNow,timers:[{taskId,mode,state,remainingMs,endsAt,focusCycles}]}. Revisão decimal como string, instantes UTC ISO, remainingMs calculado pelo servidor para running. Não enviar dados de outra conta. GET sem efeitos, inclusive no vencimento. Cache desativado.
+
+POST /api/pomodoro → JSON {operationId,taskId,revision,action}, action startFocus, startBreak, pause, resume, reset ou complete. 200 com o mesmo snapshot e pausedTaskId opcional. Usar origem, sessão e recibos de boardStore.mutate, fingerprint de todos os campos da intenção. Guardar recibo mínimo da transição e reconstruir snapshot atual sob bloqueio em replay, sem repetir efeito. Reuso divergente 409 OPERATION_CONFLICT. 400 VALIDATION, 401 limpa sessão, 404 TASK_NOT_FOUND para ausente/alheia, 409 TIMER_STALE para revisão antiga ou transição incompatível. Usar envelope existente. Reconciliar por GET sem repetir comando obsoleto.
+
+## Transições
+
+Serializar por conta sob FOR UPDATE de users. Conferir recibo antes de revisão. Usar clock_timestamp() após adquirir bloqueio. Cada comando aceito incrementa revisão uma vez. startFocus inicia 1500000 ms em card sem timer ou finalizado. startBreak apenas após foco concluído, 300000 ms. resume usa restante pausado. Antes de ativar destino, pausar o anterior preservando milissegundos e devolver seu id. pause congela running. reset volta à duração integral parada do modo atual (paused, exibir Iniciar com ação resume), preservando ciclos. Sem avanço automático de fase.
+
+Ao vencer, aceitar complete apenas para running vencido da revisão indicada. Um único commit marca finished e incrementa focus_cycles somente em focus. Se houver vencido antes de outro comando, responder 409 TIMER_DUE sem mutação, reconciliar e concluir antes de nova ação. Dois aparelhos concorrentes não somam duas vezes, mesmo com UUIDs distintos. Repetir a mesma intenção após perda de resposta. Exclusão confirmada de tarefa com timer remove o timer e avança revisão na transação existente. Cancelamento, movimento, edição e filtro não alteram relógio. Não ressuscitar tarefa por replay.
+
+## Cliente e validação
+
+Controlador por conta acima da lista filtrada. GET ao montar, ao voltar ao foco, após conflito e a cada 5 s com página visível, sem sobreposição. Atualizar outras abas locais por BroadcastChannel quando disponível. Descartar respostas antigas por conta, geração e revisão. Contagem local por prazo corrigido por serverNow e relógio monotônico, sem escrita por segundo. Ao chegar a zero ou reabrir com prazo vencido, enviar complete uma vez por revisão. Sem processo em segundo plano com navegador fechado. Em falha, manter zero, aviso e Tentar novamente com mesmo operationId, sem somar localmente. Recarregar quadro após confirmação. Logout limpa recursos, áudio, dados e callbacks.
+
+Alerta visual acessível ao término, uma vez por transição observada, sem anunciar segundos a leitores de tela. Som global inicialmente silenciado, ativação por gesto, falha discreta sem impedir controle. Card oculto mantém barra com Pausar e Voltar ao card (limpar filtros e focar). Avisar qual tarefa foi pausada. Cobrir quatro estados, teclado, 390 px, mudança de coluna e exclusão remota.
+
+Testar 003 duas vezes em base populada, isolamento A/B, duas sessões concorrentes, prazo antecipado, retomada, expiração, resposta perdida, pausa sem crédito e exclusão. Usar relógio controlado em testes e prazos preparados em PostgreSQL isolado no CI, sem atalhos públicos. Validar dois contextos reais, filtros, recarga e falha de áudio.
+
+## Perguntas Abertas
