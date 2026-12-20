@@ -36,6 +36,12 @@ export interface Task {
   readonly description?: string | null;
   readonly priority?: Priority | null;
   readonly label?: string | null;
+  readonly focusCycles?: number;
+}
+
+export function taskFocusCycles(task: Task): number {
+  const cycles = task.focusCycles;
+  return typeof cycles === "number" && Number.isInteger(cycles) && cycles >= 0 ? cycles : 0;
 }
 
 export interface TaskDetails {
@@ -282,6 +288,14 @@ export function isValidTaskList(value: unknown): value is readonly Task[] {
       ) {
         return false;
       }
+    }
+    if (
+      candidate.focusCycles !== undefined &&
+      (typeof candidate.focusCycles !== "number" ||
+        !Number.isInteger(candidate.focusCycles) ||
+        candidate.focusCycles < 0)
+    ) {
+      return false;
     }
     if (seenIds.has(candidate.id)) {
       return false;

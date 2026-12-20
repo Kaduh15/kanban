@@ -1,4 +1,6 @@
 import { useEffect, useRef } from "react";
+import type { PomodoroAction, PomodoroTimer } from "../../api/pomodoro";
+import { CardTimer } from "./CardTimer";
 import { MoveMenu } from "./MoveMenu";
 import { type Column, PRIORITY_LABELS, type Task } from "./model";
 
@@ -10,7 +12,12 @@ interface CardProps {
   menuOpen: boolean;
   dragging: boolean;
   busy?: boolean;
+  timer?: PomodoroTimer;
+  remainingMs?: number;
+  timerBusy?: boolean;
+  savingComplete?: boolean;
   focusRequest: number;
+  onTimerAction?: (action: PomodoroAction, taskId: string) => void;
   onOpenMenu: (id: string) => void;
   onCloseMenu: () => void;
   onMove: (id: string, column: Column) => void;
@@ -26,7 +33,12 @@ export function Card({
   menuOpen,
   dragging,
   busy = false,
+  timer,
+  remainingMs,
+  timerBusy = false,
+  savingComplete = false,
   focusRequest,
+  onTimerAction,
   onOpenMenu,
   onCloseMenu,
   onMove,
@@ -94,6 +106,14 @@ export function Card({
           )}
         </div>
       </div>
+      <CardTimer
+        task={task}
+        timer={timer}
+        remainingMs={remainingMs}
+        busy={timerBusy}
+        savingComplete={savingComplete}
+        onAction={(action, taskId) => onTimerAction?.(action, taskId)}
+      />
       <div className="task-card-actions">
         <MoveMenu
           currentColumn={task.column}

@@ -4,6 +4,7 @@ import { COLUMN_LABELS, PRIORITY_LABELS, type Task } from "./model";
 interface DeleteConfirmDialogProps {
   task: Task;
   todayCount: number;
+  timerActive?: boolean;
   deleting: boolean;
   error: string | null;
   onCancel: () => void;
@@ -14,6 +15,7 @@ interface DeleteConfirmDialogProps {
 export function DeleteConfirmDialog({
   task,
   todayCount,
+  timerActive = false,
   deleting,
   error,
   onCancel,
@@ -78,6 +80,9 @@ export function DeleteConfirmDialog({
         ? `Esta ação remove a tarefa permanentemente da sua conta após confirmação do servidor. O contador de Hoje cairá de ${todayCount}/3 para ${nextTodayCount}/3; como o resultado ainda é 3 ou mais, novas entradas em Hoje continuarão bloqueadas.`
         : `Esta ação remove a tarefa permanentemente da sua conta após confirmação do servidor. O contador de Hoje cairá de ${todayCount}/3 para ${nextTodayCount}/3 e, como o resultado fica abaixo de 3, uma nova entrada em Hoje será liberada.`
       : "Esta ação remove a tarefa permanentemente da sua conta após confirmação do servidor.";
+  const timerExplanation = timerActive
+    ? " O timer desta tarefa será encerrado com segurança e não poderá ser retomado."
+    : "";
 
   return (
     <dialog
@@ -99,7 +104,10 @@ export function DeleteConfirmDialog({
           <p className="delete-preview-title">“{task.title}”</p>
           <p className="delete-preview-meta">{metaParts.join(" · ")}</p>
         </div>
-        <p id={`${id}-description`}>{explanation}</p>
+        <p id={`${id}-description`}>
+          {explanation}
+          {timerExplanation}
+        </p>
 
         {error !== null && (
           <div className="board-alert board-alert-error task-dialog-error" role="alert">
