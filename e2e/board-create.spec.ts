@@ -105,6 +105,9 @@ test("cria tarefa na API, confirma só após resposta, limpa o campo e mantém a
       id: expect.any(String),
       title: "Revisar orçamento mensal",
       column: "backlog",
+      description: null,
+      priority: null,
+      label: null,
     },
   ]);
   expect(

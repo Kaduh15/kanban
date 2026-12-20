@@ -1,5 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
-import { createOperationId, createTask, getTasks, importTasks, moveTask } from "./tasks";
+import {
+  createOperationId,
+  createTask,
+  deleteTask,
+  editTaskDetails,
+  getTasks,
+  importTasks,
+  moveTask,
+} from "./tasks";
 
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -8,13 +16,21 @@ function jsonResponse(body: unknown, status = 200): Response {
   });
 }
 
-const task = { id: "t1", title: "Revisar orçamento", column: "backlog" } as const;
+const task = {
+  id: "t1",
+  title: "Revisar orçamento",
+  column: "backlog",
+  description: null,
+  priority: null,
+  label: null,
+} as const;
+const legacyTask = { id: "t1", title: "Revisar orçamento", column: "backlog" } as const;
 
 describe("API de tarefas", () => {
   it("busca as tarefas da conta com fetch same-origin e sem cache", async () => {
     const fetchSpy = vi
       .spyOn(globalThis, "fetch")
-      .mockResolvedValue(jsonResponse({ tasks: [task] }));
+      .mockResolvedValue(jsonResponse({ tasks: [legacyTask] }));
 
     const result = await getTasks();
 
@@ -141,6 +157,99 @@ describe("API de tarefas", () => {
       code: "INVALID_RESPONSE",
     });
     expect(await importTasks({ operationId: "op-3", tasks: [task] })).toMatchObject({
+      ok: false,
+      code: "INVALID_RESPONSE",
+    });
+  });
+
+  it("cria tarefa com descrição, prioridade e etiqueta opcionais", async () => {
+    const detailed = {
+      ...task,
+      description: "Conferir despesas",
+      priority: "high",
+      label: "Casa",
+    } as const;
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValue(jsonResponse({ task: detailed }, 201));
+
+    const result = await createTask({
+      operationId: "op-4",
+      title: "Revisar orçamento",
+      description: "Conferir despesas",
+      priority: "high",
+      label: "Casa",
+    });
+
+    expect(result).toEqual({ ok: true, status: 201, data: { task: detailed } });
+    const [, init] = fetchSpy.mock.calls[0] ?? [];
+    expect(JSON.parse(String(init?.body))).toEqual({
+      operationId: "op-4",
+      title: "Revisar orçamento",
+      description: "Conferir despesas",
+      priority: "high",
+      label: "Casa",
+    });
+  });
+
+  it("edita detalhes com PUT no subrecurso da tarefa e valida a resposta", async () => {
+    const edited = {
+      ...task,
+      title: "Editada",
+      description: null,
+      priority: "low",
+      label: "Estudos",
+      column: "today",
+    } as const;
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValue(jsonResponse({ task: edited }));
+
+    const result = await editTaskDetails("t/1", {
+      operationId: "op-5",
+      title: "Editada",
+      description: null,
+      priority: "low",
+      label: "Estudos",
+    });
+
+    expect(result).toEqual({ ok: true, status: 200, data: { task: edited } });
+    const [url, init] = fetchSpy.mock.calls[0] ?? [];
+    expect(url).toBe("/api/tasks/t%2F1/details");
+    expect(init?.method).toBe("PUT");
+    expect(JSON.parse(String(init?.body))).toEqual({
+      operationId: "op-5",
+      title: "Editada",
+      description: null,
+      priority: "low",
+      label: "Estudos",
+    });
+  });
+
+  it("exclui tarefa com DELETE e operationId validando deletedId", async () => {
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValue(jsonResponse({ deletedId: "t1" }));
+
+    const result = await deleteTask("t/1", { operationId: "op-6" });
+
+    expect(result).toEqual({ ok: true, status: 200, data: { deletedId: "t1" } });
+    const [url, init] = fetchSpy.mock.calls[0] ?? [];
+    expect(url).toBe("/api/tasks/t%2F1");
+    expect(init?.method).toBe("DELETE");
+    expect(JSON.parse(String(init?.body))).toEqual({ operationId: "op-6" });
+  });
+
+  it("trata resposta inválida de exclusão como INVALID_RESPONSE", async () => {
+    vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(jsonResponse({}))
+      .mockResolvedValueOnce(jsonResponse({ deletedId: " " }));
+
+    expect(await deleteTask("t1", { operationId: "op-6" })).toMatchObject({
+      ok: false,
+      code: "INVALID_RESPONSE",
+    });
+    expect(await deleteTask("t1", { operationId: "op-6" })).toMatchObject({
       ok: false,
       code: "INVALID_RESPONSE",
     });

@@ -1,8 +1,36 @@
 import { type DragEvent, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
-import { createOperationId, createTask, getTasks, moveTask } from "../../api/tasks";
+import type { ApiResult } from "../../api/client";
+import {
+  createOperationId,
+  createTask,
+  type DeletePayload,
+  deleteTask as deleteTaskRequest,
+  editTaskDetails,
+  getTasks,
+  moveTask,
+  type TaskPayload,
+} from "../../api/tasks";
 import { Card, TASK_DRAG_TYPE } from "./Card";
+import { DeleteConfirmDialog } from "./DeleteConfirmDialog";
 import { ImportOffer } from "./import/ImportOffer";
-import { boardError, COLUMN_LABELS, COLUMNS, type Column, move, type Task } from "./model";
+import {
+  COLUMN_LABELS,
+  COLUMNS,
+  type Column,
+  emptyTaskDraft,
+  type FieldFocusRequest,
+  getLabelSuggestions,
+  move,
+  type Priority,
+  sameTaskDetails,
+  type Task,
+  type TaskDetails,
+  type TaskDraft,
+  type TaskFieldErrors,
+  TITLE_REQUIRED_CREATE,
+  validateTaskDraft,
+} from "./model";
+import { TaskEditorDialog } from "./TaskEditorDialog";
 import { TaskForm } from "./TaskForm";
 
 const EMPTY_COLUMN_MESSAGES: Readonly<Record<Column, string>> = {
@@ -16,6 +44,13 @@ const CREATED_FEEDBACK = "Tarefa criada e sincronizada com sua conta.";
 const LOAD_ERROR = "Não foi possível carregar seu quadro. Verifique sua conexão e tente novamente.";
 const SAVE_ERROR =
   "Não foi possível salvar sua alteração no servidor. O quadro voltou ao último estado salvo. Tente novamente.";
+const EDIT_ERROR =
+  "Não foi possível salvar as alterações da tarefa. Nada foi perdido: o formulário continua preenchido. Tente novamente.";
+const DELETE_ERROR =
+  "Não foi possível excluir a tarefa. Nada foi apagado: a tarefa continua no quadro. Tente novamente.";
+const EDIT_SUCCESS = "Tarefa atualizada e sincronizada com sua conta.";
+const DELETE_SUCCESS = "Tarefa excluída e sincronizada com sua conta.";
+const MISSING_SUCCESS = "A tarefa não existe mais na sua conta. O quadro foi atualizado.";
 const EMPTY_MESSAGE = "Seu quadro está vazio. Crie sua primeira tarefa acima para começar.";
 const TODAY_LIMIT = 3;
 const TODAY_LIMIT_CODE = "TODAY_LIMIT_REACHED";
@@ -65,12 +100,27 @@ function useMobileLayout(): boolean {
 type Phase = "loading" | "ready" | "load-error";
 
 type MutationIntent =
-  | { readonly kind: "create"; readonly operationId: string; readonly title: string }
+  | {
+      readonly kind: "create";
+      readonly operationId: string;
+      readonly details: TaskDetails;
+    }
   | {
       readonly kind: "move";
       readonly operationId: string;
       readonly id: string;
       readonly column: Column;
+    }
+  | {
+      readonly kind: "edit";
+      readonly operationId: string;
+      readonly id: string;
+      readonly details: TaskDetails;
+    }
+  | {
+      readonly kind: "delete";
+      readonly operationId: string;
+      readonly id: string;
     };
 
 interface CardFocusRequest {
@@ -95,9 +145,15 @@ export function Board({
 }: BoardProps = {}) {
   const [phase, setPhase] = useState<Phase>("loading");
   const [tasks, setTasks] = useState<readonly Task[]>([]);
-  const [title, setTitle] = useState("");
-  const [fieldError, setFieldError] = useState<string | null>(null);
-  const [focusRequest, setFocusRequest] = useState(0);
+  const [draft, setDraft] = useState<TaskDraft>(emptyTaskDraft);
+  const [formErrors, setFormErrors] = useState<TaskFieldErrors>({});
+  const [focusRequest, setFocusRequest] = useState<FieldFocusRequest>({
+    field: "title",
+    nonce: 0,
+  });
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  const [editingTaskId, setEditingTaskId] = useState<string | null>(null);
+  const [deletingTaskId, setDeletingTaskId] = useState<string | null>(null);
   const [mutationError, setMutationError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -131,6 +187,11 @@ export function Board({
 
   const todayCount = tasks.filter((task) => task.column === "today").length;
   const todayState = todayLimitState(todayCount);
+  const labelSuggestions = getLabelSuggestions(tasks);
+  const editingTask =
+    editingTaskId === null ? undefined : tasks.find((task) => task.id === editingTaskId);
+  const deletingTask =
+    deletingTaskId === null ? undefined : tasks.find((task) => task.id === deletingTaskId);
 
   useEffect(() => {
     if (todayCount < TODAY_LIMIT) {
@@ -147,7 +208,12 @@ export function Board({
     loadAbortRef.current?.abort();
     pendingMutationRef.current = null;
     setTasks([]);
-    setTitle("");
+    setDraft(emptyTaskDraft());
+    setFormErrors({});
+    setFocusRequest({ field: "title", nonce: 0 });
+    setDetailsOpen(false);
+    setEditingTaskId(null);
+    setDeletingTaskId(null);
     setPhase("loading");
     setMutationError(null);
     setSuccess(null);
@@ -243,6 +309,9 @@ export function Board({
       if (!previous.some((task) => task.id === serverTask.id)) {
         return previous;
       }
+      if (intent.kind === "edit") {
+        return previous.map((task) => (task.id === serverTask.id ? serverTask : task));
+      }
       return [...previous.filter((task) => task.id !== serverTask.id), serverTask];
     });
   }, []);
@@ -265,17 +334,31 @@ export function Board({
       const controller = new AbortController();
       mutationAbortRef.current = controller;
 
-      const result =
-        intent.kind === "create"
-          ? await createTask(
-              { operationId: intent.operationId, title: intent.title },
-              controller.signal,
-            )
-          : await moveTask(
-              intent.id,
-              { operationId: intent.operationId, column: intent.column },
-              controller.signal,
-            );
+      let result: ApiResult<TaskPayload> | ApiResult<DeletePayload>;
+      if (intent.kind === "create") {
+        result = await createTask(
+          { operationId: intent.operationId, ...intent.details },
+          controller.signal,
+        );
+      } else if (intent.kind === "move") {
+        result = await moveTask(
+          intent.id,
+          { operationId: intent.operationId, column: intent.column },
+          controller.signal,
+        );
+      } else if (intent.kind === "edit") {
+        result = await editTaskDetails(
+          intent.id,
+          { operationId: intent.operationId, ...intent.details },
+          controller.signal,
+        );
+      } else {
+        result = await deleteTaskRequest(
+          intent.id,
+          { operationId: intent.operationId },
+          controller.signal,
+        );
+      }
 
       if (!mountedRef.current || controller.signal.aborted) {
         savingRef.current = false;
@@ -288,19 +371,35 @@ export function Board({
         setMutationError(null);
         setOpenMenuTaskId(null);
         setDraggingTaskId(null);
-        applyServerTask(intent, result.data.task);
-        if (intent.kind === "create") {
-          setTitle("");
-          setFieldError(null);
-          setSuccess(CREATED_FEEDBACK);
+        if (intent.kind === "delete") {
+          const deletedId = (result.data as DeletePayload).deletedId;
+          setTasks((previous) => previous.filter((task) => task.id !== deletedId));
+          setDeletingTaskId(null);
+          setSuccess(DELETE_SUCCESS);
         } else {
-          setCardFocusRequest((previous) => ({
-            id: intent.id,
-            nonce: (previous?.nonce ?? 0) + 1,
-          }));
-          setSuccess(
-            `Tarefa movida para ${COLUMN_LABELS[intent.column]} e sincronizada com sua conta.`,
-          );
+          const serverTask = (result.data as TaskPayload).task;
+          applyServerTask(intent, serverTask);
+          if (intent.kind === "create") {
+            setDraft(emptyTaskDraft());
+            setFormErrors({});
+            setDetailsOpen(false);
+            setSuccess(CREATED_FEEDBACK);
+          } else if (intent.kind === "edit") {
+            setEditingTaskId(null);
+            setCardFocusRequest((previous) => ({
+              id: intent.id,
+              nonce: (previous?.nonce ?? 0) + 1,
+            }));
+            setSuccess(EDIT_SUCCESS);
+          } else {
+            setCardFocusRequest((previous) => ({
+              id: intent.id,
+              nonce: (previous?.nonce ?? 0) + 1,
+            }));
+            setSuccess(
+              `Tarefa movida para ${COLUMN_LABELS[intent.column]} e sincronizada com sua conta.`,
+            );
+          }
         }
         void refreshAfterMutation();
         return;
@@ -326,14 +425,32 @@ export function Board({
         void refreshAfterMutation();
         return;
       }
+      if ((intent.kind === "edit" || intent.kind === "delete") && result.status === 404) {
+        pendingMutationRef.current = null;
+        setMutationError(null);
+        setSuccess(MISSING_SUCCESS);
+        if (intent.kind === "edit") {
+          setEditingTaskId(null);
+        } else {
+          setDeletingTaskId(null);
+        }
+        void refreshAfterMutation();
+        return;
+      }
 
       setSuccess(null);
-      setMutationError(SAVE_ERROR);
-      if (intent.kind === "move") {
-        setCardFocusRequest((previous) => ({
-          id: intent.id,
-          nonce: (previous?.nonce ?? 0) + 1,
-        }));
+      if (intent.kind === "edit") {
+        setMutationError(EDIT_ERROR);
+      } else if (intent.kind === "delete") {
+        setMutationError(DELETE_ERROR);
+      } else {
+        setMutationError(SAVE_ERROR);
+        if (intent.kind === "move") {
+          setCardFocusRequest((previous) => ({
+            id: intent.id,
+            nonce: (previous?.nonce ?? 0) + 1,
+          }));
+        }
       }
     },
     [applyServerTask, expireSession, refreshAfterMutation],
@@ -359,14 +476,42 @@ export function Board({
   }, []);
 
   const handleTitleChange = (value: string) => {
-    setTitle(value);
+    setDraft((previous) => ({ ...previous, title: value }));
     setLimitNotice(false);
-    if (fieldError !== null) {
-      setFieldError(null);
-    }
+    setFormErrors((previous) => ({ ...previous, title: undefined }));
     if (mutationError !== null) {
       setMutationError(null);
     }
+  };
+
+  const handleDescriptionChange = (value: string) => {
+    setDraft((previous) => ({ ...previous, description: value }));
+    setFormErrors((previous) => ({ ...previous, description: undefined }));
+    if (mutationError !== null) {
+      setMutationError(null);
+    }
+  };
+
+  const handlePriorityChange = (value: Priority | null) => {
+    setDraft((previous) => ({ ...previous, priority: value }));
+    if (mutationError !== null) {
+      setMutationError(null);
+    }
+  };
+
+  const handleLabelChange = (value: string) => {
+    setDraft((previous) => ({ ...previous, label: value }));
+    setFormErrors((previous) => ({ ...previous, label: undefined }));
+    if (mutationError !== null) {
+      setMutationError(null);
+    }
+  };
+
+  const handleToggleDetails = () => {
+    if (savingRef.current) {
+      return;
+    }
+    setDetailsOpen((value) => !value);
   };
 
   const handleSubmit = () => {
@@ -374,24 +519,114 @@ export function Board({
       return;
     }
     setLimitNotice(false);
-    const trimmedTitle = title.trim();
-    if (trimmedTitle.length === 0) {
+    const validated = validateTaskDraft(draft, TITLE_REQUIRED_CREATE);
+    if (!validated.ok) {
       setSuccess(null);
-      setFieldError(boardError("TITLE_REQUIRED").message);
-      setFocusRequest((value) => value + 1);
+      setFormErrors(validated.errors);
+      if (validated.firstField !== "title") {
+        setDetailsOpen(true);
+      }
+      setFocusRequest((previous) => ({
+        field: validated.firstField,
+        nonce: previous.nonce + 1,
+      }));
       return;
     }
 
-    setFieldError(null);
+    setFormErrors({});
     const pending = pendingMutationRef.current;
-    if (pending?.kind === "create" && pending.title === trimmedTitle) {
+    if (pending?.kind === "create" && sameTaskDetails(pending.details, validated.details)) {
       void runMutation(pending);
       return;
     }
     void runMutation({
       kind: "create",
       operationId: createOperationId(),
-      title: trimmedTitle,
+      details: validated.details,
+    });
+  };
+
+  const handleEditStart = (id: string) => {
+    if (savingRef.current || phase !== "ready") {
+      return;
+    }
+    setLimitNotice(false);
+    setSuccess(null);
+    setMutationError(null);
+    setOpenMenuTaskId(null);
+    setDraggingTaskId(null);
+    setEditingTaskId(id);
+  };
+
+  const handleEditCancel = () => {
+    if (savingRef.current) {
+      return;
+    }
+    if (pendingMutationRef.current?.kind === "edit") {
+      pendingMutationRef.current = null;
+    }
+    setMutationError(null);
+    setEditingTaskId(null);
+  };
+
+  const handleEditSubmit = (details: TaskDetails) => {
+    if (savingRef.current || phase !== "ready" || editingTaskId === null) {
+      return;
+    }
+    const pending = pendingMutationRef.current;
+    if (
+      pending?.kind === "edit" &&
+      pending.id === editingTaskId &&
+      sameTaskDetails(pending.details, details)
+    ) {
+      void runMutation(pending);
+      return;
+    }
+    void runMutation({
+      kind: "edit",
+      operationId: createOperationId(),
+      id: editingTaskId,
+      details,
+    });
+  };
+
+  const handleDeleteStart = (id: string) => {
+    if (savingRef.current || phase !== "ready") {
+      return;
+    }
+    setLimitNotice(false);
+    setSuccess(null);
+    setMutationError(null);
+    setOpenMenuTaskId(null);
+    setDraggingTaskId(null);
+    setEditingTaskId(null);
+    setDeletingTaskId(id);
+  };
+
+  const handleDeleteCancel = () => {
+    if (savingRef.current) {
+      return;
+    }
+    if (pendingMutationRef.current?.kind === "delete") {
+      pendingMutationRef.current = null;
+    }
+    setMutationError(null);
+    setDeletingTaskId(null);
+  };
+
+  const handleDeleteConfirm = () => {
+    if (savingRef.current || phase !== "ready" || deletingTaskId === null) {
+      return;
+    }
+    const pending = pendingMutationRef.current;
+    if (pending?.kind === "delete" && pending.id === deletingTaskId) {
+      void runMutation(pending);
+      return;
+    }
+    void runMutation({
+      kind: "delete",
+      operationId: createOperationId(),
+      id: deletingTaskId,
     });
   };
 
@@ -513,11 +748,20 @@ export function Board({
         {phase === "ready" && (
           <>
             <TaskForm
-              title={title}
-              error={fieldError}
+              title={draft.title}
+              description={draft.description}
+              priority={draft.priority}
+              label={draft.label}
+              errors={formErrors}
               focusRequest={focusRequest}
+              expanded={detailsOpen}
+              suggestions={labelSuggestions}
               busy={saving}
               onTitleChange={handleTitleChange}
+              onDescriptionChange={handleDescriptionChange}
+              onPriorityChange={handlePriorityChange}
+              onLabelChange={handleLabelChange}
+              onToggleDetails={handleToggleDetails}
               onSubmit={handleSubmit}
             />
 
@@ -533,19 +777,21 @@ export function Board({
               </div>
             )}
 
-            {mutationError !== null && (
-              <div className="board-alert board-alert-error" role="alert">
-                <p>{mutationError}</p>
-                <button
-                  type="button"
-                  className="retry-button"
-                  disabled={saving}
-                  onClick={handleRetryMutation}
-                >
-                  Tentar novamente
-                </button>
-              </div>
-            )}
+            {mutationError !== null &&
+              pendingMutationRef.current?.kind !== "edit" &&
+              pendingMutationRef.current?.kind !== "delete" && (
+                <div className="board-alert board-alert-error" role="alert">
+                  <p>{mutationError}</p>
+                  <button
+                    type="button"
+                    className="retry-button"
+                    disabled={saving}
+                    onClick={handleRetryMutation}
+                  >
+                    Tentar novamente
+                  </button>
+                </div>
+              )}
 
             {success !== null && (
               <p className="board-success" role="status">
@@ -567,6 +813,8 @@ export function Board({
               onOpenMenu={handleOpenMenu}
               onCloseMenu={handleCloseMenu}
               onMove={handleMove}
+              onEdit={handleEditStart}
+              onDelete={handleDeleteStart}
               onDragStart={handleDragStart}
               onDragEnd={handleDragEnd}
               onDragOverColumn={handleColumnDragOver}
@@ -578,6 +826,32 @@ export function Board({
                 ? `Acima do limite (${todayCount}/3) · todas as tarefas seguem visíveis · nada é movido ou apagado · novas entradas bloqueadas até Hoje cair abaixo de 3.`
                 : EMPTY_FOOTER}
             </p>
+
+            {editingTask !== undefined && (
+              <TaskEditorDialog
+                key={editingTask.id}
+                task={editingTask}
+                suggestions={labelSuggestions}
+                saving={saving}
+                error={pendingMutationRef.current?.kind === "edit" ? mutationError : null}
+                onCancel={handleEditCancel}
+                onSubmit={handleEditSubmit}
+                onRetry={handleRetryMutation}
+              />
+            )}
+
+            {deletingTask !== undefined && (
+              <DeleteConfirmDialog
+                key={deletingTask.id}
+                task={deletingTask}
+                todayCount={todayCount}
+                deleting={saving}
+                error={pendingMutationRef.current?.kind === "delete" ? mutationError : null}
+                onCancel={handleDeleteCancel}
+                onConfirm={handleDeleteConfirm}
+                onRetry={handleRetryMutation}
+              />
+            )}
 
             {userId !== undefined && (
               <ImportOffer
@@ -624,6 +898,8 @@ interface BoardColumnsProps {
   onOpenMenu: (id: string) => void;
   onCloseMenu: () => void;
   onMove: (id: string, column: Column) => void;
+  onEdit: (id: string) => void;
+  onDelete: (id: string) => void;
   onDragStart: (id: string) => void;
   onDragEnd: () => void;
   onDragOverColumn: (event: DragEvent<HTMLElement>) => void;
@@ -642,6 +918,8 @@ function BoardColumns({
   onOpenMenu,
   onCloseMenu,
   onMove,
+  onEdit,
+  onDelete,
   onDragStart,
   onDragEnd,
   onDragOverColumn,
@@ -702,6 +980,8 @@ function BoardColumns({
                     onOpenMenu={onOpenMenu}
                     onCloseMenu={onCloseMenu}
                     onMove={onMove}
+                    onEdit={onEdit}
+                    onDelete={onDelete}
                     onDragStart={onDragStart}
                     onDragEnd={onDragEnd}
                   />

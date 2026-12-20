@@ -580,3 +580,167 @@ test("importação real acima do limite 5/3 mantém tudo visível, bloqueia entr
   ]);
   await expect(page.locator(".board-alert-error")).toHaveCount(0);
 });
+
+test("cards completos reais: criar com opcionais e sugestão, editar legado, Esc, excluir em Hoje 3/3 → 2/3 e persistir", async ({
+  page,
+}) => {
+  const email = uniqueEmail("cards");
+  const legacy = JSON.stringify({
+    version: 1,
+    tasks: [
+      { id: "cards-legacy", title: "Legado só título", column: "backlog" },
+      { id: "cards-h1", title: "Hoje 1", column: "today" },
+      { id: "cards-h2", title: "Hoje 2", column: "today" },
+      { id: "cards-h3", title: "Hoje 3", column: "today" },
+    ],
+  });
+
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 2, name: "Entrar" })).toBeVisible();
+  await page.evaluate(({ key, value }) => localStorage.setItem(key, value), {
+    key: "kanban.board.v1",
+    value: legacy,
+  });
+  await registerThroughUi(page, "Ana Souza", email);
+
+  const offer = page.getByRole("dialog");
+  await expect(offer).toBeVisible();
+  await offer.getByRole("button", { name: "Importar para minha conta" }).click();
+  await expect(
+    offer
+      .getByRole("status")
+      .filter({ hasText: "4 tarefas importadas e sincronizadas com sua conta." }),
+  ).toBeVisible();
+  await offer.getByRole("button", { name: "Ver meu quadro" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+
+  const todayCounter = page.locator('section[data-column="today"] .today-counter');
+  await expect(todayCounter).toHaveText("3/3");
+  const legacyCard = cardByTitle(page, "Legado só título");
+  await expect(legacyCard.locator(".task-title")).toHaveText("Legado só título");
+  await expect(legacyCard.locator(".task-description")).toHaveCount(0);
+  await expect(legacyCard.locator(".task-priority")).toHaveCount(0);
+  await expect(legacyCard.locator(".task-label")).toHaveCount(0);
+
+  await page.getByRole("button", { name: "+ Mais detalhes" }).click();
+  await page.getByLabel("Título da tarefa").fill("Nova completa real");
+  await page.getByLabel("Descrição curta (opcional)").fill("Descrição persistida no PostgreSQL");
+  await page.getByRole("button", { name: "Alta" }).click();
+  await page.getByLabel("Etiqueta (até 1, opcional · texto livre)").fill("Casa");
+  await page.getByRole("button", { name: "Criar tarefa" }).click();
+  await expect(
+    page.getByRole("status").filter({ hasText: "Tarefa criada e sincronizada com sua conta." }),
+  ).toBeVisible();
+  const newCard = cardByTitle(page, "Nova completa real");
+  await expect(newCard.locator(".task-description")).toHaveText(
+    "Descrição persistida no PostgreSQL",
+  );
+  await expect(newCard.locator(".task-priority")).toHaveText("Alta");
+  await expect(newCard.locator(".task-label")).toHaveText("#Casa");
+
+  await page.reload();
+  await expect(page.locator(READY_STATE)).toBeVisible();
+  await expect(cardByTitle(page, "Nova completa real").locator(".task-description")).toHaveText(
+    "Descrição persistida no PostgreSQL",
+  );
+  await expect(cardByTitle(page, "Nova completa real").locator(".task-priority")).toHaveText(
+    "Alta",
+  );
+  await expect(cardByTitle(page, "Nova completa real").locator(".task-label")).toHaveText("#Casa");
+  await expect(todayCounter).toHaveText("3/3");
+
+  const legacyAfterReload = cardByTitle(page, "Legado só título");
+  await legacyAfterReload.getByRole("button", { name: "Editar" }).click();
+  let dialog = page.getByRole("dialog");
+  await expect(dialog.getByRole("heading", { name: "Editar tarefa" })).toBeVisible();
+  await expect(dialog.getByLabel("Título *")).toHaveValue("Legado só título");
+  await expect(dialog.getByLabel("Descrição curta (opcional)")).toHaveValue("");
+  await expect(dialog.getByRole("button", { name: "#Casa" })).toBeVisible();
+  await dialog.getByLabel("Título *").fill("Descartada pelo Esc");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(legacyAfterReload.locator(".task-title")).toHaveText("Legado só título");
+  await expect(legacyAfterReload.getByRole("button", { name: "Editar" })).toBeFocused();
+
+  await legacyAfterReload.getByRole("button", { name: "Editar" }).click();
+  dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Título *").fill("Legado editado");
+  await dialog.getByLabel("Descrição curta (opcional)").fill("Editado no real");
+  await dialog.getByRole("button", { name: "Média" }).click();
+  await dialog.getByRole("button", { name: "#Casa" }).click();
+  await expect(dialog.getByLabel("Etiqueta (até 1, opcional · texto livre)")).toHaveValue("Casa");
+  await dialog.getByRole("button", { name: "Salvar tarefa" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  const editedCard = cardByTitle(page, "Legado editado");
+  await expect(editedCard.locator(".task-description")).toHaveText("Editado no real");
+  await expect(editedCard.locator(".task-priority")).toHaveText("Média");
+  await expect(editedCard.locator(".task-label")).toHaveText("#Casa");
+  await expect(editedCard).toBeFocused();
+  await expect(page.locator('section[data-column="backlog"] .task-title')).toHaveText([
+    "Legado editado",
+    "Nova completa real",
+  ]);
+
+  const todayCard = cardByTitle(page, "Hoje 1");
+  await todayCard.getByRole("button", { name: "Excluir" }).click();
+  dialog = page.getByRole("dialog");
+  await expect(dialog.getByRole("heading", { name: "Excluir esta tarefa?" })).toBeVisible();
+  await expect(dialog).toContainText("Coluna atual: Hoje (3/3)");
+  await dialog.getByRole("button", { name: "Cancelar" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(todayCard).toHaveCount(1);
+  await expect(todayCounter).toHaveText("3/3");
+
+  await todayCard.getByRole("button", { name: "Excluir" }).click();
+  dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "Confirmar exclusão" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(todayCard).toHaveCount(0);
+  await expect(todayCounter).toHaveText("2/3");
+  await expect(todayCounter).toHaveAttribute("data-limit-state", "neutral");
+  await expect(page.locator(".board-success")).toHaveText(
+    "Tarefa excluída e sincronizada com sua conta.",
+  );
+
+  await createTaskThroughUi(page, "Entrar em Hoje");
+  const waiting = cardByTitle(page, "Entrar em Hoje");
+  await waiting.getByRole("button", { name: "Mover para" }).click();
+  const todayOption = waiting.getByRole("menuitem", { name: /Hoje/ });
+  await expect(todayOption).not.toContainText("bloqueado");
+  await todayOption.click();
+  await expect(todayCounter).toHaveText("3/3");
+  await expect(page.locator('section[data-column="today"] .task-title')).toHaveText([
+    "Hoje 2",
+    "Hoje 3",
+    "Entrar em Hoje",
+  ]);
+
+  await page.reload();
+  await expect(page.locator(READY_STATE)).toBeVisible();
+  await expect(todayCounter).toHaveText("3/3");
+  await expect(page.locator('section[data-column="today"] .task-title')).toHaveText([
+    "Hoje 2",
+    "Hoje 3",
+    "Entrar em Hoje",
+  ]);
+  await expect(page.locator('section[data-column="backlog"] .task-title')).toHaveText([
+    "Legado editado",
+    "Nova completa real",
+  ]);
+  await expect(cardByTitle(page, "Legado editado").locator(".task-label")).toHaveText("#Casa");
+  await expect(cardByTitle(page, "Nova completa real").locator(".task-description")).toHaveText(
+    "Descrição persistida no PostgreSQL",
+  );
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  const mobileCard = cardByTitle(page, "Nova completa real");
+  await mobileCard.getByRole("button", { name: "Editar" }).click();
+  dialog = page.getByRole("dialog");
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "Salvar tarefa" })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
+    true,
+  );
+  await dialog.getByRole("button", { name: "Cancelar" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});

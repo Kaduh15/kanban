@@ -1,5 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { COLUMNS, create, isColumn, isValidTaskList, move, type Task } from "./model";
+import {
+  COLUMNS,
+  create,
+  DESCRIPTION_MAX,
+  DESCRIPTION_TOO_LONG,
+  emptyTaskDraft,
+  getLabelSuggestions,
+  isColumn,
+  isValidTaskList,
+  LABEL_MAX,
+  LABEL_TOO_LONG,
+  move,
+  normalizeLabelKey,
+  type Task,
+  TITLE_REQUIRED_SAVE,
+  validateTaskDraft,
+} from "./model";
 
 const baseTasks: readonly Task[] = [
   { id: "t1", title: "Revisar orçamento mensal", column: "backlog" },
@@ -204,5 +220,107 @@ describe("validadores e colunas", () => {
     expect(isValidTaskList([{ id: "", title: "Ok", column: "backlog" }])).toBe(false);
     expect(isValidTaskList([null])).toBe(false);
     expect(isValidTaskList({ tasks: [] })).toBe(false);
+  });
+});
+
+describe("detalhes da tarefa", () => {
+  it("normaliza opcionais em branco para null e preserva prioridade e texto aparado", () => {
+    const result = validateTaskDraft(
+      {
+        title: "  Revisar orçamento  ",
+        description: "  Conferir contas  ",
+        priority: "high",
+        label: "  Casa  ",
+      },
+      TITLE_REQUIRED_SAVE,
+    );
+
+    expect(result).toEqual({
+      ok: true,
+      details: {
+        title: "Revisar orçamento",
+        description: "Conferir contas",
+        priority: "high",
+        label: "Casa",
+      },
+    });
+
+    const blank = validateTaskDraft(
+      { ...emptyTaskDraft(), title: "Só título", description: "   ", label: "  " },
+      TITLE_REQUIRED_SAVE,
+    );
+    expect(blank).toEqual({
+      ok: true,
+      details: { title: "Só título", description: null, priority: null, label: null },
+    });
+  });
+
+  it("bloqueia título vazio informando o campo e preservando o restante", () => {
+    const result = validateTaskDraft(
+      { title: "   ", description: "Descrição preservada", priority: "medium", label: "Casa" },
+      TITLE_REQUIRED_SAVE,
+    );
+
+    expect(result).toEqual({
+      ok: false,
+      errors: { title: TITLE_REQUIRED_SAVE },
+      firstField: "title",
+    });
+  });
+
+  it("conta pontos de código Unicode nos limites de 500 e 30 caracteres", () => {
+    const accepted = validateTaskDraft(
+      {
+        title: "Limites",
+        description: "🚀".repeat(DESCRIPTION_MAX),
+        priority: null,
+        label: "🌱".repeat(LABEL_MAX),
+      },
+      TITLE_REQUIRED_SAVE,
+    );
+    expect(accepted.ok).toBe(true);
+
+    const tooLongDescription = validateTaskDraft(
+      {
+        title: "Limites",
+        description: "a".repeat(DESCRIPTION_MAX + 1),
+        priority: null,
+        label: "",
+      },
+      TITLE_REQUIRED_SAVE,
+    );
+    expect(tooLongDescription).toEqual({
+      ok: false,
+      errors: { description: DESCRIPTION_TOO_LONG },
+      firstField: "description",
+    });
+
+    const tooLongLabel = validateTaskDraft(
+      {
+        title: "Limites",
+        description: "",
+        priority: null,
+        label: "b".repeat(LABEL_MAX + 1),
+      },
+      TITLE_REQUIRED_SAVE,
+    );
+    expect(tooLongLabel).toEqual({
+      ok: false,
+      errors: { label: LABEL_TOO_LONG },
+      firstField: "label",
+    });
+  });
+
+  it("deriva sugestões de etiquetas do quadro sem duplicar por caixa ou NFC", () => {
+    const tasks: readonly Task[] = [
+      { id: "t1", title: "A", column: "backlog", label: " Casa " },
+      { id: "t2", title: "B", column: "today", label: "casa" },
+      { id: "t3", title: "C", column: "done", label: "Café" },
+      { id: "t4", title: "D", column: "doing", label: "cafe\u0301" },
+      { id: "t5", title: "E", column: "backlog", label: null },
+    ];
+
+    expect(normalizeLabelKey("  CAFÉ ")).toBe("café");
+    expect(getLabelSuggestions(tasks)).toEqual(["Casa", "Café"]);
   });
 });
